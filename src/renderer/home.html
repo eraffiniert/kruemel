@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Krümels Zuhause</title>
+  <link rel="stylesheet" href="./home.css">
+</head>
+<body>
+  <header class="titlebar"><span class="wordmark">KRÜMEL<span class="wordmark-dot">.</span></span><span class="edition">DEIN KLEINER DESKTOP-MITBEWOHNER</span><span class="version">LV. 01</span></header>
+  <main>
+    <div class="intro"><div><p class="eyebrow">KLEINER KLECKS. GROSSE PERSÖNLICHKEIT.</p><h1>Schön, dass du da bist.</h1></div><div class="online"><span></span>ALLES IM GRÜNEN</div></div>
+    <div class="home-grid">
+      <section class="habitat" aria-label="Krümels kleines Zuhause">
+        <div class="scene">
+          <div class="scene-label"><span class="live-dot"></span>KRÜMELS ZUHAUSE</div><span class="scene-coordinate">001 / MAC</span>
+          <div class="pixel-cloud cloud-one" aria-hidden="true"></div><div class="pixel-cloud cloud-two" aria-hidden="true"></div>
+          <div class="pixel-star star-one" aria-hidden="true">+</div><div class="pixel-star star-two" aria-hidden="true">+</div>
+          <div class="little-plant" aria-hidden="true"><span></span></div>
+          <div id="preview" role="img" aria-label="Animierte Vorschau von Krümel"></div>
+          <div class="platform" aria-hidden="true"></div>
+          <span id="preview-zzz" aria-hidden="true" hidden>z z Z</span>
+          <div class="nameplate">KRÜMEL <span>★</span></div>
+        </div>
+        <div class="pet-status"><span id="state-label">Bereit für Unfug</span><button id="recall" class="text-button">ZU MIR RUFEN <span aria-hidden="true">↗</span></button></div>
+      </section>
+      <section class="care" aria-label="Krümel versorgen">
+        <div class="section-top"><h2>Ein bisschen Zuwendung.</h2><span aria-hidden="true">♡</span></div>
+        <p class="care-description">Ein Snack, ein Hüpfer, ein Nickerchen.<br>Mehr braucht das Klecksglück kaum.</p>
+        <div class="actions">
+          <button data-command="feed" class="action feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h4v14h-4v2H7v-2H3V7h2V5h2Z" fill="currentColor"/><path d="M8 7h3v3H8zm6 5h3v3h-3zm-7 3h3v3H7zm8-9h2v2h-2z" fill="#f2cc86"/></svg><span>KEKS GEBEN<small>Für den kleinen Hunger</small></span><span class="action-arrow">↗</span></button>
+          <button data-command="play" class="action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4v7h7v4h-7v7h-4v-7H3V9h7zM3 19h3v3H3zm15 0h3v3h-3z" fill="currentColor"/></svg><span>HÜPFRUNDE<small>Einmal kurz Unfug machen</small></span><span class="action-arrow">↗</span></button>
+          <button id="sleep" data-command="sleep" class="action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h7v3h-5v4H8v7h4v3h7v-2h3v4h-5v2H8v-2H4v-4H2V8h2V4h4z" fill="currentColor"/></svg><span><span id="sleep-label">NICKERCHEN</span><small id="sleep-detail">Ab ins Traumland</small></span><span class="action-arrow">↗</span></button>
+          <button id="focus" data-command="focus" class="action focus" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v3H6v4H3zm11 0h7v7h-3V6h-4zM3 14h3v4h4v3H3zm15 0h3v7h-7v-3h4zM10 10h4v4h-4z" fill="currentColor"/></svg><span>FOKUSMODUS<small id="focus-detail">Du arbeitest. Ich chille.</small></span><span class="action-arrow">↗</span></button>
+        </div>
+      </section>
+    </div>
+    <section class="needs" aria-label="Krümels Bedürfnisse">
+      <div class="need"><div class="need-top"><span>SATT & ZUFRIEDEN</span><strong id="fullness-value">78</strong></div><div id="fullness" class="meter" role="progressbar" aria-label="Sättigung" aria-valuemin="0" aria-valuemax="100" aria-valuenow="78"></div></div>
+      <div class="need"><div class="need-top"><span>UNFUG-ENERGIE</span><strong id="joy-value">72</strong></div><div id="joy" class="meter joy-meter" role="progressbar" aria-label="Spiellaune" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72"></div></div>
+      <div class="need"><div class="need-top"><span>AKKU IM BAUCH</span><strong id="energy-value">85</strong></div><div id="energy" class="meter energy-meter" role="progressbar" aria-label="Energie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="85"></div></div>
+    </section>
+    <div id="comment" class="comment" role="status"><span aria-hidden="true">“</span><p id="comment-text">Ich wohne jetzt hier. Die Miete zahle ich in Niedlichkeit.</p></div>
+    <div class="tips"><span><b>STREICHELN</b> Maus sanft über den Kopf</span><span><b>UMSETZEN</b> Figur ziehen</span><span><b>MENÜ</b> Rechtsklick auf Krümel</span></div>
+    <footer><span class="privacy"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 2 3v5l2 4 4 3 4-3 2-4V3Zm0 3 3 1v3l-1 2-2 2-2-2-1-2V5Z" fill="currentColor"/></svg>Lokal zu Hause. Keine Bildschirmaufnahmen.</span><div><button id="pause" class="text-button">AUSZEIT</button><button id="quit" class="text-button muted">BEENDEN</button></div></footer>
+  </main>
+  <script type="module" src="./home.js"></script>
+</body>
+</html>

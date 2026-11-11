@@ -1,0 +1,9 @@
+packages:
+  - .
+verifyDepsBeforeRun: false
+updateNotifier: false
+allowBuilds:
+  electron: true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - pixi.js@8.23.0
