@@ -3,11 +3,12 @@ import { mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { persona, parseScene, SCENE_SCHEMA, PLAN_SCHEMA, REPLY_SCHEMA } from '../core/personality.ts';
+import { seedModelCache } from './model-cache.ts';
 import type { AIIntent, AIStatus, Emotion, PetState, ScreenScene } from '../shared/types.ts';
 
 export const MODEL = 'qwen3-vl:4b-instruct-q4_K_M';
 const ENDPOINT = 'http://127.0.0.1:11438';
-export interface OllamaOptions { executable: string; models: string; data: string; preload?: boolean; status(value: Partial<AIStatus>): void }
+export interface OllamaOptions { executable: string; models: string; bundledModels?: string; data: string; preload?: boolean; status(value: Partial<AIStatus>): void }
 export class OllamaClient {
   private child: ChildProcess | null = null;
   private preparing: Promise<void> | null = null;
@@ -43,6 +44,7 @@ export class OllamaClient {
     const check = () => { if (!this.enabled || lifecycle !== this.lifecycle || signal.aborted) throw new DOMException('Lokale KI ausgeschaltet.', 'AbortError'); };
     this.options.status({ phase: 'starting', message: 'Krümels lokaler KI-Kopf wacht auf …', progress: 0 });
     try {
+      if (this.options.bundledModels) { await seedModelCache(this.options.bundledModels, this.options.models, MODEL, signal); check(); }
       let running = false;
       try { await this.json('/api/version', { signal }); running = true; } catch {}
       check();

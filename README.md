@@ -1,4 +1,4 @@
-# Krümel 0.6
+# Krümel 0.6.1
 
 Ein frecher Pixel-Klecks für deinen Mac: Er beobachtet freigegebene Fenster, dreht sich neugierig zum Bildschirm, holt sich Kekse und wohnt in einem kleinen einrichtbaren Haus direkt an der Dock-Kante. Für Apple-Silicon-Macs ab macOS 14.
 
@@ -9,6 +9,8 @@ Ein frecher Pixel-Klecks für deinen Mac: Er beobachtet freigegebene Fenster, dr
 3. Für die genaue Dock-Geometrie „Dock freigeben“ wählen und Krümel unter **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen** erlauben. Falls macOS es verlangt, danach die App neu öffnen.
 
 Die fertige App enthält Electron, den nativen macOS-Helfer, Ollama und das lokale Bildmodell. Node.js, Terminal, ein API-Schlüssel und ein gesonderter Modelldownload sind zum Spielen nicht nötig. Deshalb ist das Archiv mehrere GB groß. Bestehende Spielstände aus 0.1 und 0.5 werden automatisch übernommen; neue Funktionen ergänzen die gespeicherten Werte.
+
+Seit 0.6.1 liegen Modellcache und KI-Metadaten im beschreibbaren Anwendungsdatenordner. Das signierte App-Paket bleibt auch nach der KI-Nutzung unverändert. Beim ersten Einschalten wird das gebündelte Modell lokal bereitgestellt; auf APFS werden seine unveränderten Datenblöcke geteilt.
 
 Dies ist eine lokal ad hoc signierte Entwicklungsfassung, noch ohne Apple-Developer-Zertifikat und Notarisierung. Falls macOS die bekannte lokale App zurückhält, lässt sie sich über „Dennoch öffnen“ unter „Datenschutz & Sicherheit“ freigeben. Nach einem Update kann macOS erneut eine Freigabe verlangen.
 

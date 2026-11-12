@@ -41,8 +41,10 @@ const savePath = path.join(dataDirectory, 'pet-state.json'), hadSave = existsSyn
 const native = new NativeBridge();
 const timers: ReturnType<typeof setInterval>[] = [];
 const bundledModels = path.join(root, 'runtime/models');
-const models = process.env.KRUEMEL_MODELS_DIR ?? (existsSync(path.join(bundledModels, 'manifests')) ? bundledModels : app.isPackaged ? path.join(dataDirectory, 'models') : path.resolve(root, '../../work/ollama-models'));
-const ai = new OllamaClient({ executable: path.join(root, 'runtime/ollama/ollama'), models, data: path.join(dataDirectory, 'ai'), preload: true, status: updateAI });
+const models = process.env.KRUEMEL_MODELS_DIR ?? (app.isPackaged ? path.join(dataDirectory, 'models') : path.resolve(root, '../../work/ollama-models'));
+const ai = new OllamaClient({ executable: path.join(root, 'runtime/ollama/ollama'), models,
+  bundledModels: app.isPackaged && existsSync(path.join(bundledModels, 'manifests')) ? bundledModels : undefined,
+  data: path.join(dataDirectory, 'ai'), preload: true, status: updateAI });
 const awareness = new Awareness(ai, {
   state: () => state, world: () => world, activity: () => activity,
   flags: () => ({ locked, suspended, permission: !!nativeFrame?.permissions.capture }), target: allowedTarget,
