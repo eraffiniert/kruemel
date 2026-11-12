@@ -65,9 +65,12 @@ func snapshot(force: Bool = false) {
     if let screen = NSScreen.screens.first {
         let f = quartzRect(screen.frame), v = quartzRect(screen.visibleFrame)
         let orientation = UserDefaults(suiteName: "com.apple.dock")?.string(forKey: "orientation") ?? "bottom"
-        if let dock = accessibleDock(f) {
+        // The live Dock can be on a different monitor than the menu bar. Keep
+        // its actual global frame instead of inventing a Dock on the primary.
+        let actualDock = NSScreen.screens.compactMap { accessibleDock(quartzRect($0.frame)) }.first
+        if let dock = actualDock {
             dockInfo = ["frame": rectObject(dock), "source": "accessibility", "orientation": orientation]
-        } else if let dock = dockCandidates.first(where: { $0.intersects(f) && ($0.maxY > f.maxY - 220 || $0.minX < f.minX + 180 || $0.maxX > f.maxX - 180) }) {
+        } else if let dock = dockCandidates.first(where: { r in NSScreen.screens.contains { screen in let s=quartzRect(screen.frame); return r.intersects(s) && (r.maxY > s.maxY - 220 || r.minX < s.minX + 180 || r.maxX > s.maxX - 180) } }) {
             dockInfo = ["frame": rectObject(dock), "source": "window", "orientation": orientation]
         } else {
             let bottom = max(0, f.maxY - v.maxY)

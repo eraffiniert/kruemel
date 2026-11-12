@@ -2,6 +2,7 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import 'pixi.js/unsafe-eval';
 import { characterGrid, FOOT_BASELINE, houseGrid, sleepingFaceGrid, type Appearance } from '../shared/art.ts';
 import { lookingGrid } from '../shared/looking.ts';
+import { gearGrid } from '../shared/gear-art.ts';
 import type { PixelGrid } from '../shared/pixels.ts';
 import type { LookDirection, Pose, Settings } from '../shared/types.ts';
 const cache = new Map<string, Texture>();
@@ -20,15 +21,18 @@ export function gridTexture(grid: PixelGrid, key: string): Texture {
 const appearanceKey = (appearance: Appearance) => `${appearance.palette}:${appearance.hat}:${appearance.stage}:${appearance.outfit ?? 'none'}:${appearance.mood ?? 'curious'}`;
 export class PixelPet extends Container {
   readonly body: Sprite;
+  readonly gear = new Sprite();
   pixelScale: number;
   appearance: Appearance;
   private current = '';
   constructor(scale = 3, appearance: Appearance = { palette: 'biscuit', hat: 'leaf', stage: 0 }) {
     super(); this.pixelScale = scale; this.appearance = appearance;
     this.body = new Sprite(gridTexture(characterGrid('idle', 0, appearance), `pet:${appearanceKey(appearance)}:idle:0`));
-    this.body.anchor.set(.5, FOOT_BASELINE / 48); this.body.scale.set(scale); this.addChild(this.body);
+    this.body.anchor.set(.5, FOOT_BASELINE / 48); this.body.scale.set(scale);
+    this.gear.anchor.set(.5,72/80);this.gear.visible=false;this.addChild(this.gear,this.body);
   }
   configure(scale: number, appearance: Appearance) { this.pixelScale = scale; this.appearance = appearance; }
+  equip(kind:'none'|'jetpack'|'parachute',frame=0){this.gear.visible=kind!=='none';if(kind==='none')return;this.gear.texture=gridTexture(gearGrid(kind,frame%2),`gear:${kind}:${frame%2}`);this.gear.scale.set(this.pixelScale*.9*Math.sign(this.body.scale.x),this.pixelScale*.9);}
   pose(pose: Pose, frame: number, facing = 1, direction: LookDirection = 'front', eyeX = 0, eyeY = 0) {
     frame = Math.floor(frame) % 4;
     const key = `pet:${appearanceKey(this.appearance)}:${pose}:${frame}:${direction}:${eyeX}:${eyeY}`;

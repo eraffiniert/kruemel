@@ -1,6 +1,6 @@
-# Krümel 0.7.0
+# Krümel 0.8.0
 
-Ein frecher Pixel-Klecks für deinen Mac: Er entdeckt interessante Dinge auf dem sichtbaren Desktop, schaut gezielt hin, spielt mit dir und wohnt mit seinem kleinen Hasen Möhrchen in einem einrichtbaren Haus an der Dock-Kante. Für Apple-Silicon-Macs ab macOS 14.
+Ein frecher Pixel-Klecks für deinen Mac: Er entdeckt interessante Dinge auf dem sichtbaren Desktop, schaut gezielt hin, spielt mit dir und wohnt mit seinem kleinen Hasen Möhrchen in einem einrichtbaren Haus an der Dock- oder Bildschirmkante. Für Apple-Silicon-Macs ab macOS 14.
 
 ## Starten und aktualisieren
 
@@ -19,16 +19,18 @@ Das Menüleistensymbol öffnet die Steuerung wieder, wenn du das Zuhause-Fenster
 ## Krümel auf dem Desktop
 
 - **Streicheln:** Die Maus sanft über Krümel bewegen. Er freut sich, zeigt Herzen und wendet sich dir wieder zu.
-- **Tragen:** Krümel ziehen und loslassen. Er rudert mit den Armen, fällt und landet auf der ersten begehbaren Kante darunter.
+- **Tragen:** Krümel ziehen und loslassen. Bei kleinen Stürzen rudert er mit den Armen. Bei längeren Abstiegen öffnet er einen kleinen Fallschirm, steuert auf eine tragende Kante zu und sinkt langsamer.
+- **Hoch hinaus:** Für größere Höhenunterschiede zündet er sein Pixel-Jetpack. Flackernde Flammen begleiten den tatsächlichen Aufwärtsschub; kleine Sprünge bleiben normale Hüpfer.
 - **Anstupsen:** Anklicken für einen kleinen Hüpfer. Doppelklick auf die Figur öffnet die Steuerung, Rechtsklick das Menü.
 - **Kanten erkunden:** Krümel springt zwischen Dock und sichtbaren Fensterkanten, klettert an erreichbaren Seiten oder läuft selbstständig spazieren.
-- **Dranhängen:** Über das Menü oder die Steuerung hängt er sich an erreichbare Fensterunterkanten. Seine Hände halten die Kante; bewegt sich das Fenster, kommt er mit. Manchmal probiert er das auch selbst.
+- **Dranhängen:** Über das Menü oder die Steuerung hängt er sich an erreichbare Fensterunterkanten. Seine Hände halten die Kante; bewegt sich das Fenster, kommt er mit. Beim Loslassen nimmt er mit einer Hand Schwung und springt gezielt auf die nächste geeignete Fläche unter sich. Bei großer Fallhöhe hilft der Fallschirm.
+- **Aktionen direkt an Krümel:** Die Maus etwa eine Dreiviertelsekunde auf ihm ruhen lassen. Rund um ihn erscheinen Streicheln, Kitzeln, Pieksen, Trösten, Versöhnen, Spielzeuge, Keks und Nach Hause. Wegbewegen oder × schließt den Kreis.
 - **Rufen:** „Zu mir rufen“ setzt ihn sicher neben seinem Zuhause ab.
 - **Ruhe:** Fokusmodus unterdrückt selbstständige Kommentare und Erkundungen. „Auszeit“ blendet ihn aus und pausiert Bedürfnisse und Bewegung.
 
 Seine Füße bleiben an die jeweilige Oberfläche gebunden. Bewegte Fenster nehmen ihn mit; verschwindet seine Kante, fällt er. Verdeckte Kanten und maximierte Fenster ohne Platz über der Oberkante werden nicht als Laufwege benutzt. Wenn er sich auf eine Kante setzt und die Beine baumeln lässt, liegt sein Körper auf der Kante auf. Der Hüttenplatz bleibt beim Vergrößern der Dock-Icons durch Darüberfahren stabil; eine geänderte Display- oder Dock-Konfiguration wird weiterhin berücksichtigt.
 
-Die genaue Dock-Kante kommt aus den macOS-Bedienungshilfen oder einer geeigneten Dock-Fenstergeometrie. Solange diese Daten fehlen, steht ein **sichtbarer kleiner Steg** am unteren Dock-Bereich zur Verfügung. Auch bei einem seitlichen oder versteckten Dock bleibt diese Ersatzfläche unten. Unter „Krümels Kopf“ lassen sich die erkannten Kanten hervorheben.
+Die genaue Dock-Kante kommt aus den macOS-Bedienungshilfen oder einer geeigneten Dock-Fenstergeometrie. Fehlen diese Daten, verwendet die App die verfügbare untere Arbeitskante. Befindet sich das Dock auf einem anderen Monitor, stehen Haus und Figur am tatsächlichen unteren Rand des Hauptbildschirms. Eine grüne Hilfslinie erscheint ausschließlich mit eingeschaltetem „Kanten hervorheben“ unter „Krümels Kopf“.
 
 ## Werfen, Fangen und Abholen
 
@@ -36,7 +38,23 @@ Die genaue Dock-Kante kommt aus den macOS-Bedienungshilfen oder einer geeigneten
 
 Du kannst einen fallenden oder liegenden Keks **anklicken, ziehen und mit Schwung loslassen**. Er prallt ab und landet auf der ersten Fenster- oder Dock-Kante darunter. Krümel verfolgt ihn mit den Augen, springt hinterher und sammelt ihn dort ein. Bewegte Fenster nehmen den Keks mit; verschwindet seine Kante, fällt er weiter.
 
-Sättigung, Mahlzeitenzähler und Erfahrung ändern sich **nach dem tatsächlichen Essen**. Bis zu drei Kekse können unterwegs sein. Mit eingeschalteter KI kann der Kommentar zum Snack vom lokalen Modell stammen. Ohne KI gibt es kurze Kleckssprüche.
+Sättigung, Mahlzeitenzähler und Erfahrung ändern sich **nach dem tatsächlichen Essen**. Bis zu drei Kekse können unterwegs sein. Mit eingeschalteter KI formuliert das lokale Modell den Kommentar zum Snack. Ohne KI gibt es kurze Kleckssprüche.
+
+Unter **Zuhause → Spielzeuge für den Desktop** oder im Aktionskreis findest du fünf wiederverwendbare Spielzeuge:
+
+- **Flummiball:** Springt mehrmals von Kanten ab.
+- **Sternenfrisbee:** Fliegt mit Schwung und wird freudig herumgewirbelt.
+- **Papierflieger:** Gleitet mit geringerem Sinktempo.
+- **Plüschstern:** Landet weich und wird gekuschelt.
+- **Aufziehmaus:** Saust auf ihrer tragenden Fläche herum.
+
+Alle lassen sich greifen und mit Schwung auf eine andere Kante werfen, auch wenn Krümel sie gerade in den Händen hält. Er holt sie und spielt damit; anschließend bleiben sie für den nächsten Wurf liegen. Spielzeuge erhöhen seine Spiellaune und zählen nicht als Mahlzeit. Bis zu fünf können gleichzeitig auf dem Desktop liegen; „Spielzeuge aufräumen“ entfernt sie gemeinsam.
+
+## Ein Krümel, mehrere Orte
+
+Im Zuhause-Fenster ist sein Haus als Übersicht zu sehen. Die Figur selbst bleibt auf dem Desktop. Öffnest du den Kleiderschrank oder startest ein Spiel, springt **derselbe Krümel** sichtbar in die entsprechende Ansicht; draußen gibt es dann keine zweite Figur. Danach kommt er wieder heraus und landet auf einer echten Desktop-Kante.
+
+Ein Tabwechsel pausiert eine angefangene Spielrunde und schickt ihn zurück auf den Desktop. Mit „Weiterspielen“ holst du ihn in dieselbe Runde zurück; Punkte und Restzeit bleiben erhalten. Beim Schließen des Fensters kehrt er zurück und die Runde endet. Die Navigationsleiste bleibt beim Scrollen oben sichtbar. Kleidungsstücke folgen seiner Körperkontur und tragen Schattierungen, Nähte und passende Rückseiten.
 
 ## Sein Haus und die Inneneinrichtung
 
@@ -83,12 +101,14 @@ KI und Bildwahrnehmung sind anfangs ausgeschaltet. Bewegung und Pflege funktioni
 
 1. Unter **Krümels Kopf** die lokale KI einschalten. Das Modell wird dabei vorgeladen.
 2. Zusätzlich die Bildwahrnehmung aktivieren und macOS die Bildschirmaufnahme erlauben.
-3. **Gesamten sichtbaren Desktop** wählen; dies ist der neue Standard für die eingeschaltete Bildwahrnehmung. In der App-Liste kannst du einzelne Anwendungen **ausschließen**. Alternativ bleibt „Nur ausgewählte Apps“ verfügbar; dort bedeuten Häkchen ausdrücklich erteilte Freigaben.
-4. Krümel schaut automatisch nach interessanten Motiven; **Umschauen** fordert einen sofortigen Blick an. **Schau hierhin** lässt dich einen bestimmten Bereich des Desktops beziehungsweise des freigegebenen Fensters markieren. Dafür verschwindet die Steuerung vorübergehend, damit du den Inhalt sehen kannst. Escape bricht die Auswahl ab.
+3. Der **gesamte sichtbare Desktop des Hauptbildschirms** wird betrachtet. In der App-Liste kannst du einzelne Anwendungen **ausschließen**. Eine Freigabe pro Fenster oder eine manuelle Bereichsauswahl ist nicht mehr nötig.
+4. Krümel schaut automatisch nach interessanten Motiven; **Umschauen** fordert einen sofortigen Blick an.
 
-Beim App-Wechsel richtet er seine Aufmerksamkeit schon vor dem Modellergebnis neu aus. Im Desktop-Modus sucht das Modell selbst einen interessanten sichtbaren Punkt. Sitzt oder hängt Krümel an einem erlaubten Fenster, betrachtet er abwechselnd dessen Inhalt genauer und den gesamten Desktop. Seine Kommentare sollen sich auf die tatsächliche Tätigkeit beziehen: etwa Fehlersuche, Bilder oder Musik. Die Anweisungen verhindern eine dauernde Fixierung auf Kekse. Das Modell liefert Tätigkeit, Bildpunkt, Beschreibung, Stimmung, Vorhaben und Kommentar. Augen, Körperdrehung und ein gelegentlicher Blick über die Schulter machen sein Interesse sichtbar. Die Figur hat eigene Vorder-, Dreiviertel-, Seiten- und Rückenansichten.
+Beim App-Wechsel richtet er seine Aufmerksamkeit schon vor dem Modellergebnis neu aus. Das Modell sucht selbst einen interessanten sichtbaren Punkt. Sitzt oder hängt Krümel an einem Fenster oder steht in seiner Nähe, betrachtet er abwechselnd dessen sichtbaren Inhalt genauer und den gesamten Desktop. Er kann sich einer Entdeckung nähern, neugierig hinschauen und gelegentlich eine Frage dazu stellen. Seine Kommentare beziehen sich auf die tatsächliche Tätigkeit: etwa Fehlersuche, Bilder oder Musik. Das Modell liefert Tätigkeit, Bildpunkt, Beschreibung, Stimmung, Vorhaben und Kommentar. Augen, Körperdrehung und ein gelegentlicher Blick über die Schulter machen sein Interesse sichtbar. Die Figur hat eigene Vorder-, Dreiviertel-, Seiten- und Rückenansichten.
 
-Wenn „KI darf kleine eigene Vorhaben wählen“ aktiv ist, können daraus Näherkommen, Beobachten, Hinsetzen, ein kleiner Freudentanz oder der Rückzug ins Haus werden. Die vorhandene Kantenphysik führt die Bewegung aus. Viele Reaktionen bleiben stumm. Chat, Beobachtungen und einige Kommentare zu Interaktionen werden vom Modell formuliert; kurze feste Spieltexte gibt es weiterhin.
+Wenn „KI darf kleine eigene Vorhaben wählen“ aktiv ist, können daraus Näherkommen, Beobachten, Hinsetzen, ein kleiner Freudentanz oder der Rückzug ins Haus werden. Die vorhandene Kantenphysik führt die Bewegung aus. Viele Reaktionen bleiben stumm.
+
+**KI eingeschaltet:** Jede neu geäußerte Unterhaltung wird vom lokalen Modell formuliert, auch Wünsche, Streicheln, Kitzeln, Versöhnung, Essen, Spielzeuge und Spielabschlüsse. Der Anlass wird als konkrete Tatsache übergeben. Schnelle gleichartige Interaktionen werden zusammengefasst, damit keine Warteschlange voller identischer Kommentare entsteht. Das Modell erhält klare Anweisungen für kurze natürliche Sprache; Ausgabe und gespeicherte Kleckssätze werden von Code-Markierungen, Regieanweisungen und Formatzeichen bereinigt. Ist das Modell vorübergehend nicht erreichbar, wartet die Sprache auf einen neuen Anlass; die Pflege funktioniert weiter. **KI ausgeschaltet:** Kurze geskriptete Kleckssprüche übernehmen diese Reaktionen. Menütexte und Spielregeln bleiben feste Oberflächentexte.
 
 Du kannst einstellen:
 
@@ -99,7 +119,7 @@ Du kannst einstellen:
 
 Bei unverändertem Bild verwendet er den vorhandenen visuellen Kontext für neue kurze Gedanken, statt das Bild erneut durch das Modell zu schicken. Ein gezielt angeforderter Blick kann sofort kommentiert werden; automatische Kommentare halten den gewählten Abstand ein.
 
-Die lokale Bildanalyse braucht auf diesem M1-Pro-Testsystem weiterhin mehrere Sekunden. Erste vollständige Reaktionen der neuen Fassung lagen ungefähr bei sechs bis acht Sekunden; Textreaktionen mit vorhandenem Kontext sind schneller. Die Oberfläche zeigt die zuletzt gemessene Bildreaktionszeit. Drehen, Laufen, Streicheln und die Einrichtung warten nicht auf das Modell. Nach ungefähr fünf Minuten ohne Anfrage werden die Modellgewichte entladen; „KI ausschalten“ beendet eine von der App gestartete Laufzeit sofort.
+Die lokale Bildanalyse braucht auf diesem M1-Pro-Testsystem weiterhin mehrere Sekunden, typischerweise etwa sechs bis acht Sekunden. Kurze Textreaktionen mit warmem Modell lagen im Test ungefähr bei einer halben bis anderthalb Sekunden. Die Oberfläche zeigt die zuletzt gemessene Bildreaktionszeit. Drehen, Laufen, Streicheln und die Einrichtung warten nicht auf das Modell. Nach ungefähr fünf Minuten ohne Anfrage werden die Modellgewichte entladen; „KI ausschalten“ beendet eine von der App gestartete Laufzeit sofort.
 
 ## Gedächtnis und Charakter
 
@@ -130,8 +150,13 @@ Krümel wächst mit seinen Leveln und verändert seine Gestalt:
 | Knirps | 1 |
 | Streuner | 5 |
 | Gefährte | 12 |
+| Abenteurer | 18 |
+| Entdecker | 24 |
+| Hüter | 32 |
+| Sternenwächter | 42 |
+| Kleckslegende | 55 |
 
-Spätere Formen lassen sich im Kleiderschrank anschauen, ohne Fortschritt zu überspringen. Farbe, Größe und Accessoires bleiben bei einer Entwicklung erhalten.
+Damit gibt es fünf neue und insgesamt acht Formen. Neue Büschel, Ohren, Zeichnungen, Geweih und eine flauschige Mähne zeigen die Entwicklung. Spätere Formen lassen sich im Kleiderschrank anschauen, ohne Fortschritt zu überspringen. Farbe, Größe und Accessoires bleiben bei einer Entwicklung erhalten; das Größenwachstum bleibt begrenzt.
 
 ## Geräusche
 
@@ -139,11 +164,11 @@ Unter **Haus & Alltag** kannst du leise, eigens erzeugte Arcade-Geräusche für 
 
 ## Datenschutz und aktuelle Grenzen
 
-Im Desktop-Modus wird der sichtbare Bereich des Hauptbildschirms unterhalb der Menüleiste analysiert. Ausgeschlossene Apps werden vor der Modellauswertung aus der Aufnahme entfernt und ihre sichtbaren Flächen zusätzlich neutral abgedeckt. Krümels eigene Oberfläche wird ausgeblendet. Vollständig abgedeckte Ansichten werden ohne Bildmodell übersprungen. Im alternativen Auswahlmodus wird nur ein freigegebenes Fenster oder ein daraus ausgewählter Ausschnitt aufgenommen. Bilder werden im Arbeitsspeicher verarbeitet und nicht als Dateien gespeichert. Die normale schnelle Analyse verwendet kleine Vorschaubilder; bei einer bewussten Bereichsauswahl kann die App den Ausschnitt genauer aufnehmen. Passwortmanager und einige sensible Systemanwendungen sind zusätzlich ausgeschlossen.
+Analysiert wird der sichtbare Bereich des Hauptbildschirms unterhalb der Menüleiste. Ausgeschlossene Apps werden vor der Modellauswertung aus der Aufnahme entfernt und ihre sichtbaren Flächen zusätzlich neutral abgedeckt. Krümels eigene Oberfläche wird ausgeblendet. Vollständig abgedeckte Ansichten werden ohne Bildmodell übersprungen. Auch ein automatischer genauerer Blick auf ein nahes Fenster stammt aus den sichtbaren Desktop-Pixeln und respektiert die Ausnahmen. Bilder werden im Arbeitsspeicher verarbeitet und nicht als Dateien gespeichert. Die Analyse verwendet verkleinerte Vorschaubilder. Passwortmanager und einige sensible Systemanwendungen sind zusätzlich ausgeschlossen.
 
 Fensterpositionen und App-Namen werden lokal für die Laufwege gelesen; Fenstertitel werden nicht ausgelesen. Bei gesperrtem Bildschirm und im Ruhezustand gibt es keine Analyse. Automatische Bildaufrufe pausieren außerdem beim Schlafen, im Fokusmodus und während einer Auszeit.
 
-Diese Fassung bewegt Krümel auf dem **Hauptbildschirm**. Einzelne Finder- und Dock-Icons sind keine eigenen Kletterobjekte; monitorübergreifende Wege und Vollbild-Spaces sind noch nicht ausgearbeitet. Die Hütte bleibt an der unteren Dock-Fläche. Die genaue Dock-Auslese nach einer persönlichen Bedienungshilfen-Freigabe benötigt einen Gerätetest mit dieser Freigabe; hier stand für die Entwicklung keine erteilte AX-Freigabe zur Verfügung. Es gibt deshalb zusätzlich die sichtbare Ersatzfläche.
+Diese Fassung bewegt Krümel auf dem **Hauptbildschirm**. Einzelne Finder- und Dock-Icons sind keine eigenen Kletterobjekte; monitorübergreifende Wege und Vollbild-Spaces sind noch nicht ausgearbeitet. Liegt das Dock auf einem anderen Bildschirm, nutzt die Hütte den unteren Bildschirmrand. Diese Geometrie ist mit kontrollierten Mehrmonitor-Daten geprüft. Die genaue Dock-Auslese nach einer persönlichen Bedienungshilfen-Freigabe benötigt weiterhin einen Gerätetest mit dieser Freigabe; hier stand für die Entwicklung keine erteilte AX-Freigabe zur Verfügung.
 
 ## Entwickeln und prüfen
 
@@ -160,6 +185,6 @@ Für KI aus dem Quellprojekt eine laufende Krümel-App zuerst schließen und ein
 
 `Starten.command` öffnet die Entwicklungsfassung mit der auf diesem Mac verfügbaren Node-Laufzeit. Entwicklungsdaten liegen in `work/kruemel-data`; die fertige App nutzt ihren macOS-Anwendungsdatenordner. `KRUEMEL_DATA_DIR` erlaubt einen isolierten Testspielstand.
 
-Die gezielten automatischen Prüfungen decken unter anderem Migration, Pflege, Entwicklungen, Oberflächenphysik, Drehansichten, sitzende Kontaktpunkte, Keksphysik, Raumleben, Einrichtungsdaten, Gedächtnis, Vergessen, Rechnerzeit, Aufwachereignisse, Bildfreigaben und KI-Abbruchfälle ab. Die echte Electron-Oberfläche wird zusätzlich mit kontrollierten Fenstergeometrien und ausschließlich eigenen Testfenstern durchlaufen. So lassen sich auch die native Fensteraufnahme, Bereichsauswahl und das tatsächliche lokale Modell prüfen, ohne fremde Bildschirminhalte aufzunehmen.
+Die gezielten automatischen Prüfungen decken unter anderem Migration, Pflege, alle acht Entwicklungen, Jetpack- und Fallschirmphysik, Schwung mit echter Handverankerung, Mehrmonitor-Kanten, Kleidung, Spielzeuge, alleinige Figurenpräsenz, Sprachbereinigung, KI-Warteschlangen, Raumleben, Gedächtnis, Rechnerzeit und Aufnahmeabbrüche ab. Die echte Electron-Oberfläche wird zusätzlich mit kontrollierten Fenstergeometrien und ausschließlich eigenen Testfenstern durchlaufen. Native Aufnahme, App-Ausnahmen und das tatsächliche lokale Modell werden geprüft, ohne fremde Bildschirminhalte aufzunehmen.
 
 Die Quellbereiche sind `src/core` für Spielregeln, Gedächtnis und Physik, `src/services` für macOS und KI, `src/shared` für Typen und originale Pixelgrafik, `src/renderer` für die Oberfläche sowie `native/KruemelBridge.swift` für macOS-Fensterdaten und ScreenCaptureKit. Build- und Paketwerkzeuge liegen in `scripts`, gezielte Prüfungen in `tests`. Lizenzen stehen unter `assets/licenses` und in den Laufzeitverzeichnissen.

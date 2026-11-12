@@ -4,6 +4,7 @@ import { emptyMemory, restoreMemory } from './memory.ts';
 import { keepAwake } from './clock.ts';
 import { affect, advanceSocial, emptySocial, moodOf, MOOD_NAMES } from './emotions.ts';
 import { advanceRabbit, careForRabbit, createRabbit } from './rabbit.ts';
+import { cleanSpeech } from './speech.ts';
 
 const HOUR = 3_600_000;
 const clamp = (value: number, max = 100, min = 0) => Math.min(max, Math.max(min, value));
@@ -19,16 +20,21 @@ export const STAGES = [
   { name: 'Knirps', at: 1, description: 'Klein, neugierig und voller ziemlich großer Ideen.' },
   { name: 'Streuner', at: 5, description: 'Längere Beine. Größere Pläne. Gleicher Appetit.' },
   { name: 'Gefährte', at: 12, description: 'Ein ziemlich erwachsener Klecks. Meistens.' },
+  { name: 'Abenteurer', at: 18, description: 'Ein wilder Schopf und große Entdeckerlust.' },
+  { name: 'Entdecker', at: 24, description: 'Neue Lauscher für die Geschichten deines Alltags.' },
+  { name: 'Hüter', at: 32, description: 'Ein sanfter Beschützer mit kleinen Geweihspitzen.' },
+  { name: 'Sternenwächter', at: 42, description: 'Ein flauschiger Begleiter mit funkelnden Abzeichen.' },
+  { name: 'Kleckslegende', at: 55, description: 'Ein wenig weise. Sehr flauschig. Immer noch frech.' },
 ] as const;
 export function levelInfo(xp: number) {
   let level = 1, start = 0, next = 45;
-  while (xp >= next && level < 30) { start = next; level++; next += 35 + level * 10; }
-  const stage = level >= 12 ? 2 : level >= 5 ? 1 : 0;
+  while (xp >= next && level < 80) { start = next; level++; next += 35 + level * 10; }
+  const stage = STAGES.reduce((at,item,index) => level >= item.at ? index : at,0);
   return { level, stage, name: STAGES[stage].name, start, next, progress: clamp((xp - start) / (next - start) * 100) };
 }
 export function petScale(state: PetState): number {
   const level = levelInfo(state.xp).level;
-  return Math.round((2.5 + Math.min(level - 1, 18) * .07) * state.settings.size * 4) / 4;
+  return Math.round((2.5 + Math.min(level - 1, 55) * .04 + levelInfo(state.xp).stage * .05) * state.settings.size * 4) / 4;
 }
 export function createState(now = Date.now()): PetState {
   return {
@@ -62,6 +68,8 @@ export function sanitizeSettings(value: unknown, base: Settings = DEFAULT_SETTIN
   }
   if (Array.isArray(data.allowedApps)) next.allowedApps = [...new Set(data.allowedApps.filter((item): item is string => typeof item === 'string' && /^[\w.-]{2,160}$/.test(item)))].slice(0, 30);
   if (Array.isArray(data.excludedApps)) next.excludedApps = [...new Set(data.excludedApps.filter((item): item is string => typeof item === 'string' && /^[\w.-]{2,160}$/.test(item)))].slice(0, 100);
+  // Old saves are supported, but observation has one policy: desktop plus exceptions.
+  next.screenMode = 'desktop'; next.allowedApps = [];
   if (!next.aiEnabled) next.screenEnabled = false;
   return next;
 }
@@ -102,6 +110,7 @@ export function restoreState(value: unknown, now = Date.now()): PetState {
       nightSleeping: clock.nightSleeping === true, lastGreetingAt: typeof clock.lastGreetingAt === 'number' && Number.isFinite(clock.lastGreetingAt) ? Math.max(0, Math.min(now, clock.lastGreetingAt)) : 0 };
   }
   if (Array.isArray(saved.history)) state.history = saved.history.filter((item): item is Message => !!item && typeof item === 'object' && ['pet', 'you'].includes(item.role) && typeof item.text === 'string' && item.text.length <= 500 && Number.isFinite(item.at) && ['local', 'model'].includes(item.source)).slice(-30);
+  state.history=state.history.map(m=>m.role==='pet'?{...m,text:cleanSpeech(m.text)}:m).filter(m=>m.text);
   if (saved.lastXp && typeof saved.lastXp === 'object') for (const key of ['pet', 'feed', 'play', 'game', 'passive', 'chat']) {
     const at = (saved.lastXp as Record<string, unknown>)[key]; if (typeof at === 'number' && Number.isFinite(at)) state.lastXp[key] = clamp(at, now);
   }
@@ -123,13 +132,13 @@ export function advanceState(state: PetState, now: number, resting = state.sleep
   return next;
 }
 
-export function say(state: PetState, kind: ReactionKind, text: string, now = Date.now(), options: { duration?: number; wish?: Need; source?: 'local' | 'model'; remember?: boolean } = {}): PetState {
-  const clean = text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, 240);
+export function say(state: PetState, kind: ReactionKind, text: string, now = Date.now(), options: { duration?: number; wish?: Need; source?: 'local' | 'model'; remember?: boolean; event?:string; detail?:string } = {}): PetState {
+  const clean = cleanSpeech(text);
   if (!clean) return state;
   const source = options.source ?? 'local';
   return {
     ...state, lastSpokeAt: now,
-    reaction: { kind, text: clean, until: now + (options.duration ?? Math.max(4500, Math.min(8500, clean.length * 65))), id: Math.max(now, (state.reaction?.id ?? 0) + 1), wish: options.wish, source },
+    reaction: { kind, text: clean, until: now + (options.duration ?? Math.max(4500, Math.min(8500, clean.length * 65))), id: Math.max(now, (state.reaction?.id ?? 0) + 1), wish: options.wish, source, event:options.event, detail:options.detail },
     history: options.remember === false ? state.history : [...state.history, { role: 'pet', text: clean, at: now, source } as Message].slice(-30),
   };
 }
@@ -137,7 +146,7 @@ export function awardXp(state: PetState, source: string, amount: number, now: nu
   if (now - (state.lastXp[source] ?? -Infinity) < cooldown) return state;
   const before = levelInfo(state.xp), next = { ...state, xp: state.xp + amount, lastXp: { ...state.lastXp, [source]: now } };
   const after = levelInfo(next.xp);
-  if (after.stage > before.stage) return say(next, 'evolve', after.stage === 1 ? 'Mehr Beine. Mehr Mut. Gleicher Keksbedarf. Ich bin jetzt ein Streuner!' : 'Ich bin jetzt ein Gefährte. Erwachsen genug, um selbst Unfug zu planen.', now, { duration: 8500 });
+  if (after.stage > before.stage) return say(next, 'evolve', `Ich bin jetzt ${after.name}. Größer, flauschiger und bereit für neue Abenteuer!`, now, { duration: 8500,event:'evolve' });
   if (after.level > before.level) return say(next, 'evolve', `Level ${after.level}! Ich bin gewachsen. Mein Appetit leider auch.`, now);
   return next;
 }
@@ -173,7 +182,11 @@ export function maybeSpeak(state: PetState, now: number): PetState {
   ], now / 1000), now);
 }
 
-export function applyCommand(state: PetState, command: PetCommand, now = Date.now()): PetState {
+export function applyCommand(state:PetState,command:PetCommand,now=Date.now()):PetState{
+  const next=performCommand(state,command,now);
+  return next.reaction&&next.reaction.id!==state.reaction?.id&&next.reaction.source==='local'?{...next,reaction:{...next.reaction,event:next.reaction.kind==='evolve'?'evolve':command}}:next;
+}
+function performCommand(state: PetState, command: PetCommand, now = Date.now()): PetState {
   let next = advanceState(state, now);
   switch (command) {
     case 'pet':
@@ -222,7 +235,7 @@ export function applyCommand(state: PetState, command: PetCommand, now = Date.no
 export function finishGame(state: PetState, score: number, now = Date.now(), kind: 'catch' | 'jump' = 'catch'): PetState {
   const record = kind === 'jump' ? state.jumpHighScore : state.highScore;
   let next = { ...affect(advanceState(state, now), 'play', now), sleeping: false, games: state.games + 1, highScore: kind === 'catch' ? Math.max(state.highScore, score) : state.highScore, jumpHighScore: kind === 'jump' ? Math.max(state.jumpHighScore, score) : state.jumpHighScore, joy: clamp(state.joy + 18), energy: clamp(state.energy - 4) };
-  next = say(next, 'play', score > record ? `${score} Punkte! Neuer Rekord. Ich bin offiziell beeindruckend.` : `${score} Punkte! Unsere Teamarbeit kann sich sehen lassen.`, now);
+  next = say(next, 'play', score > record ? `${score} Punkte! Neuer Rekord. Ich bin offiziell beeindruckend.` : `${score} Punkte! Unsere Teamarbeit kann sich sehen lassen.`, now,{event:kind==='jump'?'game-jump':'game-catch',detail:String(score)});
   return awardXp(next, 'game', Math.min(24, 8 + Math.floor(score / 4)), now, 25_000);
 }
 export function localReply(state: PetState, input: string, now = Date.now()): PetState {

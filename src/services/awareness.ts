@@ -1,15 +1,16 @@
 import { sceneAttention } from '../core/attention.ts';
+import { speechFacts } from '../core/speech.ts';
 import { imageChanged } from '../core/personality.ts';
 import { isAllowedApp, mayCapture } from '../core/privacy.ts';
 import { observeScene, rememberUser } from '../core/memory.ts';
 import { currentNeed, localReply, say } from '../core/state.ts';
-import type { Activity, AIStatus, Attention, NativeFrame, PetState, ReactionKind, Rect, ScreenScene, World } from '../shared/types.ts';
+import type { Activity, AIStatus, Attention, NativeFrame, PetState, ReactionKind, Rect, ScreenScene, World, Need } from '../shared/types.ts';
 import type { OllamaClient } from './ollama.ts';
 
 export type Target = NativeFrame['windows'][number] & { displayId?: number; contextKey?: string };
 export interface AwarenessHost {
   state(): PetState; world(): World; activity(): Activity;
-  flags(): { locked: boolean; suspended: boolean; permission: boolean };
+  flags(): { locked: boolean; suspended: boolean; permission: boolean; occupied?: boolean };
   target(manual: boolean): Target | null; currentWindow(id: number): Target | null;
   capture(target: Target, options: { maxEdge: number; region: Rect | null }): Promise<Record<string, unknown>>;
   commit(state: PetState): void; attention(value: Attention | null): void; intent(intent: string): void; status(value: Partial<AIStatus>): void;
@@ -21,7 +22,8 @@ export class Awareness {
   private lastScene: { value: ScreenScene; windowId: number; bundle: string; at: number; fingerprint: string; cropped: boolean } | null = null;
   private pending: { reason: string; fallback: string; kind: ReactionKind; until: number } | null = null;
   private firstScreenComment = true;
-  private noticeKey = ''; private scanCount = 0;
+  private noticeKey = ''; private scanCount = 0; private discoveryCount=0;
+  private speechQueue:NonNullable<PetState['reaction']>[]=[];
   private ai: OllamaClient; private host: AwarenessHost;
   constructor(ai: OllamaClient, host: AwarenessHost) { this.ai = ai; this.host = host; }
   get active() { return this.busy; }
@@ -48,13 +50,20 @@ export class Awareness {
   }
   invalidate() { this.cancelVision(); this.lastScene = null; this.lastWindow = 0; this.noticeKey = ''; this.firstScreenComment = true; this.host.attention(null); this.nextLook = 0; this.lastAttempt = Date.now(); }
   cancelVision() { if (this.busy === 'vision') { this.host.trace?.('cancel.vision'); this.generation++; this.ai.cancel(); this.busy = null; } }
-  cancelAll() { this.host.trace?.('cancel.all'); this.generation++; this.ai.cancel(); this.busy = null; this.pending = null; }
+  cancelAll() { this.host.trace?.('cancel.all'); this.generation++; this.ai.cancel(); this.busy = null; this.pending = null; this.speechQueue=[]; }
+  personalize(reaction:NonNullable<PetState['reaction']>){
+    this.speechQueue=this.speechQueue.filter(r=>r.kind!==reaction.kind);this.speechQueue.push(reaction);this.speechQueue=this.speechQueue.slice(-5);
+    if(this.busy==='vision')this.cancelVision();if(!this.busy)void this.nextSpeech();
+  }
+  private async nextSpeech(){const r=this.speechQueue.shift();if(!r)return;await this.remark(speechFacts(r,this.host.state()), '',r.kind,{wish:r.wish});}
   tick(now = Date.now()) {
     const state = this.host.state(), flags = this.host.flags();
     if (!state.settings.aiEnabled || state.paused || state.focused || flags.locked || flags.suspended) return;
     this.notice(this.host.target(false), now);
+    if(this.speechQueue.length&&!this.busy){void this.nextSpeech();return;}
     if (this.pending && !this.busy) { const item = this.pending; this.pending = null; if (item.until > now) void this.remark(item.reason, item.fallback, item.kind); return; }
     if (this.busy) return;
+    if (flags.occupied) return;
     if (state.settings.screenEnabled && now >= this.nextLook && !state.sleeping) { void this.scan(); return; }
     if (!state.sleeping && !state.reaction && now - state.lastSpokeAt >= state.settings.commentInterval * 1000 && now - this.lastAttempt >= 15_000 && now - state.createdAt > 10_000) {
       const need = currentNeed(state), reason = need === 'food' ? 'Du hast gerade etwas Hunger. Bitte deinen Menschen freundlich um einen Keks.' : need === 'play' ? 'Du hättest Lust auf ein gemeinsames Spiel.' : need === 'sleep' ? 'Du bist müde und möchtest bald in deine Hütte.' : this.host.activity().insideHouse ? 'Du beschäftigst dich gerade in deiner eingerichteten Hütte.' : 'Du bist bei deinem Menschen. Greife eine passende Beobachtung oder Erinnerung auf; gern auch nur einen kleinen Gedanken.';
@@ -73,16 +82,18 @@ export class Awareness {
     const privacyKey = `${settings.screenMode}:${settings.excludedApps.join(',')}`;
     const privacyMatches = () => { const current = this.host.state().settings; return `${current.screenMode}:${current.excludedApps.join(',')}` === privacyKey; };
     let hint = '';
-    const perched = this.host.world().surfaces.find(s => s.id === this.host.activity().surfaceId)?.windowId ?? this.host.activity().windowId;
+    const activity=this.host.activity(),nearby=this.host.world().windows?.find(w=>activity.x>=w.frame.x-70&&activity.x<=w.frame.x+w.frame.width+70&&Math.abs(activity.y-w.frame.y-w.frame.height)<220&&isAllowedApp(settings,w.bundle));
+    const perched = this.host.world().surfaces.find(s => s.id === activity.surfaceId)?.windowId ?? activity.windowId ?? nearby?.id;
     const perchedWindow = perched ? this.host.currentWindow(perched) : null;
     if (target.displayId !== undefined && perchedWindow && isAllowedApp(settings, perchedWindow.bundle)) {
-      hint = `Du sitzt oder hängst gerade am Fenster von ${perchedWindow.app}. Kommentiere seinen konkret sichtbaren Inhalt auf freche, liebevolle Art.`;
+      hint = `Du bist gerade direkt am Fenster von ${perchedWindow.app}. Sei neugierig auf seine konkret sichtbare Tätigkeit und kommentiere sie frech und liebevoll.`;
       if (!manual && !region && ++this.scanCount % 2 === 0) {
         const r = perchedWindow.frame, frame = target.frame;
         const x = Math.max(frame.x, r.x), y = Math.max(frame.y, r.y), right = Math.min(frame.x + frame.width, r.x + r.width), bottom = Math.min(frame.y + frame.height, r.y + r.height);
         if (right - x > 60 && bottom - y > 60) region = { x: (x - frame.x) / frame.width, y: (y - frame.y) / frame.height, width: (right - x) / frame.width, height: (bottom - y) / frame.height };
       }
     }
+    if(!manual&&++this.discoveryCount%3===2)hint+=' Stelle dieses Mal eine kurze konkrete Frage zum sichtbaren Motiv, statt es nur zu beschreiben.';
     this.nextLook = Date.now() + settings.visionInterval * 1000; this.host.status({ nextLookAt: this.nextLook });
     const rect = this.localRect(target), noticed = sceneAttention({ category: 'other', subject: 'other', description: '', focus: { x: 500, y: 450, label: target.app }, confidence: 1, emotion: 'curious', intent: 'watch', comment: '' }, target.id, rect, region);
     this.host.attention({ ...noticed, phase: 'thinking', fromModel: false });
@@ -109,6 +120,7 @@ export class Awareness {
       const current = this.host.target(manual);
       if (current?.id !== target.id && !chosen) return;
       const attended = this.attentionFor(context, target, region);
+      if(!attended){this.lastScene=null;this.host.attention(null);this.host.status({phase:'ready',message:'Dieser Bereich gehört zu einer ausgenommenen App. Krümel schaut woanders hin.'});return;}
       const memoryBundle = attended && attended.windowId > 0 ? this.host.currentWindow(attended.windowId)?.bundle ?? target.bundle : target.bundle;
       const observed = observeScene(this.host.state(), context, memoryBundle);
       this.host.commit(observed.state);
@@ -141,7 +153,7 @@ export class Awareness {
     }
     return attention;
   }
-  async remark(reason: string, fallback: string, kind: ReactionKind = 'autonomy') {
+  async remark(reason: string, fallback: string, kind: ReactionKind = 'autonomy', options:{wish?:Need}={}) {
     const state = this.host.state(), flags = this.host.flags();
     if (state.paused || flags.locked || flags.suspended) return;
     if (!state.settings.aiEnabled) { this.host.commit(say(state, kind, fallback)); return; }
@@ -150,17 +162,17 @@ export class Awareness {
     if (this.busy) { this.pending = { reason, fallback, kind, until: Date.now() + 10_000 }; return; }
     const ticket = ++this.generation; this.busy = 'remark'; this.lastAttempt = Date.now();
     try {
-      const thought = await this.ai.remark(reason, state, this.context());
+      const thought = await this.ai.remark(reason, state, this.context(),kind==='autonomy');
       const latest = this.host.state(), currentFlags = this.host.flags();
       if (ticket !== this.generation || !latest.settings.aiEnabled || latest.paused || currentFlags.locked || currentFlags.suspended || latest.sleeping && kind === 'autonomy') return;
-      this.host.commit(say(latest, kind, thought.reply, Date.now(), { source: 'model' }));
+      this.host.commit(say(latest, kind, thought.reply, Date.now(), { source: 'model',wish:options.wish }));
       if (latest.settings.aiAgency && !latest.focused && !latest.sleeping && kind === 'autonomy') this.host.intent(`ai:${thought.intent}`);
     } catch (error) {
-      if (ticket === this.generation && this.host.state().settings.aiEnabled && !(error instanceof Error && error.name === 'AbortError')) this.host.commit(say(this.host.state(), kind, fallback));
+      if (ticket === this.generation && this.host.state().settings.aiEnabled && !(error instanceof Error && error.name === 'AbortError')) this.host.status({phase:'error',message:'Krümels lokaler KI-Kopf braucht gerade einen Moment. Du kannst ihn unter Krümels Kopf neu starten.'});
     } finally { if (ticket === this.generation) this.busy = null; }
   }
   async chat(input: string): Promise<string> {
-    if (this.busy === 'chat') return 'Ein Gedanke nach dem anderen, Partner.';
+    if (this.busy === 'chat') throw new Error('Deine vorige Nachricht wird noch beantwortet.');
     this.cancelAll();
     let state = rememberUser(this.host.state(), input); this.host.commit(state);
     if (!state.settings.aiEnabled) { state = localReply(state, input); this.host.commit(state); return state.reaction?.text ?? ''; }

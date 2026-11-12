@@ -3,7 +3,7 @@ import { FOOT_BASELINE, HANG_HAND_ROW } from '../shared/metrics.ts';
 
 export interface Body { height: number; footHalfWidth: number }
 export interface MotionFlags { sleeping: boolean; focused: boolean; paused: boolean; roam: boolean; busy: boolean; keepInside?: boolean }
-export type MotionMode = 'idle' | 'walk' | 'jump' | 'fall' | 'land' | 'held' | 'climb' | 'entering' | 'inside' | 'leaving' | 'trick' | 'hang';
+export type MotionMode = 'idle' | 'walk' | 'jump' | 'fall' | 'land' | 'held' | 'climb' | 'entering' | 'inside' | 'leaving' | 'trick' | 'hang' | 'swing';
 const GRAVITY = 980;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
@@ -22,6 +22,31 @@ export class Motion {
   private departing: { id: string; y: number; windowId?: number } | null = null;
   private climb: { id: string; fromX: number; fromY: number; side: number; duration: number } | null = null;
   private hangGoal: { windowId: number; ratio: number } | null = null;
+  flight: 'none' | 'jetpack' | 'parachute' = 'none';
+  private jetGoal: { id: string; x: number; hangWindowId?:number } | null = null;
+  private peakY = 0;
+  private swingTarget: { id: string; x: number } | null = null;
+  get swingAngle() { return this.mode === 'swing' ? Math.sin(this.elapsed * 9) * .3 : 0; }
+  private get flightThreshold() { return Math.max(150, this.body.height * 1.6); }
+  private landingBelow(preferred?: string, x = this.x): Surface {
+    const below = this.world.surfaces.filter(s => s.y > this.y + 8 && s.right - s.x > this.body.footHalfWidth * 2 + 4);
+    return below.find(s => s.id === preferred) ?? below.sort((a,b) => {
+      const cost = (s: Surface) => s.y - this.y + Math.abs(this.fitX(s,x) - this.x) * 1.5;
+      return cost(a) - cost(b);
+    })[0] ?? this.world.dock;
+  }
+  swingTo(id?: string, x?: number) {
+    if (!this.hangGoal || !['hang','swing'].includes(this.mode)) return false;
+    const target = this.landingBelow(id, x);
+    this.swingTarget = { id: target.id, x: this.fitX(target, x ?? this.x + this.facing * 55) };
+    if (this.mode !== 'swing') { this.mode = 'swing'; this.elapsed = 0; }
+    return true;
+  }
+  dropFrom(x: number, y: number) {
+    this.x = clamp(x, this.body.footHalfWidth + 2, this.world.bounds.width - this.body.footHalfWidth - 2);
+    this.y = clamp(y, this.body.height + 3, this.world.dock.y - 8);
+    this.release(); const target = this.landingBelow(); this.targetSurface = target.id; this.targetX = this.fitX(target,this.x);
+  }
   get hangingWindowId() { return this.hangGoal?.windowId; }
   private windowFrame(id: number) { return this.world.windows?.find(w => w.id === id)?.frame ?? this.world.surfaces.find(s => s.windowId === id)?.frame; }
   private get handOffset() { return this.body.height * (FOOT_BASELINE - HANG_HAND_ROW) / FOOT_BASELINE; }
@@ -64,11 +89,13 @@ export class Motion {
     if (this.homeGoal && this.mode === 'walk' && this.supportId === world.house.surfaceId) this.targetX = this.fitX(world.dock, world.house.x);
   }
   recall() {
+    this.flight = 'none'; this.jetGoal = null; this.swingTarget = null;
     this.supportId = this.world.dock.id; this.x = this.fitX(this.world.dock, this.world.house.x - 112);
     this.y = this.world.dock.y; this.vx = this.vy = 0; this.mode = 'idle'; this.pose = 'idle';
     this.targetX = this.x; this.homeGoal = false; this.targetSurface = null; this.elapsed = 0; this.climb = null; this.departing = null; this.travelGoal = null; this.hangGoal = null;
   }
   hold() {
+    this.flight = 'none'; this.jetGoal = null; this.swingTarget = null;
     if (this.mode === 'inside') this.leaveHouse();
     this.mode = 'held'; this.pose = 'held'; this.supportId = null; this.vx = this.vy = 0; this.homeGoal = false; this.climb = null; this.travelGoal = null; this.hangGoal = null;
   }
@@ -77,11 +104,16 @@ export class Motion {
     this.y = clamp(y, this.body.height + 2, this.world.bounds.height - 2);
   }
   release(throwVelocity = 0) {
+    if (this.mode === 'hang') { this.swingTo(); return; }
+    this.flight = 'none'; this.jetGoal = null; this.peakY = this.y;
+    this.targetSurface = null; this.targetX = this.x;
     this.hangGoal = null;
     this.mode = 'fall'; this.pose = 'fall'; this.supportId = null;
+    this.departing = null;
     this.vx = clamp(throwVelocity * .3, -170, 170); this.vy = 15; this.elapsed = 0;
   }
   hop() {
+    if (this.mode === 'hang' || this.mode === 'swing') { this.swingTo(); return; }
     if (this.mode === 'inside') { this.leaveHouse(); return; }
     if (!this.support || ['jump', 'fall', 'held', 'climb'].includes(this.mode)) return;
     this.jumpTo(this.support.id, this.x);
@@ -93,6 +125,7 @@ export class Motion {
     this.facing = this.targetX >= this.x ? 1 : -1;
   }
   jumpTo(id: string, targetX?: number): boolean {
+    if (this.mode === 'hang' || this.mode === 'swing') return this.swingTo(id,targetX);
     if (['held', 'climb', 'inside', 'entering'].includes(this.mode)) return false;
     const surface = this.world.surfaces.find(item => item.id === id);
     if (!surface || !this.support) return false;
@@ -108,6 +141,8 @@ export class Motion {
     this.vx = (x - this.x) / time; this.vy = vy;
     this.facing = this.vx >= 0 ? 1 : -1; this.supportId = null; this.mode = 'jump'; this.pose = 'jump';
     this.targetSurface = id; this.targetX = x; this.elapsed = 0;
+    this.peakY = this.y; this.flight = 'none'; this.jetGoal = null;
+    if (this.y - surface.y > this.flightThreshold) { this.jetGoal = { id, x }; this.flight = 'jetpack'; this.vy = -240; }
     return true;
   }
   climbTo(id: string): boolean {
@@ -135,7 +170,7 @@ export class Motion {
     this.jumpTo(target.id, target.x + (target.right - target.x) * (.25 + this.random() * .5));
   }
   goHome() {
-    if (this.mode === 'hang') this.release();
+    if (this.mode === 'hang' || this.mode === 'swing') this.swingTo(this.world.house.surfaceId,this.world.house.x);
     this.travelGoal = null;
     this.homeGoal = true;
     if (this.mode === 'inside' || this.mode === 'entering' || this.mode === 'held' || !this.support) return;
@@ -156,7 +191,7 @@ export class Motion {
     else if (this.mode === 'walk') { this.mode = 'idle'; this.targetX = this.x; }
   }
   travelTo(id: string, x: number, speed = 58) {
-    if (this.mode === 'hang') this.release();
+    if (this.mode === 'hang' || this.mode === 'swing') this.swingTo(id,x);
     const surface = this.world.surfaces.find(item => item.id === id); if (!surface || this.mode === 'held') return;
     const target = this.fitX(surface, x);
     this.travelSpeed = Math.max(40, Math.min(180, speed));
@@ -171,15 +206,18 @@ export class Motion {
   restoreInside() { this.x = this.world.house.x; this.y = this.world.house.y; this.supportId = this.world.house.surfaceId; this.mode = 'inside'; this.pose = 'sleep'; this.insideDuration = 0; this.houseDecisionDelay = 30 + this.random() * 60; }
   hangFrom(windowId?: number): boolean {
     if (!this.support || ['held', 'inside', 'entering', 'climb'].includes(this.mode)) return false;
-    const candidates = (this.world.hangEdges ? this.world.hangEdges.map(e => ({id:e.windowId!,frame:e.frame!,left:e.x,right:e.right})) : (this.world.windows ?? this.world.surfaces.filter(s => s.windowId && s.frame).map(s => ({ id: s.windowId!, frame: s.frame! }))).map(w=>({...w,left:w.frame.x,right:w.frame.x+w.frame.width}))).filter(w => (!windowId || w.id === windowId) && w.frame.y + w.frame.height + this.handOffset < this.world.dock.y - 10);
+    const handSpan=this.body.height/36*15;
+    const candidates = (this.world.hangEdges ? this.world.hangEdges.map(e => ({id:e.windowId!,frame:e.frame!,left:e.x,right:e.right})) : (this.world.windows ?? this.world.surfaces.filter(s => s.windowId && s.frame).map(s => ({ id: s.windowId!, frame: s.frame! }))).map(w=>({...w,left:w.frame.x,right:w.frame.x+w.frame.width}))).filter(w => (!windowId || w.id === windowId) && w.right-w.left>handSpan*2+4&&w.frame.y + w.frame.height + this.handOffset < this.world.dock.y - 10);
     const target = candidates.sort((a, b) => Math.abs(a.frame.x + a.frame.width / 2 - this.x) - Math.abs(b.frame.x + b.frame.width / 2 - this.x))[0];
     if (!target) return false;
-    const x = clamp(this.x, Math.max(this.body.footHalfWidth+2,target.left + 22), Math.min(this.world.bounds.width-this.body.footHalfWidth-2,target.right - 22)), y = target.frame.y + target.frame.height + this.handOffset;
+    const x = clamp(this.x, Math.max(this.body.footHalfWidth+2,target.left + handSpan), Math.min(this.world.bounds.width-this.body.footHalfWidth-2,target.right - handSpan)), y = target.frame.y + target.frame.height + this.handOffset;
     const apex = Math.max(this.body.height + 3, Math.min(this.y, y) - 60), vy = -Math.sqrt(2 * GRAVITY * Math.max(12, this.y - apex));
     const time = -vy / GRAVITY + Math.sqrt(2 * Math.max(0, y - apex) / GRAVITY);
     this.departing = { id: this.support.id, y: this.y, windowId: this.support.windowId };
     this.hangGoal = { windowId: target.id, ratio: (x - target.frame.x) / target.frame.width };
     this.homeGoal = false; this.travelGoal = null; this.supportId = null; this.vx = (x - this.x) / time; this.vy = vy; this.mode = 'jump'; this.pose = 'jump'; this.elapsed = 0;
+    this.peakY = this.y; this.flight = 'none'; this.jetGoal = null;
+    if(this.y-y>this.flightThreshold){this.jetGoal={id:`under:${target.id}`,x,hangWindowId:target.id};this.flight='jetpack';this.vy=-240;}
     return true;
   }
   trick(pose?: Pose) {
@@ -190,15 +228,41 @@ export class Motion {
     this.mode = 'trick'; this.elapsed = 0; this.pose = this.trickPose;
   }
   private land(surface: Surface, x: number) {
+    this.flight = 'none'; this.jetGoal = null; this.swingTarget = null;
+    this.peakY=surface.y;this.departing=null;
     this.hangGoal = null;
     this.x = this.fitX(surface, x); this.y = surface.y; this.supportId = surface.id;
     this.vx = this.vy = 0; this.mode = 'land'; this.pose = 'land'; this.elapsed = 0;
     this.targetSurface = null; this.sinceDecision = 0; this.decisionDelay = 2 + this.random() * 4;
   }
   private airStep(dt: number) {
+    if (this.jetGoal) {
+      const gripWindow=this.jetGoal.hangWindowId?this.windowFrame(this.jetGoal.hangWindowId):null;
+      const target = gripWindow?{id:this.jetGoal.id,kind:'edge' as const,x:gripWindow.x,right:gripWindow.x+gripWindow.width,y:gripWindow.y+gripWindow.height+this.handOffset}:this.world.surfaces.find(s => s.id === this.jetGoal!.id);
+      if (!target) { this.jetGoal = null; this.flight = 'none'; this.vy = 0; }
+      else {
+        const x = this.fitX(target,gripWindow&&this.hangGoal?gripWindow.x+gripWindow.width*this.hangGoal.ratio:this.jetGoal.x), apex = Math.max(this.body.height + 3,target.y - 35);
+        this.vx = clamp((x - this.x) * 2,-260,260); this.x += this.vx * dt;
+        this.vy = -240; this.y = Math.max(apex,this.y - 240 * dt); this.peakY = this.y;
+        this.pose = 'jump';
+        if (this.y <= apex + .01 && Math.abs(x-this.x) < 8) { this.jetGoal = null; this.flight = 'none'; this.vy = -65; this.vx = (x-this.x) / .34; }
+        return;
+      }
+    }
+    this.peakY = Math.min(this.peakY,this.y);
+    if (!this.hangGoal && this.vy > 0) {
+      const target = this.world.surfaces.find(s => s.id === this.targetSurface && s.y > this.y) ?? this.landingBelow();
+      if (this.flight === 'parachute' || target.y - this.peakY > this.flightThreshold && this.y - this.peakY > 22 && this.y>this.body.height*1.65) {
+        this.flight = 'parachute'; this.vy = Math.min(this.vy,135);
+        const planned = this.targetSurface === target.id;
+        this.targetSurface = target.id; this.targetX = this.fitX(target,planned ? this.targetX : this.x);
+        this.vx = clamp((this.targetX - this.x) * 2,-220,220);
+      }
+    }
     const oldX = this.x, oldY = this.y, oldVy = this.vy;
-    const newY = oldY + oldVy * dt + .5 * GRAVITY * dt * dt;
-    const newVy = oldVy + GRAVITY * dt;
+    const gravity = this.flight === 'parachute' ? 0 : GRAVITY;
+    const newY = oldY + oldVy * dt + .5 * gravity * dt * dt;
+    const newVy = oldVy + gravity * dt;
     if (this.hangGoal && newVy >= 0) {
       const r = this.windowFrame(this.hangGoal.windowId), targetY = r ? r.y + r.height + this.handOffset : 0;
       if (!r) this.hangGoal = null;
@@ -211,9 +275,9 @@ export class Motion {
       if (this.hangGoal && surface.windowId === this.hangGoal.windowId) continue;
       if (this.departing && (surface.id === this.departing.id || this.departing.windowId !== undefined && surface.windowId === this.departing.windowId)) continue;
       if (oldY > surface.y + .01 || newY < surface.y) continue;
-      const discriminant = oldVy * oldVy + 2 * GRAVITY * (surface.y - oldY);
+      const discriminant = oldVy * oldVy + 2 * gravity * (surface.y - oldY);
       if (discriminant < 0) continue;
-      const time = (-oldVy + Math.sqrt(discriminant)) / GRAVITY;
+      const time = gravity ? (-oldVy + Math.sqrt(discriminant)) / gravity : (surface.y-oldY) / Math.max(.001,oldVy);
       const atX = oldX + this.vx * time;
       if (time < -.001 || time > dt + .001 || atX < surface.x + this.body.footHalfWidth || atX > surface.right - this.body.footHalfWidth) continue;
       if (!landing || time < landing.time) landing = { surface, time, x: atX };
@@ -235,12 +299,25 @@ export class Motion {
     if (this.previousSleeping && !flags.sleeping && !flags.keepInside) this.wake();
     this.previousSleeping = flags.sleeping;
     if (this.mode === 'held') { this.pose = 'held'; return; }
-    if (this.mode === 'hang') {
+    if (this.mode === 'hang' || this.mode === 'swing') {
       const r = this.hangGoal && this.windowFrame(this.hangGoal.windowId);
       const gripX=r&&r.x+r.width*this.hangGoal!.ratio;
       const visible=!this.world.hangEdges||this.world.hangEdges.some(e=>e.windowId===this.hangGoal?.windowId&&gripX!>=e.x+12&&gripX!<=e.right-12);
-      if (!r || !visible || flags.sleeping || this.elapsed > 7) { this.release(); return; }
-      this.x = r.x + r.width * this.hangGoal!.ratio; this.y = r.y + r.height + this.handOffset; this.pose = 'hang'; return;
+      if (!r || !visible) { this.hangGoal = null; this.mode = 'fall'; this.release(); return; }
+      if (this.mode === 'hang' && (flags.sleeping || this.elapsed > 5.5)) this.swingTo();
+      const angle = this.swingAngle;
+      const handX=13*this.body.height/36*this.facing;
+      this.x = r.x + r.width * this.hangGoal!.ratio + handX*(1-Math.cos(angle)) - Math.sin(angle)*this.handOffset;
+      this.y = r.y + r.height - handX*Math.sin(angle) + Math.cos(angle)*this.handOffset; this.pose = 'hang';
+      if (this.mode === 'swing' && this.elapsed > .85) {
+        const target = this.swingTarget ?? { id:this.world.dock.id,x:this.x };
+        this.hangGoal = null; this.swingTarget = null; this.mode = 'fall'; this.release();
+        this.targetSurface = target.id; this.targetX = target.x; this.vy = -130;
+        const surface = this.world.surfaces.find(s => s.id===target.id) ?? this.world.dock;
+        const time = (130 + Math.sqrt(130*130+2*GRAVITY*Math.max(0,surface.y-this.y))) / GRAVITY;
+        this.vx = (target.x-this.x)/Math.max(.2,time); this.mode = 'jump';
+      }
+      return;
     }
     if (this.mode === 'inside') {
       this.pose = flags.sleeping ? 'sleep' : 'look'; this.x = this.world.house.x; this.y = this.world.house.y;

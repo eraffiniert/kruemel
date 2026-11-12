@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Awareness, type AwarenessHost } from '../src/services/awareness.ts';
 import type { OllamaClient } from '../src/services/ollama.ts';
-import { createState } from '../src/core/state.ts';
+import { createState, say } from '../src/core/state.ts';
 import type { Attention, ScreenScene, World } from '../src/shared/types.ts';
 
 function fixture() {
-  let state = createState(Date.now() - 100_000); state.settings = { ...state.settings, aiEnabled: true, screenEnabled: true, screenMode: 'selected', allowedApps: ['test.editor'], dayNight: false };
-  let flags = { locked: false, suspended: false, permission: true }, captures = 0, descriptions = 0, remarks = 0, current: { id: number; pid: number; bundle: string; app: string; frame: { x: number; y: number; width: number; height: number } } | null;
+  let state = createState(Date.now() - 100_000); state.settings = { ...state.settings, aiEnabled: true, screenEnabled: true, screenMode: 'desktop', allowedApps: [], dayNight: false };
+  let flags: {locked:boolean;suspended:boolean;permission:boolean;occupied?:boolean} = { locked: false, suspended: false, permission: true }, captures = 0, descriptions = 0, remarks = 0, current: { id: number; pid: number; bundle: string; app: string; frame: { x: number; y: number; width: number; height: number } } | null;
   const target = { id: 7, pid: 100, bundle: 'test.editor', app: 'Editor', frame: { x: 200, y: 150, width: 600, height: 500 } }; current = target;
   const observed: (Attention | null)[] = [];
   const scene: ScreenScene = { category: 'coding', subject: 'code', description: 'Source code', focus: { x: 500, y: 300, label: 'Code' }, confidence: .9, emotion: 'curious', intent: 'approach', comment: 'Ich zähle die Klammern.' };
@@ -19,18 +19,18 @@ function fixture() {
   const host: AwarenessHost = { state: () => state, world: () => world, activity: () => ({ mode: 'idle', pose: 'idle', surfaceId: 'dock', x: 400, y: 700, insideHouse: false }), flags: () => flags,
     target: () => current, currentWindow: () => current, capture: async () => { captures++; return capture(); }, commit: next => { state = next; }, attention: a => observed.push(a), intent: () => {}, status: () => {} };
   const awareness = new Awareness(ai, host);
-  return { awareness, target, observed, get state() { return state; }, set state(v) { state = v; }, set flags(v: typeof flags) { flags = v; }, set current(v: typeof current) { current = v; }, set capture(v: typeof capture) { capture = v; }, get counts() { return { captures, descriptions, remarks }; } };
+  return { awareness, ai, target, observed, get state() { return state; }, set state(v) { state = v; }, set flags(v: typeof flags) { flags = v; }, set current(v: typeof current) { current = v; }, set capture(v: typeof capture) { capture = v; }, get counts() { return { captures, descriptions, remarks }; } };
 }
 test('Awareness obeys opt-ins, screen lock and a live matching application before any capture', async () => {
   const f = fixture(); f.flags = { locked: true, suspended: false, permission: true }; await f.awareness.scan(true); assert.equal(f.counts.captures, 0);
-  f.flags = { locked: false, suspended: false, permission: true }; f.state.settings.allowedApps = []; await f.awareness.scan(true); assert.equal(f.counts.captures, 0);
-  f.state.settings.allowedApps = ['test.editor']; f.current = { ...f.target, bundle: 'unapproved.app' }; await f.awareness.scan(true, null, f.target); assert.equal(f.counts.captures, 0);
+  f.flags = { locked: false, suspended: false, permission: true }; f.state.settings.excludedApps = ['test.editor']; await f.awareness.scan(true); assert.equal(f.counts.captures, 0);
+  f.state.settings.excludedApps = []; f.current = { ...f.target, bundle: 'unapproved.app' }; await f.awareness.scan(true, null, f.target); assert.equal(f.counts.captures, 0);
 });
 test('Revoking an app while its screenshot is pending prevents that image reaching the model', async () => {
   const f = fixture(); let release!: (value: { image: string; fingerprint: string; bundle: string }) => void;
   const pending = new Promise<{ image: string; fingerprint: string; bundle: string }>(resolve => { release = resolve; }); f.capture = () => pending;
   const request = f.awareness.scan(true); await Promise.resolve();
-  f.state.settings.allowedApps = []; release({ image: 'OWN TEST FIXTURE', fingerprint: 'x', bundle: 'test.editor' }); await request;
+  f.state.settings.excludedApps = ['test.editor']; release({ image: 'OWN TEST FIXTURE', fingerprint: 'x', bundle: 'test.editor' }); await request;
   assert.equal(f.counts.descriptions, 0); assert.equal(f.state.memory.records.length, 0);
 });
 test('Unchanged windows reuse visual context while allowing fresh model comments at the configured interval', async () => {
@@ -54,4 +54,31 @@ test('A manual look after changing privacy settings survives the next notice of 
   release({ image: 'OWN TEST FIXTURE', fingerprint: 'x', bundle: 'test.editor' }); await request;
   assert.equal(f.counts.descriptions, 1);
   assert.equal(f.observed.at(-1)?.fromModel, true);
+});
+
+test('An enabled but failing model does not pretend a scripted fallback was individualized',async()=>{
+  const f=fixture();f.ai.remark=async()=>{throw new Error('Fixture failure');};
+  await f.awareness.remark('Our own test interaction','SCRIPTED FALLBACK','play');
+  assert.equal(f.state.reaction,null);assert.equal(f.state.history.length,0);
+});
+
+test('Individualized care requests keep their interaction kind and actionable wish',async()=>{
+  const f=fixture(),r=say(f.state,'wish','An unspoken template',Date.now(),{wish:'food'}).reaction!;
+  f.awareness.personalize(r);await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(f.counts.remarks,1);assert.equal(f.state.reaction?.kind,'wish');assert.equal(f.state.reaction?.wish,'food');assert.equal(f.state.reaction?.source,'model');assert.notEqual(f.state.reaction?.text,r.text);
+});
+
+test('Repeated care during a chat coalesces and waits rather than interrupting the user conversation',async()=>{
+  const f=fixture();let release!:(value:string)=>void;f.ai.chat=()=>new Promise(resolve=>{release=resolve;});
+  const chat=f.awareness.chat('Our own chat fixture');await Promise.resolve();
+  f.awareness.personalize(say(f.state,'pet','First stroke',Date.now()).reaction!);
+  f.awareness.personalize(say(f.state,'pet','Second stroke',Date.now()+1).reaction!);
+  assert.equal(f.counts.remarks,0);release('A model reply');await chat;f.awareness.tick();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(f.counts.remarks,1);assert.equal(f.state.reaction?.kind,'pet');assert.equal(f.state.reaction?.source,'model');
+});
+
+test('A pet inside a game does not start screen inference, but direct care can still use its model',async()=>{
+  const f=fixture();f.flags={locked:false,suspended:false,permission:true,occupied:true};f.awareness.tick();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(f.counts.captures,0);assert.equal(f.counts.remarks,0);
+  f.awareness.personalize(say(f.state,'comfort','A caring moment',Date.now()).reaction!);await new Promise(resolve=>setImmediate(resolve));assert.equal(f.counts.remarks,1);
 });

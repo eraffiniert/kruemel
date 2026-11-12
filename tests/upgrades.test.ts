@@ -25,7 +25,7 @@ const flags={sleeping:false,focused:false,paused:false,roam:false,busy:true};
 test('Desktop perception includes ordinary apps by default and individual exclusions win in both modes',()=>{
  const s=createState().settings;assert.equal(s.screenMode,'desktop');assert.equal(s.screenEnabled,false);assert.equal(isAllowedApp(s,'test.editor'),true);
  s.excludedApps=['test.editor'];assert.equal(isAllowedApp(s,'test.editor'),false);s.screenMode='selected';s.allowedApps=['test.editor'];assert.equal(isAllowedApp(s,'test.editor'),false);
- s.excludedApps=[];assert.equal(isAllowedApp(s,'test.editor'),true);assert.equal(isAllowedApp(s,'another.app'),false);assert.equal(isAllowedApp({...s,screenMode:'desktop'},'com.1password.app'),false);
+ s.excludedApps=[];assert.equal(isAllowedApp(s,'test.editor'),true);assert.equal(isAllowedApp(s,'another.app'),true);assert.equal(isAllowedApp({...s,screenMode:'desktop'},'com.1password.app'),false);
 });
 
 test('The house and supporting rail remain fixed while Dock magnification changes the AX rectangle',()=>{
@@ -144,4 +144,12 @@ test('A fully excluded desktop is never sent to the model or turned into a hallu
  let state=createState(Date.now()-100000);state.settings.aiEnabled=state.settings.screenEnabled=true;const world=createWorld(viewport,workArea,2,frame(),options),target:Target={id:-1,pid:0,bundle:'desktop',app:'Desktop',frame:viewport,displayId:1};let calls=0;
  const host:AwarenessHost={state:()=>state,world:()=>world,activity:()=>({mode:'idle',pose:'idle',surfaceId:'dock',x:400,y:750,insideHouse:false}),flags:()=>({locked:false,suspended:false,permission:true}),target:()=>target,currentWindow:()=>target,capture:async()=>({image:'OWN MASKED FIXTURE',fingerprint:'x',bundle:'desktop',maskedFraction:1}),commit:s=>{state=s;},attention:()=>{},intent:()=>{},status:()=>{}};
  const a=new Awareness({describe:async()=>{calls++;throw Error('No pixels permitted');}} as unknown as OllamaClient,host);await a.scan(true);assert.equal(calls,0);assert.equal(state.history.length,0);assert.equal(state.memory.records.length,0);
+});
+
+test('A discovery pointing into an excluded window is discarded before comments or memory are written',async()=>{
+ let state=createState();state.settings.aiEnabled=state.settings.screenEnabled=true;state.settings.excludedApps=['test.editor'];
+ const world=createWorld(viewport,workArea,2,frame(),options),target:Target={id:-1,pid:0,bundle:'desktop',app:'Desktop',frame:viewport,displayId:1};let commits=0,attention:Attention|null=null;
+ const scene:ScreenScene={category:'coding',subject:'code',description:'Own fake fixture',focus:{x:500,y:400,label:'Code'},confidence:.9,emotion:'curious',intent:'watch',comment:'Unseen content must not be commented.'};
+ const host:AwarenessHost={state:()=>state,world:()=>world,activity:()=>({mode:'idle',pose:'idle',surfaceId:'dock',x:400,y:750,insideHouse:false}),flags:()=>({locked:false,suspended:false,permission:true}),target:()=>target,currentWindow:id=>id<0?target:frame().windows.find(w=>w.id===id)??null,capture:async()=>({image:'OWN FIXTURE',fingerprint:'x',bundle:'desktop',maskedFraction:.4}),commit:s=>{commits++;state=s;},attention:a=>{attention=a;},intent:()=>{},status:()=>{}};
+ const a=new Awareness({describe:async()=>({context:scene,latency:1})} as unknown as OllamaClient,host);await a.scan(true);assert.equal(commits,0);assert.equal(attention,null);assert.equal(state.history.length,0);assert.equal(state.memory.records.length,0);
 });

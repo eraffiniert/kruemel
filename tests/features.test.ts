@@ -45,7 +45,7 @@ test('Wishes have a real answer path and a focus mode never starts automatic cha
   assert.equal(maybeSpeak(fed, 1_000_500).reaction?.kind, fed.reaction?.kind);
   const focused = { ...hungry, focused: true }; assert.equal(maybeSpeak(focused, 2_000_000), focused);
 });
-test('Screen capture requires every opt-in gate, including a chosen app; manual requests cannot bypass a locked screen', () => {
+test('Screen capture requires every opt-in gate, including exceptions; manual requests cannot bypass a locked screen', () => {
   const defaults = createState().settings;
   const flags = { permission: true, allowed: true, locked: false, suspended: false, paused: false, focused: false, sleeping: false, manual: false };
   assert.equal(mayCapture(defaults, flags), false);
@@ -54,13 +54,13 @@ test('Screen capture requires every opt-in gate, including a chosen app; manual 
   for (const key of ['permission', 'allowed'] as const) assert.equal(mayCapture(enabled, { ...flags, [key]: false }), false);
   for (const key of ['locked', 'suspended', 'paused', 'focused', 'sleeping'] as const) assert.equal(mayCapture(enabled, { ...flags, [key]: true }), false);
   assert.equal(mayCapture(enabled, { ...flags, locked: true, manual: true }), false);
-  assert.equal(isAllowedApp(enabled, 'com.example.editor'), true); assert.equal(isAllowedApp(enabled, 'com.example.browser'), false);
+  assert.equal(isAllowedApp(enabled, 'com.example.editor'), true); assert.equal(isAllowedApp({...enabled,excludedApps:['com.example.browser']}, 'com.example.browser'), false);
   assert.equal(isAllowedApp({ ...enabled, allowedApps: ['com.dashlane.app'] }, 'com.dashlane.app'), false);
   const off = sanitizeSettings({ aiEnabled: false }, enabled); assert.equal(off.screenEnabled, false);
 });
 test('Only bounded, known wardrobe settings and valid context replies are accepted', () => {
-  const settings = sanitizeSettings({ hat: 'execute', size: 500, palette: '<script>', allowedApps: ['com.example.editor', 'com.example.editor', '../secret'] });
-  assert.equal(settings.hat, 'leaf'); assert.equal(settings.size, 1.3); assert.equal(settings.palette, 'biscuit'); assert.deepEqual(settings.allowedApps, ['com.example.editor']);
+  const settings = sanitizeSettings({ hat: 'execute', size: 500, palette: '<script>', excludedApps: ['com.example.private','com.example.private','../secret'], allowedApps: ['com.example.editor', 'com.example.editor', '../secret'] });
+  assert.equal(settings.hat, 'leaf'); assert.equal(settings.size, 1.3); assert.equal(settings.palette, 'biscuit'); assert.deepEqual(settings.allowedApps, []); assert.deepEqual(settings.excludedApps,['com.example.private']);
   assert.equal(parseContext({ category: 'hack', description: 'x', comment: 'x', confidence: 1 }), null);
   assert.equal(parseContext({ category: 'coding', description: 'editor', comment: '<b>Ich zähle Klammern.</b>', confidence: 3 })?.comment, 'Ich zähle Klammern.');
   const fingerprint = btoa(String.fromCharCode(...Array(256).fill(120))); assert.equal(imageChanged(fingerprint, fingerprint), false);

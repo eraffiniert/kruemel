@@ -27,6 +27,33 @@ export const HATS: { id: HatName; label: string; description: string }[] = [
 ];
 export const OUTFITS: { id: OutfitName; label: string }[] = [{ id: 'none', label: 'Pur Klecks' }, { id: 'scarf', label: 'Kuschelschal' }, { id: 'overalls', label: 'Latzhose' }, { id: 'raincoat', label: 'Regenmantel' }, { id: 'pajamas', label: 'Sternenpyjama' }, { id: 'cape', label: 'Abenteuercape' }, { id: 'sweater', label: 'Ringelpulli' }];
 export interface Appearance { palette: PaletteName; hat: HatName; stage: number; outfit?: OutfitName; mood?: MoodName }
+/** Dye existing interior body pixels. The silhouette, outlines and feet stay
+ * intact even when the body squashes, grows, turns or raises its arms. */
+export function fitClothing(grid: PixelGrid, outfit: OutfitName, squish = false, back = false) {
+  if(outfit==='none')return;
+  const top=squish?32:29,ink='#30352f';
+  const fabric=outfit==='raincoat'?'#d3b45a':outfit==='overalls'?'#7898a6':outfit==='pajamas'?'#aaa1c4':outfit==='sweater'?'#bc8d7b':outfit==='scarf'?'#b77973':'#9385ad';
+  const shade=outfit==='raincoat'?'#ad914b':outfit==='overalls'?'#526f83':outfit==='pajamas'?'#81789e':outfit==='sweater'?'#96695f':outfit==='scarf'?'#8d5e61':'#6e678c';
+  const dye=(x:number,y:number,c:string)=>{if(grid[y]?.[x]&&grid[y][x]!==ink)grid[y][x]=c;};
+  for(let y=outfit==='cape'&&back?22:top;y<35;y++){
+    const row=grid[y],left=row.findIndex(Boolean),right=row.reduce((at,c,x)=>c?x:at,-1);
+    for(let x=left+1;x<right;x++){
+      if(outfit==='scarf'&&y>top+1&&!(x>=29&&x<=32))continue;
+      if(outfit==='overalls'&&y<top+2&&!(x>=19&&x<=29))continue;
+      if(outfit==='cape'&&!back&&x>left+3&&x<right-3)continue;
+      dye(x,y,x<left+3||x>right-3?shade:fabric);
+    }
+  }
+  if(outfit==='scarf'){for(let y=top;y<35;y++)dye(30,y,y===top?'#d6a18a':shade);}
+  if(outfit==='overalls'){
+    for(const x of[17,30])for(let y=top-1;y<top+3;y++)dye(x,y,fabric);
+    for(const x of[18,30])dye(x,top+1,'#edcf86');
+    for(let y=top+3;y<35;y++)dye(24,y,shade);for(let x=21;x<28;x++)dye(x,top+2,shade);
+  }
+  if(outfit==='pajamas'){for(const[x,y]of[[17,top+1],[30,top+3],[25,top+1]]){dye(x,y,'#efdc9e');}for(let y=top;y<35;y++)dye(24,y,shade);}
+  if(outfit==='sweater')for(let x=10;x<39;x++){dye(x,top+2,'#e5bda0');dye(x,34,shade);}
+  if(outfit==='raincoat')for(let y=top;y<35;y++){dye(24,y,shade);if(y%2)dye(25,y,'#e9cf80');}
+}
 const empty = (width: number, height: number): PixelGrid => Array.from({ length: height }, () => Array<string | null>(width).fill(null));
 function painter(grid: PixelGrid) {
   return (x: number, y: number, width: number, height: number, color: string | null) => {
@@ -36,7 +63,7 @@ function painter(grid: PixelGrid) {
 export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appearance = { palette: 'biscuit', hat: 'leaf', stage: 0 }): PixelGrid {
   const mapped: Pose = pose === 'run' ? 'walk' : ['climb', 'think', 'proud', 'look', 'wave', 'stretch', 'dance'].includes(pose) ? 'idle'
     : ['fall', 'held'].includes(pose) ? 'held' : ['yawn', 'sneeze'].includes(pose) ? 'happy'
-    : ['land', 'sit', 'roll', 'perch'].includes(pose) ? 'eat' : pose === 'sad' || pose === 'annoyed' ? 'sulk' : pose === 'love' ? 'happy' : ['hang', 'read', 'drink', 'type', 'guitar'].includes(pose) ? 'idle' : pose;
+    : ['land', 'sit', 'roll', 'perch'].includes(pose) ? 'eat' : pose === 'sad' || pose === 'annoyed' ? 'sulk' : pose === 'love' ? 'happy' : ['hang', 'glide', 'read', 'drink', 'type', 'guitar'].includes(pose) ? 'idle' : pose;
   const squish = ['land', 'sit', 'roll', 'perch'].includes(pose) || pose === 'eat' && frame % 2 === 0;
   const source = pixelGrid(mapped, squish ? 0 : frame % 4);
   const src = painter(source), p = PALETTE;
@@ -52,6 +79,26 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
     src(22, 6, 3, 4, p.outline); src(22, 7, 2, 3, p.cream);
     src(0, 21, 4, 2, p.outline); src(0, 19, 2, 3, p.outline); src(1, 20, 2, 2, p.mint);
     src(13, 24, 6, 2, p.mint); src(15, 26, 2, 1, p.leaf);
+  }
+  if (appearance.stage >= 3) {
+    src(12,3,3,4,p.outline);src(13,3,1,3,p.mint);src(17,2,3,5,p.outline);src(18,3,1,3,p.leaf);
+    src(10,24,3,1,p.light);src(20,24,3,1,p.light);
+  }
+  if (appearance.stage >= 4) {
+    src(2,8,5,6,p.outline);src(3,9,3,4,p.cream);src(25,8,5,6,p.outline);src(26,9,3,4,p.cream);
+    src(3,10,1,2,p.blush);src(28,10,1,2,p.blush);
+  }
+  if (appearance.stage >= 5) {
+    for(const x of[7,23]){src(x,1,2,7,p.outline);src(x,2,1,5,p.shade);src(x-2,3,5,1,p.outline);}
+    src(13,23,6,1,p.mint);src(15,22,2,3,p.mint);src(15,23,2,1,p.light);
+  }
+  if (appearance.stage >= 6) {
+    src(0,17,4,5,p.outline);src(1,17,3,3,p.cream);src(28,17,4,5,p.outline);src(28,17,3,3,p.cream);
+    for(const x of[8,22]){src(x,23,3,1,p.light);src(x+1,22,1,3,p.light);}
+  }
+  if (appearance.stage >= 7) {
+    for(const x of[1,28]){src(x,12,3,3,p.outline);src(x,18,3,3,p.outline);src(x+1,13,1,7,p.light);}
+    src(12,25,8,1,p.light);src(14,26,4,1,p.cream);src(15,3,2,3,p.light);
   }
   if (mapped === 'eat') { src(10, 25, 12, 1, p.shade); }
   if (pose === 'yawn' || pose === 'fall') {
@@ -85,22 +132,15 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
     if (pose === 'fall') { box(39, 14, 2, 4, '#9dc5d1'); box(40, 15, 2, 2, '#9dc5d1'); }
   }
   if (pose === 'think') { box(30, 27, 5, 3, ink); box(30, 27, 3, 2, colors.body); }
+  if(pose==='glide'){
+    box(9,20,4,10,ink);box(36,20,4,10,ink);box(10,20,2,8,colors.body);box(37,20,2,8,colors.body);
+  }
   if (pose === 'hang') {
     box(9, HANG_HAND_ROW, 5, 3, ink); box(35, HANG_HAND_ROW, 5, 3, ink); box(10, HANG_HAND_ROW, 3, 2, colors.body); box(36, HANG_HAND_ROW, 3, 2, colors.body);
     box(11, 6, 3, 18, ink); box(36, 6, 3, 18, ink); box(12, 6, 1, 17, colors.body); box(37, 6, 1, 17, colors.body);
     if (frame % 2) { box(19, 33, 3, 3, colors.deep); box(27, 34, 4, 2, colors.deep); }
   }
-  const outfit = appearance.outfit ?? 'none', clothingY = squish ? 32 : 29;
-  if (outfit !== 'none') {
-    const fabric = outfit === 'raincoat' ? '#d7b958' : outfit === 'overalls' ? '#779ca4' : outfit === 'pajamas' ? '#9c94bb' : outfit === 'sweater' ? '#b98578' : '#8caa90';
-    box(14, clothingY, 20, Math.max(1, 35 - clothingY), fabric);
-    if (outfit === 'scarf') { box(12, clothingY, 24, 2, '#b98578'); box(28, clothingY + 1, 4, 4, '#d3aa87'); }
-    if (outfit === 'overalls') { box(17, clothingY - 2, 3, 4, fabric); box(28, clothingY - 2, 3, 4, fabric); box(18, clothingY, 1, 1, '#e9ce88'); box(29, clothingY, 1, 1, '#e9ce88'); }
-    if (outfit === 'pajamas') for (const x of [17, 24, 30]) box(x, clothingY + 1, 1, 1, '#f5d38c');
-    if (outfit === 'sweater') box(14, clothingY + 2, 20, 1, '#e0b994');
-    if (outfit === 'cape') { box(10, clothingY - 2, 4, 6, '#9989ab'); box(34, clothingY - 2, 4, 6, '#786f96'); }
-    if (outfit === 'raincoat') { box(24, clothingY, 1, 5, '#ae914a'); box(25, clothingY + 1, 1, 1, ink); }
-  }
+  fitClothing(grid,appearance.outfit ?? 'none',squish);
   if (pose === 'sad' || appearance.mood === 'sad') {
     box(17, 22, 5, 6, ink); box(27, 22, 5, 6, ink); box(18, 22, 2, 2, '#fffdf5'); box(28, 22, 2, 2, '#fffdf5');
     box(17, 27, 5, 1, '#a5cad6'); box(27, 27, 5, 1, '#a5cad6'); box(23, 30, 3, 1, ink); box(22, 31, 1, 1, ink); box(26, 31, 1, 1, ink);

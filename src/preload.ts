@@ -12,13 +12,14 @@ const bridge: DesktopBridge = {
   reportRegion: region => ipcRenderer.send('pet:region', region), reportActivity: activity => ipcRenderer.send('pet:activity', activity),
   openHome: tab => ipcRenderer.send('pet:home', tab), openMenu: () => ipcRenderer.send('pet:menu'), quit: () => ipcRenderer.send('pet:quit'),
   requestPermission: kind => ipcRenderer.invoke('pet:permission', kind), prepareAI: () => ipcRenderer.invoke('pet:prepare-ai'), lookNow: () => ipcRenderer.invoke('pet:look'), chat: text => ipcRenderer.invoke('pet:chat', text),
-  showRegion: () => ipcRenderer.send('pet:show-region'), finishSelection: (id, region) => ipcRenderer.send('pet:selection-finish', { id, region }),
   setHouse: house => ipcRenderer.invoke('pet:set-house', house), forgetMemory: id => ipcRenderer.invoke('pet:forget-memory', id), eatCookie: id => ipcRenderer.send('pet:eat-cookie', id),
   moveCookie: position => ipcRenderer.send('pet:move-cookie', position), cleanMess: (id, x, y) => ipcRenderer.send('pet:clean-mess', { id, x, y }), careRabbit: action => ipcRenderer.send('pet:rabbit-care', action),
-  startGame: kind => ipcRenderer.invoke('pet:start-game', kind), finishGame: result => ipcRenderer.invoke('pet:finish-game', result),
+  throwToy:kind=>ipcRenderer.send('pet:toy',kind),clearToys:()=>ipcRenderer.send('pet:clear-toys'),
+  getAvatar:()=>ipcRenderer.invoke('pet:get-avatar'),mountAvatar:(place,rect)=>ipcRenderer.invoke('pet:mount-avatar',{place,rect}),unmountAvatar:(place,origin,keepGame)=>ipcRenderer.send('pet:unmount-avatar',{place,origin,keepGame}),avatarArrived:token=>ipcRenderer.send('pet:avatar-arrived',token),onAvatar:callback=>listen('pet:avatar',callback),
+  startGame: (kind,rect,resumeId) => ipcRenderer.invoke('pet:start-game', {kind,rect,resumeId}), finishGame: result => ipcRenderer.invoke('pet:finish-game', result),
   onState: callback => listen('pet:state', callback), onWorld: callback => listen('pet:world', callback), onAIStatus: callback => listen('pet:ai', callback), onActivity: callback => listen('pet:activity', callback),
   onIntent: callback => listen('pet:intent', callback), onTab: callback => listen('pet:tab', callback), onRecall: callback => listen('pet:recall', callback),
   onAttention: callback => listen('pet:attention', callback), onHouseView: callback => listen('pet:house-view', callback), onCookie: callback => listen('pet:cookie', callback),
-  onSelection: callback => listen('pet:selection', callback), onClock: callback => listen('pet:clock', callback),
+  onClock: callback => listen('pet:clock', callback),
 };
 contextBridge.exposeInMainWorld('kruemel', bridge);

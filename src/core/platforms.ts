@@ -33,10 +33,13 @@ export function windowSurfaces(windows: NativeFrame['windows'], viewport: Rect, 
 }
 export function createWorld(viewport: Rect, workArea: Rect, scaleFactor: number, native: NativeFrame | null, options: { bodyHeight: number; footHalfWidth: number; windows: boolean; housePosition: number; houseSize?: number; dockAnchor?: Rect | null }): World {
   const frame = options.dockAnchor ?? native?.dock?.frame;
-  const exact = native?.dock && ['accessibility', 'window'].includes(native.dock.source) && native.dock.orientation === 'bottom';
+  const overlaps = frame && frame.x < viewport.x + viewport.width && frame.x + frame.width > viewport.x && frame.y >= viewport.y && frame.y < viewport.y + viewport.height;
+  const exact = native?.dock && overlaps && ['accessibility', 'window'].includes(native.dock.source) && native.dock.orientation === 'bottom';
   const validDock = exact && frame && frame.width >= 200 && frame.height < 250;
-  const rawY = native?.dock?.orientation === 'bottom' && frame ? frame.y : workArea.y + workArea.height;
-  const dockY = Math.min(viewport.height - 4, Math.max(options.bodyHeight + 10, rawY - viewport.y));
+  const dockElsewhere = !!native?.dock && ['accessibility','window'].includes(native.dock.source) && !overlaps;
+  const reserved = dockElsewhere ? 0 : viewport.y + viewport.height - workArea.y - workArea.height;
+  const rawY = validDock && frame ? frame.y : reserved > 12 && native?.dock?.orientation === 'bottom' ? workArea.y + workArea.height : viewport.y + viewport.height;
+  const dockY = Math.min(viewport.height, Math.max(options.bodyHeight + 10, rawY - viewport.y));
   const dock: Surface = {
     id: 'dock', kind: validDock ? 'dock' : 'edge',
     x: validDock ? Math.max(0, frame.x - viewport.x) : 0,
@@ -48,7 +51,7 @@ export function createWorld(viewport: Rect, workArea: Rect, scaleFactor: number,
   return {
     bounds: viewport, workArea, scaleFactor,
     surfaces: [dock, ...(options.windows && native ? windowSurfaces(native.windows, viewport, options.bodyHeight, options.footHalfWidth) : [])],
-    dock, house: { x: houseX, y: dock.y, surfaceId: dock.id, scale: options.houseSize ?? 1 }, dockSource: native?.dock?.source ?? 'reserved',
+    dock, house: { x: houseX, y: dock.y, surfaceId: dock.id, scale: options.houseSize ?? 1 }, dockSource: !validDock && reserved <= 12 ? 'screen' : native?.dock?.source ?? 'reserved',
     permissions: native?.permissions ?? { accessibility: false, capture: false }, nativeAvailable: !!native?.screens.length,
     timestamp: Date.now(),
     windows: native?.windows.map(w => ({ ...w, frame: { ...w.frame, x: w.frame.x - viewport.x, y: w.frame.y - viewport.y } })) ?? [],
@@ -72,7 +75,7 @@ export class DockAnchor {
   private key = ''; private anchor: Rect | null = null;
   frame(native: NativeFrame | null, viewport: Rect, workArea: Rect): Rect | null {
     const dock = native?.dock;
-    if (!dock || dock.orientation !== 'bottom' || !['accessibility', 'window'].includes(dock.source)) { this.key = ''; this.anchor = null; return null; }
+    if (!dock || dock.orientation !== 'bottom' || !['accessibility', 'window'].includes(dock.source) || dock.frame.x >= viewport.x + viewport.width || dock.frame.x + dock.frame.width <= viewport.x || dock.frame.y < viewport.y || dock.frame.y >= viewport.y + viewport.height) { this.key = ''; this.anchor = null; return null; }
     const key = `${viewport.x}:${viewport.y}:${viewport.width}:${viewport.height}:${workArea.x}:${workArea.y}:${workArea.width}:${workArea.height}:${dock.orientation}:${dock.source}`;
     if (key !== this.key) {
       const reserved = viewport.y + viewport.height - workArea.y - workArea.height;
