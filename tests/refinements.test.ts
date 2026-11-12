@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {actionLayout} from '../src/core/actions.ts';
 import {Motion} from '../src/core/motion.ts';
 import {createState,restoreState,levelInfo,STAGES} from '../src/core/state.ts';
-import {defaultHouse,sanitizeHouse,FURNITURE,furnitureInfo,furnitureDesigns,furnitureAction,RoomLife} from '../src/core/house.ts';
+import {defaultHouse,sanitizeHouse,FURNITURE,furnitureInfo,furnitureDesigns,furnitureAction,RoomLife,ROOM_WIDTH} from '../src/core/house.ts';
 import {characterGrid,HATS} from '../src/shared/art.ts';
 import {furnitureGrid} from '../src/shared/interior-art.ts';
 import {binRect} from '../src/core/desktop-items.ts';
@@ -35,7 +35,7 @@ test('Fitted hats preserve eyes and feet through squash, walking and all six for
 });
 test('Furniture scale is fixed at 80 percent and real designs retain their own sizes, functions and saved identities',()=>{
  const original=defaultHouse(),migrated=sanitizeHouse({...original,furnitureScale:1.1});assert.equal(migrated.furnitureScale,.8);assert.deepEqual(migrated.furniture.map(f=>f.id),original.furniture.map(f=>f.id));migrated.furniture.forEach((f,i)=>{assert.ok(Math.abs(f.x-original.furniture[i].x)<=1);assert.ok(Math.abs(f.y-original.furniture[i].y)<=1);});
- let total=0;for(const type of FURNITURE)for(const d of furnitureDesigns(type.kind)){total++;const info=furnitureInfo(type.kind,d.id),g=furnitureGrid(type.kind,1,1,true,12,0,'country',d.id);assert.equal(g.length,info.height);assert.ok(g.every(row=>row.length===info.width));assert.ok(g.flat().some(Boolean));const h=sanitizeHouse({...original,furniture:[...original.furniture,{id:'design',kind:type.kind,design:d.id,x:999,y:999,variant:2}]});const item=h.furniture.find(f=>f.id==='design')!;assert.ok(item.x+info.width*.4<=192-6);assert.equal(item.design,d.id==='classic'?undefined:d.id);}
+ let total=0;for(const type of FURNITURE)for(const d of furnitureDesigns(type.kind)){total++;const info=furnitureInfo(type.kind,d.id),g=furnitureGrid(type.kind,1,1,true,12,0,'country',d.id);assert.equal(g.length,info.height);assert.ok(g.every(row=>row.length===info.width));assert.ok(g.flat().some(Boolean));const h=sanitizeHouse({...original,furniture:[...original.furniture,{id:'design',kind:type.kind,design:d.id,x:999,y:999,variant:2}]});const item=h.furniture.find(f=>f.id==='design')!;assert.ok(item.x+info.width*.4<=ROOM_WIDTH-6);assert.equal(item.design,d.id==='classic'?undefined:d.id);}
  assert.equal(total,54);assert.equal(furnitureAction({id:'desk',kind:'desk',x:80,y:100,variant:0}),'type');assert.equal(furnitureAction({id:'desk',kind:'desk',design:'easel',x:80,y:100,variant:0}),'paint');
  const life=new RoomLife(()=>.5),easel={id:'desk',kind:'desk' as const,design:'easel',x:100,y:100,variant:0};life.enter(20);life.interact(easel);for(let i=0;i<800&&life.moving;i++)life.tick(.01,{...original,furniture:[...original.furniture,easel]},false,false);assert.equal(life.action,'paint');assert.equal(life.moving,false);
 });

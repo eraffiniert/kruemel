@@ -7,7 +7,6 @@ import { DesktopItems } from './items.ts';
 import { Playground } from './playground.ts';
 import { SoundBank } from './sound.ts';
 import { approachSurface, Gaze } from '../core/attention.ts';
-import { ROOM_FLOOR } from '../core/house.ts';
 import type { Attention, LookDirection, Pose, Rect } from '../shared/types.ts';
 import { makeGlyph, makeShadow, PixelHouse, PixelPet } from './sprite.ts';
 import { HouseInterior } from './room.ts';
@@ -35,13 +34,13 @@ const snacks = items.cookies;
 const actions=new PetActions(bridge,report);
 let journey:{token:string;from:{x:number;y:number};to:{x:number;y:number};elapsed:number}|null=null;
 let returningToken:string|null=null;
-if (state.room.inside) { motion.restoreInside(); interior.entered(state.room.x); }
+if (state.room.inside) { motion.restoreInside();interior.zone=state.room.zone??'home'; interior.entered(state.room.x); }
 edges.zIndex = 0; house.back.zIndex = 1; shadow.zIndex = 2; house.resident.zIndex=3;house.front.zIndex = 4; interior.zIndex = 5; house.face.zIndex = 7; pet.zIndex = 8;
 app.stage.addChild(edges, house.back, shadow, house.resident, house.front, interior, house.face, pet);
 const speech = document.querySelector<HTMLDivElement>('#speech')!, speechText = document.querySelector<HTMLParagraphElement>('#speech-text')!, responses = document.querySelector<HTMLDivElement>('#responses')!;
-const source = document.querySelector<HTMLSpanElement>('#speech-source')!, close = document.querySelector<HTMLButtonElement>('#dismiss')!;
+const close = document.querySelector<HTMLButtonElement>('#dismiss')!,feedback=document.querySelector<HTMLDivElement>('#speech-feedback')!;
 let clock = 0, lastReport = 0, lastZ = 0, lastHeart = 0, lastStroke = 0, strokeDistance = 0, dismissed = -1, previousMode = motion.mode;
-let lastPointer = { x: -1, y: -1 }, velocity = 0, lastGlance = 0, lastCrumb = 0, welcomePending = false, lastView: LookDirection = 'front';
+let lastPointer = { x: -1, y: -1 }, velocity = 0, lastGlance = 0, welcomePending = false, lastView: LookDirection = 'front';
 let houseClick: ReturnType<typeof setTimeout>;
 let press: { x: number; y: number; footX: number; footY: number; pointer: number; kind: 'pet' | 'house' | 'room' | 'item' | 'prop' } | null = null;
 let gag:{kind:'hat'|'lean'|'squeak';at:number}|null=null,windup:{at:number;action:'explore'|'walk';x:number}|null=null,nextSqueak=45;
@@ -53,7 +52,7 @@ const petRect = (): Rect => motion.flight==='parachute'?{x:motion.x-29*petScale(
 const houseRect = (): Rect => ({ x: world.house.x - 80 * state.settings.houseSize, y: world.house.y - 140 * state.settings.houseSize, width: 160 * state.settings.houseSize, height: 140 * state.settings.houseSize });
 const petHit = (x: number, y: number) => !interior.expanded && motion.insideHouse ? contains({ x: world.house.x - 26 * state.settings.houseSize, y: world.house.y - 48 * state.settings.houseSize, width: 52 * state.settings.houseSize, height: 40 * state.settings.houseSize }, x, y) : !motion.insideHouse && contains(petRect(), x, y);
 const hutHit = (x: number, y: number) => !interior.expanded && contains(houseRect(), x, y);
-function anchor() { return interior.expanded && motion.insideHouse ? { x: interior.x + interior.life.x * interior.scale.x, y: interior.y + ROOM_FLOOR * interior.scale.y } : { x: motion.x, y: motion.y }; }
+function anchor() { return interior.expanded && motion.insideHouse ? interior.footPoint() : { x: motion.x, y: motion.y }; }
 function addParticle(kind: Parameters<typeof makeGlyph>[0], x: number, y: number, vx = 0, vy = -25, life = 1.6, gravity?: number) {
   const sprite = makeGlyph(kind); sprite.position.set(x, y); sprite.zIndex = 15;
   app.stage.addChild(sprite); particles.push({ sprite, life, duration: life, vx, vy, gravity }); return sprite;
@@ -151,16 +150,17 @@ function updateSpeech() {
   if (!reaction || speech.hidden) return;
   if (speech.dataset.id !== String(reaction.id)) {
     speech.dataset.id = String(reaction.id); speechText.textContent = reaction.text;
-    source.textContent = reaction.source === 'model' ? 'KRÜMEL · LOKALE KI' : reaction.wish ? 'KRÜMEL HAT EINEN WUNSCH' : 'KRÜMEL'; responses.replaceChildren();
+    responses.replaceChildren();feedback.replaceChildren();
     if (reaction.wish) {
       const options = reaction.wish === 'food' ? [['feed', 'Keks geben']] : reaction.wish === 'play' ? [['game', 'Spielen']] : reaction.wish === 'sleep' ? [['sleep', 'Schlaf gut']] : [['pet', 'Streicheln']]; options.push(['later', 'Gleich']);
       for (const [command, label] of options) { const button = document.createElement('button'); button.textContent = label; button.addEventListener('click', () => { if (command === 'game') bridge.openHome('game'); else bridge.command(command as 'feed' | 'sleep' | 'pet' | 'later'); }); responses.appendChild(button); }
     }
-    if(reaction.source==='model'&&state.settings.memoryEnabled){for(const[kind,label]of [['more','Mehr davon'],['silly','Zu albern']]as const){const b=document.createElement('button');b.className='humor-feedback';b.textContent=label;b.setAttribute('aria-label',`Humor: ${label}`);b.disabled=state.life.humor.seen.includes(reaction.id);b.addEventListener('click',()=>{void bridge.humorFeedback(reaction.id,kind);responses.querySelectorAll<HTMLButtonElement>('.humor-feedback').forEach(b=>b.disabled=true);});responses.appendChild(b);}}
+    if(reaction.source==='model'&&state.settings.memoryEnabled){for(const[kind,label,symbol]of [['more','Mehr davon','+'],['silly','Zu albern','−']]as const){const b=document.createElement('button');b.textContent=symbol;b.title=label;b.setAttribute('aria-label',`Humor: ${label}`);b.disabled=state.life.humor.seen.includes(reaction.id);b.addEventListener('click',()=>{void bridge.humorFeedback(reaction.id,kind);feedback.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.disabled=true);});feedback.appendChild(b);}}
   }
   const a = anchor(), anchorY = motion.insideHouse && !interior.expanded ? world.house.y - 140 * state.settings.houseSize : a.y - (interior.expanded && motion.insideHouse ? 70 : body().height);
-  const h = speech.offsetHeight; speech.style.left = `${Math.round(Math.max(8, Math.min(innerWidth - 300, a.x - 140)))}px`;
-  speech.style.top = `${Math.round(anchorY - h - 18 > 5 ? anchorY - h - 18 : Math.min(innerHeight - h - 6, a.y + 14))}px`;
+  feedback.hidden=!state.settings.memoryEnabled;
+  const h=speech.offsetHeight,w=speech.offsetWidth,left=Math.max(8,Math.min(innerWidth-w-8,a.x-w/2)),above=anchorY-h-13>5;
+  speech.style.left=`${Math.round(left)}px`;speech.style.top=`${Math.round(above?anchorY-h-13:Math.min(innerHeight-h-8,a.y+13))}px`;speech.dataset.side=above?'above':'below';speech.style.setProperty('--tail-x',`${Math.max(10,Math.min(w-20,a.x-left-4))}px`);
 }
 app.canvas.addEventListener('pointerdown', event => {
   if (event.button !== 0) return;
@@ -215,11 +215,11 @@ app.ticker.add(ticker => {
   if(episode&&(clock-episode.at>190||episode.phase==='solved'&&clock-episode.at>5))episode=null;
   if(episode?.phase==='home'&&motion.insideHouse&&!episode.inspired){episode.inspired=true;interior.inspiration(episode.kind==='artist'?'artist':'botanist');}
   if(state.settings.physicalHumor&&clock>nextSqueak&&motion.mode==='walk'&&!press&&!items.target&&!episode&&!playground.busy){nextSqueak=clock+60+Math.random()*40;windup={at:clock+1.2,action:'walk',x:motion.targetX};motion.trick('look');gag={kind:'squeak',at:clock};sounds.play('squeak');}
-  playground.update(dt,desktop&&!paused,!!press||actions.open||!!items.target||!!episode||!!windup);
+  playground.update(dt,desktop&&!paused,!!press||actions.open||!!items.target||items.busy||!!episode||!!windup);
   actions.update(lastPointer.x,lastPointer.y,desktop&&petHit(lastPointer.x,lastPointer.y),anchor(),desktop&&!paused&&!press&&!items.dragging&&!interior.expanded&&!['jump','fall','held','climb','swing'].includes(motion.mode),body().height,motion.supportId===world.dock.id||motion.y-body().height*.5+101>world.dock.y-6?world.dock.y:undefined);
   if (snack && snack.physics.surfaceId && !state.sleeping && !paused && desktop&&!actions.open&&!items.dragging && !snack.physics.eating && motion.mode !== 'held') motion.travelTo(snack.physics.surfaceId, snack.physics.x, 150);
   if(journey&&!paused){journey.elapsed+=dt;const t=journey.elapsed/.9,p=transferPoint(journey.from,journey.to,t);motion.x=p.x;motion.y=p.y;if(t>=1){const token=journey.token;journey=null;bridge.avatarArrived(token);}}
-  else motion.tick(dt, { sleeping: state.sleeping, focused: state.focused, paused:paused||avatar.phase==='mounted'||avatar.phase==='departing'||actions.open, roam: state.settings.roam, busy: !!reaction || press !== null || !!items.target || !!episode || playground.busy, keepInside: interior.expanded || episode?.phase==='home' });
+  else motion.tick(dt, { sleeping: state.sleeping, focused: state.focused, paused:paused||avatar.phase==='mounted'||avatar.phase==='departing'||actions.open, roam: state.settings.roam, busy: !!reaction || press !== null || !!items.target || items.busy||!!episode || playground.busy, keepInside: interior.expanded || episode?.phase==='home' });
   if(returningToken&&motion.support&&['land','idle','walk'].includes(motion.mode)){const token=returningToken;returningToken=null;bridge.avatarArrived(token);if(houseView)motion.goHome();}
   if (previousMode !== motion.mode && motion.mode === 'land') {sounds.play('land');if(state.settings.physicalHumor&&!gag&&Math.random()<.4&&state.settings.hat!=='none')gag={kind:'hat',at:clock};}
   if (previousMode !== motion.mode && motion.mode === 'jump') sounds.play('jump');
@@ -229,16 +229,17 @@ app.ticker.add(ticker => {
   interior.update(state, world, clockStatus, dt, motion.insideHouse);
   if (welcomePending && motion.mode === 'idle' && !items.gazeTarget) { motion.trick('wave'); welcomePending = false; }
   items.update(dt, paused||!desktop, clock);
-  if (items.eating && clock - lastCrumb > .17) { lastCrumb = clock; const crumb = addParticle('dust', motion.x + motion.facing * 20, motion.y - 18, (Math.random() - .5) * 30, -10, .65, 100); crumb.tint = '#ad7e50'; crumb.scale.set(1); }
+  const bite=items.takeBite();if(bite)for(let i=0;i<3;i++){const crumb=addParticle('dust',bite.x,bite.y,(i-1)*18,-12-i*4,.45,100);crumb.tint=i%2?'#c99e66':'#96704b';crumb.scale.set(.65);}
   let pose: Pose = motion.pose;
   if(episode&&motion.mode==='idle')pose=episode.phase==='notes'?'read':episode.phase==='solved'?'proud':'think';
   if(playground.pose)pose=playground.pose;
   if(motion.flight==='parachute')pose='glide';
   if(journey)pose='jump';
   if (items.eating) pose = 'eat';
+  else if(items.returnPose)pose=items.returnPose;
   else if(items.playPose)pose=items.playPose;
   else if (motion.mode === 'idle') {
-    if (reaction?.kind === 'feed') pose = 'eat'; else if (reaction?.kind === 'pet') pose = 'happy'; else if (reaction?.kind === 'ai' || reaction?.kind === 'chat') pose = 'look';
+    if (reaction?.kind === 'feed') pose = 'happy'; else if (reaction?.kind === 'pet') pose = 'happy'; else if (reaction?.kind === 'ai' || reaction?.kind === 'chat') pose = 'look';
     else if (attention?.fromModel && attention.until > Date.now()) pose = attention.emotion === 'amused' ? 'happy' : attention.emotion === 'puzzled' || ['code', 'text'].includes(attention.subject) ? 'think' : attention.subject === 'video' ? 'sit' : 'look';
     else if (moodOf(state) === 'sad') pose = 'sad';
     else if (['annoyed', 'withdrawn'].includes(moodOf(state))) pose = 'annoyed';
@@ -252,13 +253,13 @@ app.ticker.add(ticker => {
   if (attention?.fromModel && clock - lastGlance > 12 && !items.gazeTarget) { lastGlance = clock; gaze.comment(); }
   const view = gaze.sample(dt, motion.x, motion.y, body().height, !['held', 'fall', 'jump', 'climb'].includes(motion.mode) && !motion.insideHouse && !state.focused);
   lastView = view.direction;
-  const moving = ['walk', 'leaving', 'entering'].includes(motion.mode), frame = pose === 'idle' ? clock % 4 > 3.8 ? 3 : 0 : Math.floor(clock * (['fall', 'dance', 'run'].includes(pose) ? 9 : pose === 'sleep' ? 1.5 : 5)) % 4;
+  const moving = ['walk', 'leaving', 'entering'].includes(motion.mode);
   if(gag&&clock-gag.at>1.7)gag=null;
   pet.humor(gag?.kind??null,gag?(clock-gag.at)/1.7:0);
   pet.story(episode&&episode.phase!=='home'&&episode.phase!=='solved'?(episode.phase==='notes'?'notes':episode.kind==='detective'?'detective':episode.kind==='artist'?'brush':'plant'):null,episode?.kind==='detective'&&episode.phase!=='solved');
   displayedPose = pose;
   const gripping=motion.mode==='hang'||motion.mode==='swing';
-  pet.pose(pose, frame, gripping||moving || view.direction === 'front' ? motion.facing : view.facing, journey||gripping||gag?.kind==='squeak'?'front':view.direction, view.eyeX,gag?.kind==='squeak'?2:view.eyeY);pet.equip(journey&&journey.from.y-journey.to.y>150?'jetpack':motion.flight,Math.floor(clock*12));pet.rotation=motion.swingAngle; pet.position.set(Math.round(motion.x), Math.round(motion.y));
+  pet.animate(pose,paused?0:dt,gripping||moving||items.busy||view.direction==='front'?motion.facing:view.facing,journey||gripping||items.eating||items.returnPose||gag?.kind==='squeak'?'front':view.direction,view.eyeX,gag?.kind==='squeak'?2:view.eyeY,items.meal?.frame);pet.equip(journey&&journey.from.y-journey.to.y>150?'jetpack':motion.flight,Math.floor(clock*12));pet.rotation=motion.swingAngle; pet.position.set(Math.round(motion.x), Math.round(motion.y));
   pet.visible = avatarIsAt(avatar,'desktop')&&!(avatar.phase==='departing'&&!journey)&&!motion.insideHouse && !state.paused;pet.alpha=journey?Math.min(1,(1-journey.elapsed/.9)*4):1; pet.scale.set(motion.mode === 'entering' ? 1 - motion.enteringProgress * .35 : motion.mode === 'leaving' ? .65 + Math.min(1, motion.elapsed) * .35 : 1);
   pet.zIndex = ['entering', 'leaving'].includes(motion.mode) && !interior.expanded ? 3 : 8;
   const asleep = motion.insideHouse && interior.life.resting && state.sleeping;
@@ -276,7 +277,7 @@ app.ticker.add(ticker => {
   app.canvas.dataset.view = lastView; app.canvas.dataset.inside = String(motion.insideHouse); app.canvas.dataset.room = interior.life.action;
   app.canvas.dataset.flight=motion.flight;app.canvas.dataset.avatar=avatar.phase;app.canvas.dataset.petVisible=String(pet.visible);app.canvas.dataset.edges=String(state.settings.showEdges);app.canvas.dataset.pet=JSON.stringify({x:motion.x,y:motion.y,mode:motion.mode,flight:motion.flight,rotation:motion.swingAngle});
   app.canvas.dataset.houseResident=JSON.stringify({awake:house.resident.visible,sleeping:house.face.visible,x:house.resident.x,roomX:interior.life.x,pose:interior.residentPose});
-  app.canvas.dataset.props=JSON.stringify(playground.snapshots());app.canvas.dataset.story=episode?`${episode.kind}:${episode.phase}`:'';app.canvas.dataset.gag=gag?.kind??'';app.canvas.dataset.roomZone=interior.zone;
+  app.canvas.dataset.props=JSON.stringify(playground.snapshots());app.canvas.dataset.story=episode?`${episode.kind}:${episode.phase}`:'';app.canvas.dataset.gag=gag?.kind??'';app.canvas.dataset.roomZone=interior.zone;app.canvas.dataset.roomActor=JSON.stringify(interior.snapshot());
   updateSpeech(); if (clock - lastReport > (items.dragging || snacks.some(i => !i.physics.settled) ? .025 : .12)) { lastReport = clock; report(); }
 });
 report();

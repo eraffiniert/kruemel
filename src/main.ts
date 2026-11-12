@@ -13,7 +13,7 @@ import { MODEL_LABEL, OllamaClient } from './services/ollama.ts';
 import { Awareness, type Target } from './services/awareness.ts';
 import { clockStatus, greetAfterWake, keepAwake, reconcileClock } from './core/clock.ts';
 import { forgetMemory, remember } from './core/memory.ts';
-import { sanitizeHouse, ZONE_NAMES } from './core/house.ts';
+import { sanitizeHouse, ZONE_NAMES, ROOM_WIDTH } from './core/house.ts';
 import { cookiePosition } from './core/cookie.ts';
 import { canMakeMischief, moodOf } from './core/emotions.ts';
 import { careForRabbit } from './core/rabbit.ts';
@@ -23,9 +23,10 @@ import { isToyKind, toyInfo } from './core/toys.ts';
 import { avatarDestination } from './core/avatar.ts';
 import { albumEntry, humorFeedback } from './core/life.ts';
 import { PROPS, PROP_LIMIT, dropProp, restoreProps, placedProp } from './core/playground.ts';
+import { returnsToPlayer } from './core/toy-return.ts';
 import type { PlaygroundProp } from './shared/types.ts';
 import type { AvatarPresence } from './shared/types.ts';
-import type { Activity, AIStatus, Attention, CookieDrop, GameResult, HitReport, NativeFrame, PetCommand, PetState, Rect, Settings, World } from './shared/types.ts';
+import type { Activity, AIStatus, Attention, CookieDrop, GameResult, HitReport, NativeFrame, Need, PetCommand, PetState, Rect, Settings, World } from './shared/types.ts';
 
 const root = path.resolve(__dirname, '..');
 const dataDirectory = process.env.KRUEMEL_DATA_DIR ?? (app.isPackaged ? app.getPath('userData') : path.resolve(root, '../../work/kruemel-data'));
@@ -218,7 +219,12 @@ function finishCookie(id: unknown) {
   const cookie = cookies.get(id); if (!cookie) return;
   const support = world.surfaces.find(s => s.id === cookie.surfaceId); if (!support) return;
   if (activity.insideHouse || activity.surfaceId !== support.id || Math.abs(activity.x - cookie.x) > 42 || Math.abs(activity.y - support.y) > 4 || Date.now() - cookie.at < 1500 || Date.now() - cookie.at > (cookie.kind?600_000:180_000)) return;
-  if(cookie.kind){if(Date.now()-(toyPlayed.get(id)??0)<15_000)return;toyPlayed.set(id,Date.now());state=applyCommand(state,'play');if(state.reaction?.kind!=='evolve')state=say(state,'play',`Mein ${toyInfo(cookie.kind).name} und ich haben gerade ein sehr wichtiges Abenteuer erlebt.`,Date.now(),{event:'toy',detail:toyInfo(cookie.kind).name});}
+  if(cookie.kind){
+    if(Date.now()-(toyPlayed.get(id)??0)<15_000)return;
+    toyPlayed.set(id,Date.now());state=applyCommand(state,'play');
+    const toy=toyInfo(cookie.kind),returning=returnsToPlayer(cookie.kind);
+    if(state.reaction?.kind!=='evolve')state=say(state,'play',returning?'Zurück zu dir. Bereit zum Fangen?':`Mein ${toy.name} und ich haben gerade ein sehr wichtiges Abenteuer erlebt.`,Date.now(),{event:returning?'toy-return':'toy',detail:toy.name});
+  }
   else{cookies.delete(id);state=applyCommand(state,'feed');}
   sendState(); updateWorld(); save();
 }
@@ -304,9 +310,10 @@ function attachIPC() {
     if(v.kind==='parcours'&&state.playground.some(p=>p.id===v.detail)&&!activity.insideHouse){state=albumEntry({...state,joy:Math.min(100,state.joy+2),life:{...state.life,playgroundRuns:state.life.playgroundRuns+1}},'parcours','Kleine Füße, große Sprünge','Den selbst gebauten Desktop-Parcours ausprobiert.');reason='Du hast gerade ein Spielgerät im Desktop-Parcours geschafft. Freue dich kurz über deinen Sprung.';fallback='Diese Landung war natürlich exakt so geplant.';}
     else if(v.kind==='rabbit'&&activity.insideHouse&&rabbitScenes[v.detail]){state=albumEntry(state,'rabbit','Möhrchen hat einen Plan',rabbitMemories[v.detail]);reason=rabbitScenes[v.detail];fallback=v.detail==='cuddle'?'Hier ist noch Platz für zwei kleine Ohren.':'Möhrchen, ich habe Fragen. Und eine Karotte.';}
     else if(v.kind==='room-story'&&activity.insideHouse&&['artist','botanist'].includes(v.detail)){reason=v.detail==='artist'?'Du hast nach einer Bildentdeckung gerade an deiner Staffelei gemalt. Erzähle mir kurz davon.':'Du hast nach einer Pflanzenentdeckung gerade deine eigene Pflanze gegossen.';fallback='Ich habe die Inspiration mal nach Hause getragen.';state=albumEntry(state,'discovery','Eine Idee zieht ein',v.detail==='artist'?'Eine Bildentdeckung wird zur kleinen Zeichnung.':'Nach einer Pflanzenentdeckung den eigenen grünen Mitbewohner gepflegt.');}
+    else if(v.kind==='fetch'&&!activity.insideHouse&&returnsToPlayer(cookies.get(v.detail)?.kind)){state=albumEntry(state,'game','Ein Wurf zurück','Gemeinsam Spielzeug zwischen Fensterkanten hin und her geworfen.');}
     else return;
     lastEvents.set(key,now);if(lastEvents.size>32)lastEvents.delete(lastEvents.keys().next().value!);
-    sendState();save();if(!state.reaction&&now-state.lastSpokeAt>=state.settings.commentInterval*1000)void awareness.remark(reason,fallback,'autonomy');
+    sendState();save();if(v.kind!=='fetch'&&!state.reaction&&now-state.lastSpokeAt>=state.settings.commentInterval*1000)void awareness.remark(reason,fallback,'autonomy');
   });
   ipcMain.handle('pet:get-state', event => trusted(event.sender) ? state : null);
   ipcMain.handle('pet:get-world', event => trusted(event.sender) ? world : null);
@@ -328,7 +335,7 @@ function attachIPC() {
     const candidate = value as Activity;
     if (typeof candidate.mode !== 'string' || !Number.isFinite(candidate.x) || !Number.isFinite(candidate.y) || typeof candidate.insideHouse !== 'boolean') return;
     activity = candidate; home?.webContents.send('pet:activity', activity);
-    state.room = { inside: candidate.insideHouse, zone:['home','attic','garden'].includes(String(candidate.roomZone))?candidate.roomZone:'home',x: Number.isFinite(candidate.roomX) ? Math.max(15, Math.min(177, candidate.roomX!)) : state.room.x,
+    state.room = { inside: candidate.insideHouse, zone:['home','attic','garden'].includes(String(candidate.roomZone))?candidate.roomZone:'home',x: Number.isFinite(candidate.roomX) ? Math.max(15, Math.min(ROOM_WIDTH-15, candidate.roomX!)) : state.room.x,
       action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch'].includes(String(candidate.roomAction)) ? candidate.roomAction! : 'wander' };
   });
   ipcMain.on('pet:move-cookie', (event, value: unknown) => {
@@ -396,6 +403,7 @@ if (!app.isPackaged && process.env.KRUEMEL_TESTING === '1') {
   (globalThis as typeof globalThis & { __kruemelTest?: unknown }).__kruemelTest = {
     setFrame(frame: NativeFrame, keepNative = false) { usingTestFrame = true; native.removeAllListeners(); if (!keepNative) native.close(); nativeFrame = frame; lastExternal = frame.activeApp; locked = false; updateWorld(); if (!state.paused) overlay?.showInactive(); },
     command,
+    modelSpeech(text:string,wish?:Need){commit(say(state,wish?'wish':'chat',text,Date.now(),{source:'model',wish}));},
     debug() { return { trace: testTrace, target: allowedTarget(false), busy: awareness.active, aiStatus, activity, sleeping: state.sleeping, focused: state.focused, paused: state.paused, locked, suspended, settings: state.settings, permission: nativeFrame?.permissions, native: { pid: native.child?.pid, killed: native.child?.killed, exit: native.child?.exitCode, writable: native.child?.stdin.writable }, modelOperation: Reflect.get(ai, 'operation'), modelKind: Reflect.get(ai, 'activeKind') }; },
   };
 }
@@ -458,8 +466,10 @@ else {
       const schedule = reconcileClock(state); state = schedule.state;
       if (schedule.event === 'sleep') { overlay?.webContents.send('pet:intent', 'home'); if (!state.reaction) state = say(state, 'sleep', 'Es ist spät. Ich kuschle mich in mein Bett. Gute Nacht, du.'); }
       if (schedule.event === 'wake') { overlay?.webContents.send('pet:intent', 'welcome'); void awareness.remark('Deine eingestellte Nachtruhe ist vorbei. Komm aus deiner Hütte und wünsche deinem Menschen einen guten Morgen.', 'Guten Morgen! Ich habe schon mal die Pixel ausgeschlafen.', 'wake'); }
-      if (!state.paused && !state.sleeping && !state.focused && state.energy < 12) command('sleep');
-      else if (state.sleeping && activity.insideHouse && state.energy >= 99.5 && !clockStatus(state.settings, state.clock.awakeUntil).sleeping) command('wake');
+      // Explicit play/wardrobe visits take priority over automatic care.
+      // A tired pet must not be pulled out immediately after entering a game.
+      if (avatar.phase==='desktop'&&Date.now()>=state.clock.awakeUntil&&!state.paused && !state.sleeping && !state.focused && state.energy < 12) command('sleep');
+      else if (avatar.phase==='desktop'&&state.sleeping && activity.insideHouse && state.energy >= 99.5 && !clockStatus(state.settings, state.clock.awakeUntil).sleeping) command('wake');
       const next = activity.insideHouse || state.settings.aiEnabled ? state : maybeSpeak(state, Date.now());
       if (next !== state) { state = next; save(); }
       sendState();

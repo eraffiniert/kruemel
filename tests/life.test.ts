@@ -6,7 +6,7 @@ import { forgetMemory, rememberUser, memoryPrompt } from '../src/core/memory.ts'
 import { persona } from '../src/core/personality.ts';
 import { dropProp, placedProp, restoreProps } from '../src/core/playground.ts';
 import { StoryDirector } from '../src/core/stories.ts';
-import { defaultHouse, defaultZone, sanitizeHouse, zoneHouse, RoomLife } from '../src/core/house.ts';
+import { defaultHouse, defaultZone, sanitizeHouse, zoneHouse, RoomLife, ROOM_WIDTH, ROOM_HEIGHT } from '../src/core/house.ts';
 import { RabbitLife, RabbitDuo } from '../src/core/rabbit.ts';
 import { Motion } from '../src/core/motion.ts';
 import { albumGrid, propGrid, zoneGrid } from '../src/shared/living-art.ts';
@@ -71,7 +71,7 @@ test('Möhrchen can steal a brush, trade, finish the scene and stop for bedtime 
 });
 test('Postcards and all room/prop art remain small original pixel buffers; hit reporting allows a full playground with menus',()=>{
  for(const kind of['game','home','rabbit','progress']as const){const g=albumGrid(kind);assert.equal(g.length,64);assert.ok(g.every(r=>r.length===96));}
- for(const zone of['home','attic','garden']as const){const g=zoneGrid(defaultHouse(),zone,true);assert.equal(g.length,112);assert.ok(g.every(r=>r.length===192));}
+ for(const zone of['home','attic','garden']as const){const g=zoneGrid(defaultHouse(),zone,true);assert.equal(g.length,ROOM_HEIGHT);assert.ok(g.every(r=>r.length===ROOM_WIDTH));}
  for(const kind of['trampoline','seesaw','hoop']as const)assert.ok(propGrid(kind).flat().filter(Boolean).length>50);
  const bounds=world().bounds,regions=Array.from({length:35},()=>({x:100,y:200,width:80,height:40}));assert.equal(validHitReport({regions,dragging:false},bounds),true);assert.equal(validHitReport({regions:Array(49).fill(regions[0]),dragging:false},bounds),false);
 });

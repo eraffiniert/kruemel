@@ -2,13 +2,20 @@ import type { FurnitureKind, Furnishing, HouseState, RoomAction, HouseZone } fro
 export const ZONE_NAMES:Record<HouseZone,string>={home:'Wohnstube',attic:'Dachstübchen',garden:'Kleiner Garten'};
 export function defaultZone(zone:HouseZone):Furnishing[]{
  if(zone==='home')return defaultHouse().furniture;
- if(zone==='attic')return[{id:'attic-desk',kind:'desk',design:'easel',x:145,y:98,variant:0},{id:'attic-shelf',kind:'bookshelf',design:'low',x:40,y:83,variant:1},{id:'attic-rug',kind:'rug',design:'round',x:95,y:102,variant:0},{id:'attic-lamp',kind:'lamp',design:'lantern',x:113,y:85,variant:0}];
- return[{id:'garden-plant',kind:'plant',design:'bonsai',x:148,y:98,variant:0},{id:'garden-chair',kind:'chair',design:'rocker',x:49,y:98,variant:0},{id:'garden-picnic',kind:'tea-set',design:'picnic',x:93,y:102,variant:0},{id:'garden-bowl',kind:'carrot-bowl',x:169,y:104,variant:0}];
+ if(zone==='attic')return[{id:'attic-desk',kind:'desk',design:'easel',x:182,y:128,variant:0},{id:'attic-shelf',kind:'bookshelf',design:'low',x:66,y:108,variant:1},{id:'attic-rug',kind:'rug',design:'round',x:128,y:134,variant:0},{id:'attic-lamp',kind:'lamp',design:'lantern',x:148,y:110,variant:0}];
+ return[{id:'garden-plant',kind:'plant',design:'bonsai',x:186,y:128,variant:0},{id:'garden-chair',kind:'chair',design:'rocker',x:78,y:128,variant:0},{id:'garden-picnic',kind:'tea-set',design:'picnic',x:124,y:134,variant:0},{id:'garden-bowl',kind:'carrot-bowl',x:208,y:136,variant:0}];
 }
 export function zoneHouse(house:HouseState,zone:HouseZone):HouseState{return zone==='home'?house:{...house,furniture:house.rooms?.[zone]??defaultZone(zone)};}
 
-export const ROOM_WIDTH = 192, ROOM_HEIGHT = 112, ROOM_FLOOR = 100, MAX_FURNITURE = 40;
+export const ROOM_WIDTH = 256, ROOM_HEIGHT = 144, ROOM_FLOOR = 132, ROOM_WALL_FOOT = 90, MAX_FURNITURE = 40;
+export const ROOM_LAYOUT_VERSION = 3, ROOM_DOOR_X = 24, ROOM_LADDER_X = 235;
 export const FURNITURE_SCALE=.8;
+/** Keep furniture at its actual pixel size; expand the old arrangement into the new room. */
+export function roomPoint(x:number,y:number,layout=ROOM_LAYOUT_VERSION,wall=false){
+ if(layout>=ROOM_LAYOUT_VERSION)return{x,y};
+ if(layout<2){x*=4/3;y*=7/6;}
+ return{x:40+(x-15)*(ROOM_WIDTH-80)/162,y:wall?y*1.2:94+(y-73)*4/3};
+}
 export const FURNITURE: { kind: FurnitureKind; name: string; width: number; height: number; wall?: boolean }[] = [
   { kind: 'bed', name: 'Kuschelbett', width: 40, height: 30 }, { kind: 'table', name: 'Holztisch', width: 26, height: 24 },
   { kind: 'chair', name: 'Lieblingsstuhl', width: 16, height: 25 }, { kind: 'bookshelf', name: 'Bücherregal', width: 26, height: 39 },
@@ -44,19 +51,29 @@ export const DESIGNS:Partial<Record<FurnitureKind,FurnitureDesign[]>>={
 export const furnitureDesigns=(kind:FurnitureKind):FurnitureDesign[]=>{const base=FURNITURE.find(i=>i.kind===kind)!;return[{id:'classic',name:base.name,width:base.width,height:base.height},...(DESIGNS[kind]??[])];};
 export function furnitureInfo(item:FurnitureKind|Furnishing,design?:string){const kind=typeof item==='string'?item:item.kind,id=typeof item==='string'?design:item.design,base=FURNITURE.find(i=>i.kind===kind)!,extra=DESIGNS[kind]?.find(d=>d.id===id);return{...base,...(extra??{}),design:extra?.id??'classic'};}
 export const furnitureAction=(item:Furnishing):RoomAction|undefined=>furnitureInfo(item).action??ROOM_INTERACTIONS[item.kind];
-export const defaultHouse = (): HouseState => ({ layoutVersion: 2, wallpaper: 'linen', floor: 'oak', furnitureScale: .8, furnitureStyle: 'country', lights: 'auto', furniture: [
-  { id: 'bed', kind: 'bed', x: 38, y: 102, variant: 0 }, { id: 'rug', kind: 'rug', x: 97, y: 104, variant: 0 },
-  { id: 'shelf', kind: 'bookshelf', x: 29, y: 78, variant: 0 }, { id: 'plant', kind: 'plant', x: 166, y: 96, variant: 0 },
-  { id: 'lamp', kind: 'lamp', x: 75, y: 87, variant: 0 }, { id: 'picture', kind: 'picture', x: 94, y: 57, variant: 0 },
-  { id: 'sofa', kind: 'sofa', x: 100, y: 94, variant: 0 }, { id: 'bowl', kind: 'carrot-bowl', x: 143, y: 104, variant: 0 },
-  { id: 'rabbit-bed', kind: 'rabbit-bed', x: 174, y: 104, variant: 0 },
+/** Surface under the pet's body, in room coordinates, matching each actual cushion. */
+export function furnitureSeat(item:Furnishing){
+ const info=furnitureInfo(item);let row:number;
+ if(item.kind==='chair')row=info.design==='classic'?14:info.height-11;
+ else if(item.kind==='sofa')row=13;
+ else if(item.kind==='mushroom')row=10;
+ else return null;
+ const compressed=(item.kind==='chair'||item.kind==='sofa') ? .92 : 1;
+ return{x:item.x,y:item.y-(info.height-row)*FURNITURE_SCALE*compressed};
+}
+export const defaultHouse = (): HouseState => ({ layoutVersion: ROOM_LAYOUT_VERSION, wallpaper: 'linen', floor: 'oak', furnitureScale: .8, furnitureStyle: 'country', lights: 'auto', furniture: [
+  { id: 'bed', kind: 'bed', x: 66, y: 132, variant: 0 }, { id: 'rug', kind: 'rug', x: 130, y: 136, variant: 0 },
+  { id: 'shelf', kind: 'bookshelf', x: 56, y: 100, variant: 0 }, { id: 'plant', kind: 'plant', x: 204, y: 124, variant: 0 },
+  { id: 'lamp', kind: 'lamp', x: 106, y: 112, variant: 0 }, { id: 'picture', kind: 'picture', x: 126, y: 68, variant: 0 },
+  { id: 'sofa', kind: 'sofa', x: 132, y: 122, variant: 0 }, { id: 'bowl', kind: 'carrot-bowl', x: 180, y: 136, variant: 0 },
+  { id: 'rabbit-bed', kind: 'rabbit-bed', x: 212, y: 136, variant: 0 },
 ] });
 export function clampFurniture(item: Furnishing, _legacyScale = FURNITURE_SCALE): Furnishing {
   const design=furnitureDesigns(item.kind).find(d=>d.id===item.design)?.id;
   const{design:_oldDesign,...plain}=item;item=design&&design!=='classic'?{...plain,design}:plain;
   const scale=FURNITURE_SCALE,info = furnitureInfo(item), half = info.width * scale / 2;
   return { ...item, x: Math.round(Math.max(7 + half, Math.min(ROOM_WIDTH - 7 - half, item.x)) / 2) * 2,
-    y: Math.round(Math.max(info.wall ? 26 + info.height * scale : 73, Math.min(info.wall ? 68 : ROOM_HEIGHT - 6, item.y)) / 2) * 2,
+    y: Math.round(Math.max(info.wall ? 28 + info.height * scale : ROOM_WALL_FOOT+4, Math.min(info.wall ? ROOM_WALL_FOOT-8 : ROOM_HEIGHT - 6, item.y)) / 2) * 2,
     variant: Math.max(0, Math.min(2, Math.round(item.variant))) };
 }
 export function sanitizeHouse(value: unknown, base: HouseState = defaultHouse()): HouseState {
@@ -68,35 +85,35 @@ export function sanitizeHouse(value: unknown, base: HouseState = defaultHouse())
   if (['country', 'scandi', 'arcade', 'forest'].includes(String(data.furnitureStyle))) next.furnitureStyle = data.furnitureStyle as HouseState['furnitureStyle'];
   if (['auto', 'on', 'off'].includes(String(data.lights))) next.lights = data.lights as HouseState['lights'];
   if (Array.isArray(data.furniture)) {
-    const used = new Set<string>(), legacy = data.layoutVersion !== 2;
+    const used = new Set<string>(), layout = data.layoutVersion===3?3:data.layoutVersion===2?2:1;
     next.furniture = data.furniture.slice(0, MAX_FURNITURE).flatMap(raw => {
       if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !/^[\w-]{1,60}$/.test(raw.id) || used.has(raw.id) || !FURNITURE.some(info => info.kind === raw.kind) || ![raw.x, raw.y, raw.variant].every(Number.isFinite)) return [];
-      used.add(raw.id); return [clampFurniture({ id: raw.id, kind: raw.kind, x: legacy ? raw.x * 4 / 3 : raw.x, y: legacy ? raw.y * 7 / 6 : raw.y, variant: raw.variant,...(typeof raw.design==='string'?{design:raw.design}:{}) }, next.furnitureScale)];
+      used.add(raw.id); const point=roomPoint(raw.x,raw.y,layout,!!furnitureInfo(raw.kind).wall);return [clampFurniture({ id: raw.id, kind: raw.kind, ...point, variant: raw.variant,...(typeof raw.design==='string'?{design:raw.design}:{}) }, next.furnitureScale)];
     });
     if (!next.furniture.some(item => item.kind === 'bed')) { const bed = { ...defaultHouse().furniture[0] }; let suffix = 0; while (used.has(bed.id)) bed.id = `bed-required-${++suffix}`; next.furniture = [bed, ...next.furniture.slice(0, MAX_FURNITURE - 1)]; }
   }
   const rooms:NonNullable<HouseState['rooms']>={};
-  for(const zone of ['attic','garden']as const){const candidate=data.rooms&&typeof data.rooms==='object'?(data.rooms as Record<string,unknown>)[zone]:base.rooms?.[zone];if(Array.isArray(candidate)){const sanitized=sanitizeHouse({layoutVersion:2,furniture:candidate},{...defaultHouse(),rooms:undefined});rooms[zone]=sanitized.furniture.filter(f=>f.kind!=='bed'||candidate.some(raw=>raw&&raw.kind==='bed'&&raw.id===f.id));}}
+  for(const zone of ['attic','garden']as const){const own=data.rooms&&typeof data.rooms==='object'?(data.rooms as Record<string,unknown>)[zone]:undefined,candidate=own??base.rooms?.[zone];if(Array.isArray(candidate)){const sanitized=sanitizeHouse({layoutVersion:own?data.layoutVersion??2:3,furniture:candidate},{...defaultHouse(),rooms:undefined});rooms[zone]=sanitized.furniture.filter(f=>f.kind!=='bed'||candidate.some(raw=>raw&&raw.kind==='bed'&&raw.id===f.id));}}
   if(Object.keys(rooms).length)next.rooms=rooms;
-  next.layoutVersion = 2; return next;
+  next.layoutVersion = ROOM_LAYOUT_VERSION; return next;
 }
 export const ROOM_INTERACTIONS: Partial<Record<FurnitureKind, RoomAction>> = { bookshelf: 'read', plant: 'water', picture: 'admire', clock: 'admire', chair: 'sit', sofa: 'sit', mushroom: 'sit', aquarium: 'feed-fish', table: 'drink', 'tea-set': 'drink', desk: 'type', computer: 'type', tv: 'watch-tv', 'record-player': 'listen', fireplace: 'warm', guitar: 'guitar', 'carrot-bowl': 'rabbit-feed', 'water-bowl': 'rabbit-feed', 'rabbit-bed': 'rabbit-play', tunnel: 'rabbit-play', toybox: 'rabbit-play', wardrobe: 'admire' };
 export class RoomLife {
-  x = 108; target = 108; action: RoomAction = 'wander'; elapsed = 0; age = 0; facing = 1; targetItem: string | null = null;
+  x = ROOM_WIDTH/2; target = ROOM_WIDTH/2; action: RoomAction = 'wander'; elapsed = 0; age = 0; facing = 1; targetItem: string | null = null;
   private random: () => number; private arrived = 0;
   constructor(random = Math.random) { this.random = random; }
-  enter(x = 108) { this.x = this.target = Math.max(15, Math.min(ROOM_WIDTH - 15, x)); this.action = 'wander'; this.elapsed = this.age = 0; }
+  enter(x = ROOM_WIDTH/2) { this.x = this.target = Math.max(15, Math.min(ROOM_WIDTH - 15, x)); this.action = 'wander'; this.elapsed = this.age = 0; }
   walkTo(x: number) { this.target = Math.max(15, Math.min(ROOM_WIDTH - 15, x)); this.action = 'wander'; this.targetItem = null; this.elapsed = this.arrived = 0; }
-  interact(item: Furnishing) { this.targetItem = item.id; this.action = furnitureAction(item) ?? 'admire'; this.target = Math.max(15, Math.min(ROOM_WIDTH - 15, item.x + (item.kind === 'bookshelf' ? 15 : ['sit','stretch'].includes(this.action) ? 0 : -12))); this.elapsed = this.arrived = 0; }
+  interact(item: Furnishing) { this.targetItem = item.id; this.action = furnitureAction(item) ?? 'admire';const centered=!!furnitureSeat(item)&&['sit','read','stretch'].includes(this.action);this.target = Math.max(15, Math.min(ROOM_WIDTH - 15, item.x + (item.kind === 'bookshelf' ? 15 : centered||['sit','stretch'].includes(this.action) ? 0 : -12))); this.elapsed = this.arrived = 0; }
   get moving() { return Math.abs(this.target - this.x) > .3; }
   get resting() { return this.action === 'bed' && !this.moving; }
   tick(dt: number, house: HouseState, asleep: boolean, paused: boolean,autonomous=true) {
     if (paused) return; dt = Math.max(0, Math.min(.1, dt)); this.age += dt; this.elapsed += dt;
     const bed = house.furniture.find(item => item.kind === 'bed')!;
     if (asleep) { this.target = Math.max(15, Math.min(ROOM_WIDTH - 15, bed.x - 8 * (house.furnitureScale ?? .8))); this.action = 'bed'; this.targetItem = bed.id; }
-    else if (this.action === 'bed') { this.walkTo(105); }
+    else if (this.action === 'bed') { this.walkTo(ROOM_WIDTH/2); }
     if (this.targetItem && !house.furniture.some(item => item.id === this.targetItem)) this.walkTo(this.x);
-    if (this.moving) { const d = this.target - this.x; this.facing = d > 0 ? 1 : -1; this.x += Math.sign(d) * Math.min(Math.abs(d), dt * 24); this.arrived = 0; return; }
+    if (this.moving) { const d = this.target - this.x; this.facing = d > 0 ? 1 : -1; this.x += Math.sign(d) * Math.min(Math.abs(d), dt * 24);if(Math.abs(this.target-this.x)<=.3)this.x=this.target; this.arrived = 0; return; }
     this.arrived += dt;
     if (!asleep && autonomous && this.arrived > 5 + this.random() * 4) {
       this.elapsed = this.arrived = 0;

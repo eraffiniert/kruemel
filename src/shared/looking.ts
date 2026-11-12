@@ -7,7 +7,7 @@ import type { PixelGrid } from './pixels.ts';
 export function lookingGrid(pose: Pose, frame: number, appearance: Appearance, direction: LookDirection, eyeX = 0, eyeY = 0): PixelGrid {
   let grid = characterGrid(pose, frame, appearance);
   if (direction === 'front' && (!eyeX && !eyeY || !['idle', 'look', 'think', 'sit'].includes(pose))) return grid;
-  const p = PALETTES[appearance.palette], ink = '#30352f', offset = pose === 'perch' ? 3 : 0;
+  const p = PALETTES[appearance.palette], ink = '#30352f', offset = pose === 'perch'||pose==='read-seated' ? 3 : 0;
   const box = (x: number, y: number, w: number, h: number, color: string) => { y += offset; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (grid[yy]?.[xx]) grid[yy][xx] = color; };
   // Erase the face only inside the silhouette; arms, feet and the hat survive.
   box(15, 21, 18, 8, p.body);
@@ -15,7 +15,7 @@ export function lookingGrid(pose: Pose, frame: number, appearance: Appearance, d
     box(17, 22, 2, 7, p.light); box(30, 24, 2, 5, p.shade);
     if (appearance.stage >= 1) { box(15, 31, 18, 2, p.accent); box(23, 31, 3, 4, p.accent); }
     box(22, 19, 2, 1, p.shade); box(25, 20, 2, 1, p.shade);
-    fitClothing(grid,appearance.outfit??'none',pose==='perch'||pose==='sit',true);
+    fitClothing(grid,appearance.outfit??'none',pose==='perch'||pose==='read-seated'||pose==='sit',true);
     if (!appearance.outfit || appearance.outfit === 'none' || appearance.outfit === 'scarf') { box(24, 30, 1, 3, p.shade); box(23, 32, 1, 1, p.shade); box(25, 32, 1, 1, p.shade); }
     return grid;
   }

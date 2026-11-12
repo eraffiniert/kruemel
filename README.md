@@ -1,8 +1,24 @@
-# Krümel 0.10.0
+# Krümel 0.11.0
 
 Ein frecher Pixel-Klecks für deinen Mac: Er entdeckt interessante Dinge auf dem sichtbaren Desktop, schaut gezielt hin, spielt mit dir und wohnt mit seinem kleinen Hasen Möhrchen in einem einrichtbaren Haus an der Dock- oder Bildschirmkante. Für Apple-Silicon-Macs ab macOS 14.
 
-## Neu: ein gemeinsamer Alltag
+## Überarbeitet in 0.11
+
+Die Innenräume sind von 192 × 112 auf **256 × 144 Pixel** gewachsen: rund 70 % mehr Innenfläche bei weiterhin fest **80 % großen Möbeln**. Bestehende Einrichtungen werden einmalig auf den geräumigeren Grundriss übertragen; Identitäten, Varianten, Farben, Spielwerte und Erinnerungen bleiben erhalten. Tür und Leiter haben freie Bereiche. Die Tür besitzt Rahmen, Fenster, Füllungen, Beschläge und eine Schwelle an der Wand. Krümel läuft beim Raumwechsel tatsächlich bis dorthin, die Tür öffnet sich und er kommt im nächsten Raum an. Zwischen Dachstübchen und Garten führt der Weg über die Wohnstube.
+
+Stühle und Sofas haben eigene Sitzpunkte auf ihrer tatsächlichen Sitzfläche. Auch beim Lesen im Sessel sitzt Krümel mittig; auf der Ruheliege lehnt er sich gemütlich zurück. Ein Buch wird gehalten und bleibt erst nach der Lektüre im Raum liegen.
+
+Laufen, Winken, Tanzen, Landen, Fallen, Lesen, Trinken und Tippen nutzen überarbeitete Bewegungen und bis zu acht Pixelphasen. Sanftes Atmen und an den Füßen verankertes Stauchen und Strecken ergänzen die Bewegung. Beim Essen greift Krümel den Keks, hebt ihn zum Mund, beißt sichtbare Stücke ab, kaut, schluckt und freut sich. Mahlzeit und Erfahrung werden erst danach gezählt.
+
+**Ball, Frisbee und Papierflieger kommen zurück:** Wirf sie auf eine Fensterkante. Krümel fliegt hinauf, holt dasselbe Spielzeug, spielt kurz damit und wirft es mit sichtbarem Ausholen wieder nach unten. Du kannst es erneut greifen und werfen; ein neuer Wurf hebt die automatische Spielpause des Gegenstands auf. Plüschstern und Aufziehmaus behalten ihre passenden Kuschel- und Spielaktionen. Eine Rückgabe kann als gemeinsames Spielerlebnis im Album landen. Bei aktiver KI wird auch die Einladung zum Fangen vom vorhandenen Sprachmodell formuliert.
+
+Die Sprechblase enthält nur noch den Satz, gegebenenfalls kleine Wunsch-Aktionen und die beiden dezenten **+ / −** für „Mehr davon“ und „Zu albern“. Die Namens- und Modellkopfzeile entfällt. Die Symbole haben erklärende Tooltips; die vollständigen Humor-Einstellungen stehen weiterhin unter **Krümels Kopf**.
+
+Ein behobener Spielabbruch betraf müde Figuren: Die automatische Schlafregel konnte Krümel bereits während des Sprungs in den Wolkenhüpfer zurückholen. Bewusst gestartete Spiele und die eingestellte Wach-Ausnahme haben jetzt Vorrang. Beide Spiele wurden mit sehr wenig Energie einschließlich Start, tatsächlichem Spielfortschritt, Pause und Fortsetzen geprüft.
+
+Die vorhandenen KI-Modelle und das Laden höchstens eines Modells gleichzeitig bleiben erhalten. Neue Bewegungen, Türwege, Bisse und Spielzeugwürfe laufen lokal ohne KI pro Frame. [Prüfprotokoll](../Kruemel-Pruefprotokoll.txt)
+
+## Ein gemeinsamer Alltag
 
 Die sieben Erweiterungen verbinden Bildschirmbeobachtung, Körpersprache und kleine Erinnerungen:
 
@@ -14,7 +30,7 @@ Die sieben Erweiterungen verbinden Bildschirmbeobachtung, Körpersprache und kle
 6. **Erlebnisalbum:** Im neuen Tab **Erlebnisse** entstehen eigene Pixelpostkarten zu Spielen, Entdeckungen, Raum- und Hasenerlebnissen sowie persönlichen Notizen. „Erzähl mal“ lässt die KI genau dieses Erlebnis aufgreifen; ohne KI spricht Krümel einen kurzen gespeicherten Satz. Ein Lieblingsbild kann an seiner Wohnstubenwand hängen. „Vergessen“ entfernt auch die zugehörige persönliche Gedächtnisnotiz und setzt den früheren Gesprächskontext zurück. Das Album bleibt auf **24 Einträge** begrenzt; ähnliche Alltagserlebnisse desselben Tages werden zusammengefasst.
 7. **Euer Humor:** Wähle trocken und warmherzig, sanft und liebevoll oder verspielt und absurd. Mit **Mehr davon** und **Zu albern** bewertest du den letzten KI-Spruch, auch direkt an seiner Sprechblase. Bei aktivem Gedächtnis bleiben diese Vorlieben nach einem Neustart erhalten. Eine neue manuelle Stilwahl setzt das bisherige Stilfeedback zurück. Das ist begrenzter gespeicherter Kontext, kein Training der Modellgewichte.
 
-Diese Abläufe verwenden weiterhin dieselben beiden lokalen Modelle mit nur **einem gleichzeitig geladenen Modell**. Animation, Raumleben, Hasenszenen und Parcours laufen ohne zusätzliche KI-Aufrufe. Album, Rückmeldungen, Notizen und Texturcache sind begrenzt. Die [Ressourcenmessungen für 0.10](../Kruemel-0.10-Ressourcen.txt) und das [Prüfprotokoll](../Kruemel-Pruefprotokoll.txt) beschreiben die tatsächlichen Tests.
+Diese Abläufe verwenden weiterhin dieselben beiden lokalen Modelle mit nur **einem gleichzeitig geladenen Modell**. Animation, Raumleben, Hasenszenen und Parcours laufen ohne zusätzliche KI-Aufrufe. Album, Rückmeldungen, Notizen und Texturcache sind begrenzt. Die [Ressourcenmessungen für 0.11](../Kruemel-0.11-Ressourcen.txt) und das [Prüfprotokoll](../Kruemel-Pruefprotokoll.txt) beschreiben die tatsächlichen Tests.
 
 ## Starten und aktualisieren
 
@@ -62,7 +78,7 @@ Unter **Zuhause → Spielzeuge für den Desktop** oder im Aktionskreis findest d
 - **Plüschstern:** Landet weich und wird gekuschelt.
 - **Aufziehmaus:** Saust auf ihrer tragenden Fläche herum.
 
-Alle lassen sich greifen und mit Schwung auf eine andere Kante werfen, auch wenn Krümel sie gerade in den Händen hält. Er holt sie und spielt damit; anschließend bleiben sie für den nächsten Wurf liegen. Spielzeuge erhöhen seine Spiellaune und zählen nicht als Mahlzeit. Bis zu fünf können gleichzeitig auf dem Desktop liegen; ein Hover-× entfernt ein einzelnes Spielzeug und „Spielzeuge aufräumen“ alle gemeinsam.
+Alle lassen sich greifen und mit Schwung auf eine andere Kante werfen, auch wenn Krümel sie gerade in den Händen hält. Er holt sie und spielt damit; Ball, Frisbee und Papierflieger wirft er anschließend zu dir zurück. Eine kurze automatische Spielpause verhindert endlose Selbstwürfe. Sobald du ein Spielzeug wieder greifst, ist es sofort für euren nächsten gemeinsamen Wurf bereit. Spielzeuge erhöhen seine Spiellaune und zählen nicht als Mahlzeit. Bis zu fünf können gleichzeitig auf dem Desktop liegen; ein Hover-× entfernt ein einzelnes Spielzeug und „Spielzeuge aufräumen“ alle gemeinsam.
 
 ## Ein Krümel, mehrere Orte
 
@@ -201,6 +217,6 @@ Für KI aus dem Quellprojekt eine laufende Krümel-App zuerst schließen und ein
 
 `Starten.command` öffnet die Entwicklungsfassung mit der auf diesem Mac verfügbaren Node-Laufzeit. Entwicklungsdaten liegen in `work/kruemel-data`; die fertige App nutzt ihren macOS-Anwendungsdatenordner. `KRUEMEL_DATA_DIR` erlaubt einen isolierten Testspielstand.
 
-Die **111 gezielten automatischen Prüfungen** decken unter anderem Migration, Pflege, alle sechs Entwicklungen, Jetpack- und Fallschirmphysik, schwierige Dock-Landungen, Schwung mit echter Handverankerung, Mehrmonitor-Kanten, Kleidung, passende Kopfbedeckungen, Spielzeuge, alleinige Figurenpräsenz, Sprachbereinigung, KI-Warteschlangen und Modellwechsel, Raumleben, Möbelvarianten, Gedächtnis, Rechnerzeit und Aufnahmeabbrüche ab. Hinzu kommen Parcours, Geschichten, unabhängige Räume, Hasen-Tausch und begrenztes Humorlernen. Die echte Electron-Oberfläche wird zusätzlich mit kontrollierten Fenstergeometrien und ausschließlich eigenen Testfenstern durchlaufen. Native Aufnahme, App-Ausnahmen und die tatsächlichen lokalen Modelle werden geprüft, ohne fremde Bildschirminhalte aufzunehmen.
+Die **116 gezielten automatischen Prüfungen** decken unter anderem Migration, Pflege, alle sechs Entwicklungen, Jetpack- und Fallschirmphysik, schwierige Dock-Landungen, Schwung mit echter Handverankerung, Mehrmonitor-Kanten, Kleidung, passende Kopfbedeckungen, Spielzeuge, alleinige Figurenpräsenz, Sprachbereinigung, KI-Warteschlangen und Modellwechsel, Raumleben, Möbelvarianten, Gedächtnis, Rechnerzeit und Aufnahmeabbrüche ab. Hinzu kommen Parcours, Geschichten, unabhängige Räume, Hasen-Tausch und begrenztes Humorlernen sowie die neue Raum-Migration, Sitzpunkte, Bodenhaftung aller acht Animationsphasen, echte Essensdauer und Rückwurf-Physik. Die echte Electron-Oberfläche wird zusätzlich mit kontrollierten Fenstergeometrien und ausschließlich eigenen Testfenstern durchlaufen. Native Aufnahme, App-Ausnahmen und die tatsächlichen lokalen Modelle wurden zuletzt für 0.10 geprüft; ihre unveränderten Dienste werden durch die vorhandenen Lebenszyklustests weiterhin abgedeckt. Die neuen Grafik-, Interaktions- und Spieländerungen werden zusätzlich in der tatsächlichen App geprüft.
 
 Die Quellbereiche sind `src/core` für Spielregeln, Gedächtnis und Physik, `src/services` für macOS und KI, `src/shared` für Typen und originale Pixelgrafik, `src/renderer` für die Oberfläche sowie `native/KruemelBridge.swift` für macOS-Fensterdaten und ScreenCaptureKit. Build- und Paketwerkzeuge liegen in `scripts`, gezielte Prüfungen in `tests`. Lizenzen stehen unter `assets/licenses` und in den Laufzeitverzeichnissen.

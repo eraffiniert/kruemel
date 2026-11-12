@@ -8,9 +8,9 @@
   <link rel="stylesheet" href="./pet.css">
 </head>
 <body>
-  <div id="speech" role="status" hidden><span id="speech-source">KRÜMEL</span><button id="dismiss" aria-label="Kommentar schließen">×</button><p id="speech-text"></p><div id="responses"></div></div>
+  <div id="speech" role="status" hidden><button id="dismiss" aria-label="Kommentar schließen">×</button><p id="speech-text"></p><div class="speech-footer"><div id="responses"></div><div id="speech-feedback" role="group" aria-label="Spruch bewerten"></div></div></div>
   <section id="room-tools" aria-label="Krümels Haus einrichten" hidden>
-    <div class="room-heading"><span>⌂ KRÜMELS KLEINES ZUHAUSE</span><div><button id="room-edit" aria-pressed="false">EINRICHTEN</button><button id="room-bed">INS BETT</button><button id="room-leave">RAUSGEHEN</button><button id="room-close" aria-label="Hausansicht zuklappen">×</button></div></div>
+    <div class="room-heading"><span>⌂ KRÜMELS ZUHAUSE</span><div><button id="room-edit" aria-pressed="false">EINRICHTEN</button><button id="room-bed">INS BETT</button><button id="room-leave">RAUSGEHEN</button><button id="room-close" aria-label="Hausansicht zuklappen">×</button></div></div>
     <nav id="room-zones" aria-label="Räume im Zuhause"><button data-zone="home" aria-pressed="true">WOHNSTUBE</button><button data-zone="attic" aria-pressed="false">DACHSTÜBCHEN</button><button data-zone="garden" aria-pressed="false">KLEINER GARTEN</button></nav>
     <div class="rabbit-tools"><span id="room-rabbit-status">Möhrchen</span><div><button id="room-rabbit-feed">HASE FÜTTERN</button><button id="room-rabbit-play">MIT HASE SPIELEN</button></div></div><div id="room-config" hidden>
     <div id="room-catalog" aria-label="Möbel hinzufügen" hidden></div>

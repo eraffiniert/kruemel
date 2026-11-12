@@ -1,5 +1,5 @@
 import type { Message, Need, PetCommand, PetState, ReactionKind, Settings } from '../shared/types.ts';
-import { defaultHouse, sanitizeHouse } from './house.ts';
+import { defaultHouse, sanitizeHouse, roomPoint, ROOM_WIDTH } from './house.ts';
 import { emptyMemory, restoreMemory } from './memory.ts';
 import { keepAwake } from './clock.ts';
 import { affect, advanceSocial, emptySocial, moodOf, MOOD_NAMES } from './emotions.ts';
@@ -44,7 +44,7 @@ export function createState(now = Date.now()): PetState {
     createdAt: now, updatedAt: now, lastSpokeAt: 0, lastWishAt: 0, lastXp: {},
     settings: { ...DEFAULT_SETTINGS, allowedApps: [], excludedApps: [] }, history: [], reaction: null,
     social: emptySocial(), rabbit: createRabbit(), messes: [], jumpHighScore: 0,
-    memory: emptyMemory(), house: defaultHouse(), room: { inside: false, x: 83, action: 'wander' },
+    memory: emptyMemory(), house: defaultHouse(), room: { inside: false, x: ROOM_WIDTH/2, action: 'wander' },
     life:createLife(),playground:[],
     clock: { awakeUntil: 0, nightSleeping: false, lastGreetingAt: 0 },
   };
@@ -106,7 +106,8 @@ export function restoreState(value: unknown, now = Date.now()): PetState {
   if (Array.isArray(saved.messes)) state.messes = saved.messes.filter(m => m && typeof m.id === 'string' && /^[\w-]{1,64}$/.test(m.id) && typeof m.surfaceId === 'string' && [m.x, m.y, m.at].every(Number.isFinite)).slice(0, 1).map(m => ({ id: m.id, x: clamp(m.x, 100000), y: clamp(m.y, 100000), at: Math.min(now, m.at), surfaceId: m.surfaceId.slice(0, 80), ...(Number.isSafeInteger(m.windowId) ? { windowId: m.windowId } : {}) }));
   if (saved.room && typeof saved.room === 'object') {
     const room = saved.room as Record<string, unknown>;
-    state.room = { inside: room.inside === true, x: typeof room.x === 'number' && Number.isFinite(room.x) ? Math.max(15, Math.min(177, room.x)) : 100,
+    const layout=(saved.house as {layoutVersion?:number}|undefined)?.layoutVersion??1;
+    state.room = { inside: room.inside === true, x: typeof room.x === 'number' && Number.isFinite(room.x) ? Math.max(15, Math.min(ROOM_WIDTH-15, roomPoint(room.x,0,layout).x)) : ROOM_WIDTH/2,
       action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch'].includes(String(room.action)) ? room.action as PetState['room']['action'] : 'wander' };
   }
   if(saved.room&&typeof saved.room==='object'){const r=saved.room as Record<string,unknown>;if(['home','attic','garden'].includes(String(r.zone)))state.room.zone=r.zone as 'home'|'attic'|'garden';}

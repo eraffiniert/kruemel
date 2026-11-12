@@ -1,6 +1,6 @@
 import type { FurnitureKind, HouseState, Souvenir } from './types.ts';
 import type { PixelGrid } from './pixels.ts';
-import { furnitureInfo, ROOM_HEIGHT, ROOM_WIDTH } from '../core/house.ts';
+import { furnitureInfo, ROOM_HEIGHT, ROOM_WIDTH, ROOM_WALL_FOOT, ROOM_LADDER_X } from '../core/house.ts';
 import { alternateFurniture } from './furniture-designs.ts';
 const INK = '#493f38', WOOD = '#aa7750', LIGHT = '#d9aa73', SHADE = '#78543f';
 function draw(width: number, height: number) {
@@ -18,19 +18,34 @@ export function roomGrid(house: HouseState, night: boolean): PixelGrid {
   const floorLine = house.floor === 'stone' ? '#7f8d86' : '#b27d51';
   for (let y = 2; y < 20; y++) { const inset = Math.max(1, 19 - y); box(inset, y, ROOM_WIDTH - inset * 2, 1, y % 4 === 0 ? '#9e6553' : '#bf8062'); }
   box(0, 19, ROOM_WIDTH, ROOM_HEIGHT - 19, INK); box(3, 22, ROOM_WIDTH - 6, ROOM_HEIGHT - 27, wall);
-  for (let x = 10; x < ROOM_WIDTH - 7; x += 11) { box(x, 24, 1, 49, wallShade); for (let y = 28; y < 69; y += 13) { box(x + 4, y, 2, 2, '#fff0cc'); box(x + 5, y - 1, 1, 1, wallShade); } }
-  box(3, 74, ROOM_WIDTH - 6, ROOM_HEIGHT - 79, floor);
-  for (let y = 80; y < ROOM_HEIGHT - 5; y += 7) { box(3, y, ROOM_WIDTH - 6, 1, floorLine); for (let x = y % 2 ? 6 : 20; x < ROOM_WIDTH - 7; x += 30) box(x, y - 6, 1, 6, floorLine); }
-  box(3, 73, ROOM_WIDTH - 6, 3, WOOD); box(3, 73, ROOM_WIDTH - 6, 1, SHADE); box(4, 76, ROOM_WIDTH - 8, 1, LIGHT);
+  for (let x = 10; x < ROOM_WIDTH - 7; x += 12) { box(x, 24, 1, ROOM_WALL_FOOT-25, wallShade); for (let y = 28; y < ROOM_WALL_FOOT-5; y += 14) { box(x + 4, y, 2, 2, '#fff0cc'); box(x + 5, y - 1, 1, 1, wallShade); } }
+  box(3, ROOM_WALL_FOOT, ROOM_WIDTH - 6, ROOM_HEIGHT-ROOM_WALL_FOOT-5, floor);
+  for (let y = ROOM_WALL_FOOT+8; y < ROOM_HEIGHT - 5; y += 8) { box(3, y, ROOM_WIDTH - 6, 1, floorLine); for (let x = y%16?18:35; x < ROOM_WIDTH - 7; x += 36) box(x, y - 7, 1, 7, floorLine); }
+  box(3, ROOM_WALL_FOOT-2, ROOM_WIDTH - 6, 3, WOOD); box(3, ROOM_WALL_FOOT-2, ROOM_WIDTH - 6, 1, SHADE); box(4, ROOM_WALL_FOOT+1, ROOM_WIDTH - 8, 1, LIGHT);
   for (const x of [0, ROOM_WIDTH - 5]) { box(x, 19, 5, ROOM_HEIGHT - 21, INK); box(x + 2, 22, 2, ROOM_HEIGHT - 27, WOOD); }
   box(0, 19, ROOM_WIDTH, 5, INK); box(3, 20, ROOM_WIDTH - 6, 2, LIGHT); box(ROOM_WIDTH / 2 - 3, 6, 6, 16, INK); box(ROOM_WIDTH / 2 - 1, 7, 2, 13, LIGHT);
-  const wx = ROOM_WIDTH - 47;
-  frame(wx, 31, 29, 30, LIGHT); frame(wx + 3, 33, 23, 24, night ? '#344361' : '#abd4cf');
-  if (night) { box(wx + 17, 35, 4, 4, '#f5deb0'); box(wx + 19, 34, 3, 4, '#344361'); box(wx + 7, 39, 1, 1, '#f8ecc8'); box(wx + 17, 50, 1, 1, '#f8ecc8'); }
-  else { box(wx + 17, 36, 5, 5, '#f4d48b'); box(wx + 4, 50, 21, 6, '#8eae84'); box(wx + 10, 48, 6, 3, '#a5bf91'); }
-  box(wx + 13, 33, 2, 25, WOOD); box(wx + 2, 45, 25, 2, WOOD); box(wx, 58, 30, 3, SHADE); box(wx + 1, 58, 29, 1, LIGHT);
-  for (const x of [wx - 2, wx + 27]) { box(x, 30, 5, 29, '#b77c79'); box(x + 1, 31, 1, 25, '#d69a89'); box(x, 50, 5, 2, '#e3bf8c'); }
-  frame(ROOM_WIDTH / 2 - 10, 68, 20, 8, '#765742'); box(ROOM_WIDTH / 2 - 7, 70, 14, 4, '#4d443b');
+  const wx = ROOM_WIDTH - 82;
+  frame(wx, 37, 38, 36, LIGHT); frame(wx + 3, 40, 32, 28, night ? '#344361' : '#abd4cf');
+  if (night) { box(wx + 24, 43, 5, 5, '#f5deb0'); box(wx + 27, 41, 4, 5, '#344361'); box(wx + 8, 48, 1, 1, '#f8ecc8'); box(wx + 25, 61, 1, 1, '#f8ecc8'); }
+  else { box(wx + 25, 43, 6, 6, '#f4d48b'); box(wx + 4, 60, 30, 7, '#8eae84'); box(wx + 14, 57, 9, 5, '#a5bf91'); }
+  box(wx + 18, 40, 2, 28, WOOD); box(wx + 3, 53, 32, 2, WOOD); box(wx-1, 69, 40, 4, SHADE); box(wx, 69, 38, 1, LIGHT);
+  for (const x of [wx - 3, wx + 34]) { box(x, 36, 6, 35, '#b77c79'); box(x + 1, 37, 1, 30, '#d69a89'); box(x, 60, 6, 2, '#e3bf8c'); }
+  frame(ROOM_WIDTH / 2 - 12, 80, 24, 9, '#765742'); box(ROOM_WIDTH / 2 - 9, 82, 18, 4, '#4d443b');
+  // A complete doorway ends at the wall/floor junction, with a real threshold.
+  // Its proportions match the pet instead of stretching a narrow slab down the floor.
+  frame(9,35,29,55,SHADE);box(8,34,31,4,INK);box(9,35,29,2,LIGHT);
+  box(11,38,3,49,WOOD);box(11,38,1,49,LIGHT);box(34,38,3,49,WOOD);box(36,38,1,49,SHADE);
+  frame(14,38,20,48,WOOD);box(15,39,18,45,'#b58b5e');box(16,40,1,42,'#ccaa77');box(32,40,1,43,SHADE);
+  frame(17,42,14,17,LIGHT);frame(18,43,12,14,night?'#344361':'#a4c5b4');box(23,43,1,14,WOOD);box(18,50,12,1,WOOD);box(19,44,1,5,'#d7dfc6');
+  frame(17,64,13,17,SHADE);box(18,65,11,14,'#ad8054');box(18,65,11,1,LIGHT);box(19,67,1,10,'#bd9565');
+  box(30,61,2,6,SHADE);box(30,62,2,3,'#e4c77d');box(30,62,1,1,'#fff0bd');
+  box(14,47,1,3,INK);box(14,75,1,3,INK);box(8,87,31,4,SHADE);box(9,87,29,1,LIGHT);box(11,91,25,1,'#a37954');
+  // A clear attic bay: the ladder has a top opening, rails, rungs and feet.
+  const lx=ROOM_LADDER_X;
+  frame(lx-14,34,27,25,SHADE);frame(lx-11,37,21,20,'#4d443b');box(lx-9,38,17,1,'#2f332e');box(lx-14,34,27,2,LIGHT);
+  for(let y=53;y<135;y++){const lean=Math.round((135-y)/22);box(lx-9+lean,y,3,1,SHADE);box(lx-8+lean,y,1,1,LIGHT);box(lx+6+lean,y,3,1,WOOD);box(lx+6+lean,y,1,1,LIGHT);}
+  for(let y=59;y<133;y+=8){const lean=Math.round((135-y)/22);box(lx-6+lean,y,12,3,SHADE);box(lx-6+lean,y,12,1,LIGHT);box(lx-5+lean,y+1,10,1,WOOD);}
+  box(lx-11,134,6,2,SHADE);box(lx+5,134,6,2,SHADE);
   box(0, ROOM_HEIGHT - 5, ROOM_WIDTH, 5, INK); box(2, ROOM_HEIGHT - 5, ROOM_WIDTH - 4, 2, LIGHT); box(3, ROOM_HEIGHT - 2, ROOM_WIDTH - 6, 1, '#826348');
   if (night) {
     const tint = (color: string, warm = false) => { const rgb = [1,3,5].map(i => parseInt(color.slice(i,i+2),16)); return '#' + rgb.map((v,i) => Math.round(v * (warm ? .85 : .62) + [21,25,38][i] * (warm ? .15 : .38)).toString(16).padStart(2,'0')).join(''); };

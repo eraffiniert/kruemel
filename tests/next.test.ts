@@ -7,6 +7,7 @@ import { SpeechRouter, cleanSpeech, cleanModelSpeech, modelReplyText, speechFact
 import { characterGrid, OUTFITS } from '../src/shared/art.ts';
 import { lookingGrid } from '../src/shared/looking.ts';
 import { FallingCookie } from '../src/core/cookie.ts';
+import { MEAL_SECONDS } from '../src/shared/animation.ts';
 import { TOYS } from '../src/core/toys.ts';
 import { avatarDestination, avatarIsAt, transferPoint } from '../src/core/avatar.ts';
 import type { AvatarPresence, NativeFrame, World, PetCommand } from '../src/shared/types.ts';
@@ -51,7 +52,7 @@ test('Clothes preserve the body silhouette and feet through all six stages and m
 });
 test('Five reusable toys have distinct handling; the plane glides and the ball bounces',()=>{
  assert.equal(new Set(TOYS.map(t=>t.kind)).size,5);const plane=new FallingCookie({id:'p',kind:'plane',x:500,y:100,at:0}),ball=new FallingCookie({id:'b',kind:'ball',x:500,y:100,at:0}),dock=world().dock;
- for(let i=0;i<30;i++){plane.tick(.01,dock,false);ball.tick(.01,dock,false);}assert.ok(plane.y<ball.y);assert.ok(plane.x>ball.x);assert.equal(plane.interactionDuration,3.5);assert.equal(new FallingCookie({id:'c',x:0,y:0,at:0}).interactionDuration,1.6);
+ for(let i=0;i<30;i++){plane.tick(.01,dock,false);ball.tick(.01,dock,false);}assert.ok(plane.y<ball.y);assert.ok(plane.x>ball.x);assert.equal(plane.interactionDuration,3.5);assert.equal(new FallingCookie({id:'c',x:0,y:0,at:0}).interactionDuration,MEAL_SECONDS);
  ball.grab();ball.dragTo(250,300);ball.release(200,-100);assert.ok(ball.vx>0);assert.ok(ball.vy<0);assert.equal(ball.held,false);
 });
 test('Exactly one surface owns the avatar throughout games, wardrobe visits and their transfers',()=>{

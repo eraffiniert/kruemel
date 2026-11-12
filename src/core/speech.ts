@@ -46,6 +46,7 @@ export function speechFacts(r:NonNullable<PetState['reaction']>,state:PetState):
   };
   if(event==='evolve')return`Du hast dich gerade weiterentwickelt: Form ${levelInfo(state.xp).name}, Level ${levelInfo(state.xp).level}.`;
   if(event==='toy')return`Du hast gerade dein Spielzeug ${r.detail??''} geholt und damit gespielt.`;
+  if(event==='toy-return')return`Du hast dein Spielzeug ${r.detail??''} abgeholt und damit gespielt. Jetzt holst du aus und wirfst es gleich zu deinem Menschen zurück. Lade ihn kurz zum Fangen ein.`;
   if(event==='game-catch'||event==='game-jump')return`Ihr habt gerade gemeinsam ${event==='game-jump'?'Wolkenhüpfer':'Keks-Fänger'} gespielt. Dein Ergebnis: ${r.detail??''} Punkte.`;
   if(event==='wish')return`Du möchtest gerade ${r.wish==='food'?'etwas zu essen':r.wish==='play'?'mit deinem Menschen spielen':r.wish==='sleep'?'in deiner Hütte schlafen':'ein bisschen Zuwendung'}. Bitte kurz darum.`;
   if(event==='focus')return state.focused?'Dein Mensch möchte jetzt konzentriert arbeiten. Du hältst leise Wache.':'Die konzentrierte Arbeitszeit ist vorbei. Du darfst wieder spielen.';

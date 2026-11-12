@@ -1,11 +1,12 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { clampFurniture, defaultHouse, FURNITURE, furnitureInfo, furnitureDesigns, FURNITURE_SCALE, MAX_FURNITURE, ROOM_FLOOR, ROOM_HEIGHT, ROOM_WIDTH, RoomLife, zoneHouse, ZONE_NAMES } from '../core/house.ts';
+import { clampFurniture, defaultHouse, FURNITURE, furnitureInfo, furnitureDesigns, furnitureSeat, FURNITURE_SCALE, MAX_FURNITURE, ROOM_FLOOR, ROOM_HEIGHT, ROOM_WIDTH, ROOM_DOOR_X, ROOM_LADDER_X, RoomLife, zoneHouse, ZONE_NAMES } from '../core/house.ts';
 import { RabbitLife, RabbitDuo } from '../core/rabbit.ts';
 import { moodOf } from '../core/emotions.ts';
 import { levelInfo } from '../core/state.ts';
 import { furnitureGrid, rabbitGrid, roomGrid, souvenirGrid } from '../shared/interior-art.ts';
 import { sleepingFaceGrid } from '../shared/art.ts';
 import { albumGrid, zoneGrid } from '../shared/living-art.ts';
+import { animationSample } from '../shared/animation.ts';
 import type { SoundBank } from './sound.ts';
 import { contains } from '../shared/geometry.ts';
 import type { ClockStatus, DesktopBridge, FurnitureKind, HouseState, HouseZone, PetState, Pose, Rect, World } from '../shared/types.ts';
@@ -14,8 +15,8 @@ import { gridTexture, makeGlyph, PixelPet } from './sprite.ts';
 export class HouseInterior extends Container {
   expanded = false; editing = false; rect: Rect = { x: 0, y: 0, width: 1, height: 1 };
   readonly life = new RoomLife(); readonly rabbit = new RabbitLife();
-  zone:HouseZone='home';readonly duo=new RabbitDuo();private crossing:{to:HouseZone;phase:number;age:number}|null=null;
-  private atmosphere=new Graphics();private postcard=new Sprite();private stepAt=0;private zoneAge=0;private book:{x:number;y:number;until:number;zone:HouseZone}|null=null;
+  zone:HouseZone='home';readonly duo=new RabbitDuo();private crossing:{to:HouseZone;from:HouseZone;after?:HouseZone;phase:number;age:number;duration:number;startY:number;exitY:number;entryY:number}|null=null;
+  private atmosphere=new Graphics();private postcard=new Sprite();private stepAt=0;private zoneAge=0;private book:{x:number;y:number;until:number;zone:HouseZone;holder:string}|null=null;
   private inspired:{kind:'artist'|'botanist';started:boolean;age:number}|null=null;private atmosphereAt=-1;
   private background = new Sprite(); private actor = new PixelPet(.7); private face = new Sprite(); private bunny = new Sprite(); private selection = new Graphics();
   private objects = new Map<string, { sprite: Sprite; key: string }>(); private souvenirs = new Map<string, Sprite>(); private zeds = [makeGlyph('z'), makeGlyph('Z')];
@@ -69,7 +70,7 @@ export class HouseInterior extends Container {
   private add(kind: FurnitureKind,design='classic') {
     const house = this.current; if (house.furniture.length >= MAX_FURNITURE) return;
     const id = `f-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, info = furnitureInfo(kind,design);
-    const item = clampFurniture({ id, kind, design, x: 80 + house.furniture.length % 5 * 16, y: info.wall ? 58 : 98, variant: 0 }, house.furnitureScale);
+    const item = clampFurniture({ id, kind, design, x: 80 + house.furniture.length % 5 * 23, y: info.wall ? 68 : ROOM_FLOOR, variant: 0 }, house.furnitureScale);
     this.selected = id;this.pickingNew=false; this.save({ ...house, furniture: [...house.furniture, item] });
   }
   private renderDesigns(){
@@ -77,36 +78,45 @@ export class HouseInterior extends Container {
     if(key===this.designKey)return;this.designKey=key;const root=document.getElementById('room-designs')!;root.replaceChildren();document.getElementById('room-design-label')!.textContent=this.pickingNew?'VARIANTE WÄHLEN UND HINZUFÜGEN':'DESIGN DES AUSGEWÄHLTEN MÖBELS';
     for(const design of furnitureDesigns(kind)){const button=document.createElement('button');button.dataset.design=design.id;button.setAttribute('aria-pressed',String(!this.pickingNew&&(item?.design??'classic')===design.id));button.title=`${design.name} · ${design.width} × ${design.height}`;const canvas=document.createElement('canvas'),grid=furnitureGrid(kind,0,0,false,12,0,this.current.furnitureStyle,design.id);canvas.width=design.width;canvas.height=design.height;const c=canvas.getContext('2d')!;grid.forEach((row,y)=>row.forEach((color,x)=>{if(color){c.fillStyle=color;c.fillRect(x,y,1,1);}}));const label=document.createElement('span');label.textContent=design.name;button.append(canvas,label);button.addEventListener('click',()=>{if(this.pickingNew||!item)this.add(kind,design.id);else this.save({...this.current,furniture:this.current.furniture.map(f=>f.id===item.id?clampFurniture({...f,design:design.id}):f)});this.designKey='';this.renderDesigns();});root.appendChild(button);}
   }
-  get residentPose():Pose{const a=this.life.action;return this.life.moving?'walk':this.duo.pose??(a==='paint'?'paint':a==='stretch'?'stretch':a==='play-toy'?'proud':a==='read'?'read':a==='sit'||a==='watch-tv'?'perch':a==='drink'?'drink':a==='type'?'type':a==='guitar'?'guitar':a==='listen'||a==='rabbit-play'?'dance':a==='water'||a==='feed-fish'||a==='rabbit-feed'?'wave':a==='warm'?'stretch':'look');}
-  get residentFrame(){return Math.floor(this.frameClock*5)%4;}
+  get residentPose():Pose{const a=this.life.action,target=this.current.furniture.find(f=>f.id===this.life.targetItem),seat=target&&furnitureSeat(target);if(this.crossing?.phase===1&&(this.zone==='attic'||this.crossing.to==='attic'))return'climb';return this.life.moving||this.crossing?.phase===0?'walk':this.duo.pose??(a==='paint'?'paint':a==='stretch'?(seat?'recline':'stretch'):a==='play-toy'?'proud':a==='read'?(seat?'read-seated':'read'):a==='sit'?(seat?'perch':'sit'):a==='watch-tv'?'sit':a==='drink'?'drink':a==='type'?'type':a==='guitar'?'guitar':a==='listen'||a==='rabbit-play'?'dance':a==='water'||a==='feed-fish'||a==='rabbit-feed'?'wave':a==='warm'?'stretch':'look');}
+  get residentFrame(){return animationSample(this.residentPose,this.frameClock).frame;}
+  footPoint(){return{x:this.x+this.actor.x*this.scale.x,y:this.y+this.actor.y*this.scale.y};}
+  snapshot(){const target=this.current.furniture.find(f=>f.id===this.life.targetItem),c=this.crossing;return{zone:this.zone,width:ROOM_WIDTH,height:ROOM_HEIGHT,rect:this.rect,actor:{x:this.actor.x,y:this.actor.y,pose:this.residentPose},crossing:c?{from:c.from,to:c.to,phase:c.phase,age:c.age,exitY:c.exitY}:null,target:target?{id:target.id,x:target.x,y:target.y,kind:target.kind,design:target.design,seat:furnitureSeat(target)}:null};}
   rabbitAction(action: 'feed' | 'play') {this.duo.cancel();if (action === 'feed') this.rabbit.feed(this.state?this.current.furniture.find(f => f.kind === 'carrot-bowl')?.x??143:143); else {this.rabbit.play();this.duo.request();} }
   requestZone(to:HouseZone,sleeping=false){
     if(to===this.zone||this.crossing)return;this.duo.cancel();this.drag=null;this.draft=null;this.selected=null;
     if(this.state?.sleeping&&!sleeping)this.bridge.command('stay-awake');
-    this.zoneAge=0;this.crossing={to,phase:0,age:0};this.life.walkTo(this.zone==='home'&&to==='attic'?174:17);
+    const after=this.zone!=='home'&&to!=='home'?to:undefined;if(after)to='home';
+    const x=this.zone==='home'&&to==='attic'?ROOM_LADDER_X:ROOM_DOOR_X,exitY=this.zone==='home'&&to==='garden'?91:ROOM_FLOOR,startY=this.actor.y||ROOM_FLOOR;
+    this.zoneAge=0;this.crossing={to,from:this.zone,after,phase:0,age:0,startY,exitY,entryY:ROOM_FLOOR,duration:Math.max(.4,Math.abs(x-this.life.x)/24,Math.abs(exitY-startY)/24)};this.life.walkTo(x);
   }
   inspiration(kind:'artist'|'botanist'){this.inspired={kind,started:false,age:0};const zone=kind==='artist'?'attic':'garden';if(this.zone!==zone)this.requestZone(zone);}
   update(state: PetState, world: World, clock: ClockStatus, dt: number, inside: boolean) {
     this.state = state; const paused = state.paused || !!world.locked; if (!paused) this.frameClock += dt;
     if (this.localHouse && JSON.stringify(state.house) === JSON.stringify(this.localHouse)) this.localHouse = null;
     if(inside&&!paused)this.zoneAge+=dt;
-    if(state.sleeping&&this.crossing?.to!=='home')this.crossing=null;
+    if(state.sleeping){this.inspired=null;if(this.crossing?.to!=='home')this.crossing=null;}
     if(inside&&state.sleeping&&this.zone!=='home'&&!this.crossing)this.requestZone('home',true);
     if(inside&&!paused&&!state.sleeping&&!this.editing&&!this.crossing&&!this.duo.kind&&!this.inspired&&!this.life.moving&&this.zoneAge>90)this.requestZone(this.zone==='home'?'attic':this.zone==='attic'?'garden':'home');
     if (inside) this.life.tick(dt, this.current, state.sleeping&&this.zone==='home'&&!this.crossing, paused,!this.duo.kind&&!this.crossing&&!this.inspired);
-    if(inside&&this.crossing&&!paused){const c=this.crossing;c.age+=dt;if(c.phase===0&&!this.life.moving){c.phase=1;c.age=0;}else if(c.phase===1&&c.age>.35){const from=this.zone;this.zone=c.to;this.life.enter(this.zone==='home'&&from==='attic'?167:27);this.life.walkTo(90);this.rabbit.x=this.rabbit.target=30;this.rabbit.timer=3;c.phase=2;c.age=0;this.backgroundKey='';this.selected=null;this.undo=[];this.designKey='';}else if(c.phase===2&&c.age>.4){this.crossing=null;this.bridge.lifeEvent('visit',this.zone);}}
+    if(inside&&this.crossing&&!paused){
+      const c=this.crossing;c.age+=dt;
+      if(c.phase===0&&!this.life.moving&&c.age>=c.duration){c.phase=1;c.age=0;}
+      else if(c.phase===1&&c.age>.35){this.zone=c.to;const entryX=this.zone==='home'&&c.from==='attic'?ROOM_LADDER_X-4:ROOM_DOOR_X+5;this.life.enter(entryX);this.life.walkTo(ROOM_WIDTH/2);this.rabbit.x=this.rabbit.target=42;this.rabbit.timer=3;c.phase=2;c.age=0;c.entryY=this.zone==='home'?(c.from==='garden'?91:ROOM_FLOOR-30):ROOM_FLOOR;c.duration=Math.max(.4,Math.abs(entryX-ROOM_WIDTH/2)/24);this.backgroundKey='';this.selected=null;this.undo=[];this.designKey='';}
+      else if(c.phase===2&&c.age>.4&&!this.life.moving){const after=c.after;this.crossing=null;this.bridge.lifeEvent('visit',this.zone);if(after&&!state.sleeping)this.requestZone(after);}
+    }
     this.rabbit.tick(dt, ROOM_WIDTH, paused, state.sleeping);
     const duoDone=this.duo.tick(dt,this.life,this.rabbit,this.current.furniture,inside&&!paused&&!state.sleeping&&!this.editing&&!this.crossing&&!this.inspired);
     if(duoDone){this.bridge.lifeEvent('rabbit',duoDone);this.bridge.careRabbit(['seat','brush','slippers'].includes(duoDone)?'feed':'play');this.sounds?.play('rabbit');}
     if(this.inspired&&inside&&!this.crossing&&!paused){const inspiration=this.inspired;if(!inspiration.started){const item=this.current.furniture.find(f=>inspiration.kind==='artist'?f.kind==='desk'&&f.design==='easel':f.kind==='plant');if(item){this.duo.cancel();this.life.interact(item);inspiration.started=true;}else this.inspired=null;}else if(!this.life.moving){inspiration.age+=dt;if(inspiration.age>3){this.bridge.lifeEvent('room-story',inspiration.kind);this.inspired=null;}}}
     if(inside&&this.life.moving&&!paused&&this.frameClock-this.stepAt>.32){this.stepAt=this.frameClock;const rug=this.current.furniture.some(f=>f.kind==='rug'&&Math.abs(f.x-this.life.x)<furnitureInfo(f).width*.4);this.sounds?.play(rug?'step-soft':this.current.floor==='stone'?'step-stone':'step-wood');}
-    const caring = inside && !this.life.moving && ['rabbit-feed','rabbit-play'].includes(this.life.action) && !paused;
+    const caring = inside && !this.crossing&&!this.inspired&&!this.duo.kind&&!this.life.moving && ['rabbit-feed','rabbit-play'].includes(this.life.action) && !paused;
     const careKey = caring ? `${this.life.action}:${this.life.targetItem}` : '';
     if (careKey && (careKey !== this.careAction || this.frameClock - this.careAt > 35)) {
       this.careAt = this.frameClock; const feed = this.life.action === 'rabbit-feed'; this.bridge.careRabbit(feed ? 'feed' : 'play'); this.rabbitAction(feed ? 'feed' : 'play');
     }
     this.careAction = careKey;
-    if (inside && !paused && !state.sleeping && this.life.action === 'wander' && !this.life.moving && this.frameClock - this.careAt > 20 && (state.rabbit.hunger < 40 || state.rabbit.joy < 35)) {
+    if (inside && !paused && !state.sleeping && !this.crossing&&!this.inspired&&!this.duo.kind&&this.life.action === 'wander' && !this.life.moving && this.frameClock - this.careAt > 20 && (state.rabbit.hunger < 40 || state.rabbit.joy < 35)) {
       const item = this.current.furniture.find(f => f.kind === (state.rabbit.hunger < 40 ? 'carrot-bowl' : 'toybox'));
       if (item) this.life.interact(item);
     }
@@ -133,7 +143,7 @@ export class HouseInterior extends Container {
       const frame = ['aquarium','tv','fireplace','tea-set'].includes(item.kind) ? Math.floor(this.frameClock * .7) % 3 : 0;
       const itemKey = `${item.kind}:${item.design??'classic'}:${item.variant}:${frame}:${house.furnitureStyle}:${item.kind === 'clock' ? clock.time : item.kind === 'lamp' || item.kind === 'fireplace' ? lit : ''}`;
       if (entry.key !== itemKey) { entry.sprite.texture = gridTexture(furnitureGrid(item.kind, item.variant, frame, lit, hour, minute, house.furnitureStyle,item.design), `furniture:${itemKey}`); entry.key = itemKey; }
-      const cushion=!this.life.moving&&this.life.targetItem===item.id&&['sit','read'].includes(this.life.action)&&['sofa','chair'].includes(item.kind);
+      const cushion=!this.life.moving&&this.life.targetItem===item.id&&['sit','read','stretch'].includes(this.life.action)&&['sofa','chair'].includes(item.kind);
       entry.sprite.position.set(item.x, item.y); entry.sprite.scale.set(fs,fs*(cushion?.92:1)); entry.sprite.zIndex = item.kind === 'rug' ? 1 : furnitureInfo(item).wall ? 8 : item.y;
       entry.sprite.tint = dark && !['lamp','fireplace'].includes(item.kind) ? '#d0c5b7' : '#ffffff';
     }
@@ -143,11 +153,13 @@ export class HouseInterior extends Container {
     this.actor.configure(.7 * state.settings.size * (1 + stage * .06), appearance); this.actor.body.tint = dark ? '#e4d3ba' : '#ffffff';
     const action = this.life.action, target = house.furniture.find(f => f.id === this.life.targetItem);
     const pose=this.residentPose;
-    this.actor.pose(pose, Math.floor(this.frameClock * 5) % 4, this.life.facing, this.life.moving || action === 'read' || pose === 'type' ? 'front' : action === 'admire' || action === 'watch-tv' ? 'back' : 'quarter');
-    const seated = !this.life.moving && (action === 'sit'||action==='read'&&target?.kind==='sofa') && target;
-    this.actor.position.set(this.life.x, seated ? target.y - 6 * fs : ROOM_FLOOR);
+    this.actor.animate(pose,paused?0:dt,this.life.facing,this.life.moving||action==='read'||pose==='recline'||pose==='type'?'front':action==='admire'||action==='watch-tv'?'back':'quarter');
+    const seat=!this.life.moving&&target&&['sit','read','stretch'].includes(action)?furnitureSeat(target):null;
+    let walkY=ROOM_FLOOR;const crossing=this.crossing;
+    if(crossing){const p=Math.min(1,crossing.age/crossing.duration),ease=p*p*(3-2*p);walkY=crossing.phase===0?crossing.startY+(crossing.exitY-crossing.startY)*ease:crossing.phase===1?crossing.exitY:crossing.entryY+(ROOM_FLOOR-crossing.entryY)*ease;if(crossing.phase===1&&this.zone==='home'&&crossing.to==='attic')walkY-=Math.min(1,crossing.age/.35)*30;}
+    this.actor.position.set(seat?.x??this.life.x,seat?.y??walkY);
     this.actor.alpha=this.crossing?.phase===1?Math.max(0,1-this.crossing.age/.35):this.crossing?.phase===2?Math.min(1,this.crossing.age/.35):1;
-    if(action==='read'&&!this.life.moving&&target)this.book={x:target.x,y:target.y-furnitureInfo(target).height*fs+5,until:this.frameClock+22,zone:this.zone};
+    if(action==='read'&&!this.life.moving&&target)this.book={x:target.x,y:seat?seat.y-2:target.y-furnitureInfo(target).height*fs+1,until:this.frameClock+22,zone:this.zone,holder:target.id};
     this.roomEffects.forEach((effect,i) => {
       if(i===5){effect.visible=active&&!this.life.moving&&action==='play-toy';effect.position.set(this.life.x+10,ROOM_FLOOR-12-Math.abs(Math.sin(this.frameClock*5))*9);effect.scale.set(.45);return;}
       const music = i < 2, visible = active && !this.life.moving && (music ? action === 'listen' || action === 'guitar' : action === 'water' || action === 'feed-fish' || action === 'rabbit-feed');
@@ -163,7 +175,7 @@ export class HouseInterior extends Container {
     this.bunny.scale.set(.5 * this.rabbit.facing,.5); this.bunny.tint = dark ? '#ddd0bb' : '#ffffff';
     const hop = this.rabbit.hopping && !state.sleeping ? Math.abs(Math.sin(this.rabbit.phase * 9)) * (this.rabbit.playing ? 6 : 3) : 0;
     this.bunny.position.set(this.rabbit.x, ROOM_FLOOR + 4 - hop);
-    if(this.duo.kind==='seat'&&this.duo.phase<2)this.bunny.y=this.duo.seatY-6;
+    if(this.duo.kind==='seat'&&this.duo.phase<2)this.bunny.y=this.duo.seatY;
     this.bunny.alpha=this.actor.alpha;
     for (const id of state.memory.souvenirs) { let sprite = this.souvenirs.get(id); if (!sprite) { sprite = new Sprite(gridTexture(souvenirGrid(id), `souvenir:${id}`)); sprite.zIndex = 12; sprite.scale.set(.6); this.souvenirs.set(id,sprite); this.addChild(sprite); } sprite.visible = true; sprite.position.set(47 + state.memory.souvenirs.indexOf(id) * 12, 27); }
     for (const [id,sprite] of this.souvenirs) if (!state.memory.souvenirs.includes(id as typeof state.memory.souvenirs[number])) sprite.visible = false;
@@ -179,20 +191,22 @@ export class HouseInterior extends Container {
     if(this.editing)this.renderDesigns();
     for (const [id,value] of [['room-walls',house.wallpaper],['room-floors',house.floor],['room-styles',house.furnitureStyle],['room-lights',house.lights]] as const) for (const button of document.getElementById(id)!.querySelectorAll('button')) button.setAttribute('aria-pressed',String(button.dataset.value===value));
     const framed=state.life.album.find(a=>a.id===state.life.framed);this.postcard.visible=!!framed&&this.zone==='home';
-    if(framed){const picture=house.furniture.find(f=>f.kind==='picture');this.postcard.texture=gridTexture(albumGrid(framed.kind),`album:${framed.kind}`);this.postcard.width=picture?15:25;this.postcard.height=picture?10:17;this.postcard.position.set(picture?.x??96,(picture?.y??60)-4);}
+    if(framed){const picture=house.furniture.find(f=>f.kind==='picture');this.postcard.texture=gridTexture(albumGrid(framed.kind),`album:${framed.kind}`);this.postcard.width=picture?15:25;this.postcard.height=picture?10:17;this.postcard.position.set(picture?.x??ROOM_WIDTH/2,(picture?.y??70)-4);}
     if(this.frameClock-this.atmosphereAt>.09){this.atmosphereAt=this.frameClock;this.drawAtmosphere(dark,lit);}
   }
   private drawAtmosphere(dark:boolean,lit:boolean){
     const g=this.atmosphere;g.clear();const t=this.frameClock,house=this.current;
-    if(this.zone==='home'){for(const x of[143,172]){const sway=Math.round(Math.sin(t*.6+(x%2))*.8);g.rect(x+sway,52,4,7).fill(dark?'#936e6a':'#c58d86');g.rect(x+sway+1,54,1,4).fill('#d9b395');}}
-    if(!dark||lit){for(let i=0;i<6;i++){const f=(t*.025+i*.17)%1;g.rect(115+i*6+Math.round(Math.sin(t*.4+i)),32+f*45,1,1).fill({color:dark?'#ebce97':'#fff1ca',alpha:Math.sin(f*Math.PI)*.38});}}
+    const c=this.crossing,door=this.zone==='garden'||this.zone==='home'&&(c?.phase===2?c.from==='garden':c?.to==='garden');
+    if(c&&door){const p=Math.min(1,c.age/c.duration),open=c.phase===0?Math.max(0,(p-.65)/.35):c.phase===1?1:Math.max(0,1-p/.35);if(open>.03){const x=this.zone==='home'?14:9,y=this.zone==='home'?38:80,w=this.zone==='home'?20:19,h=this.zone==='home'?48:51,leaf=Math.max(4,Math.round(w*(1-open*.8)));g.rect(x,y,w,h).fill('#3b3b32');g.rect(x+1,y+1,w-2,h-2).fill('#514e3e');g.rect(x,y,leaf,h).fill(dark?'#927550':'#bd9464');g.rect(x,y,1,h).fill('#d4b17b');g.rect(x+leaf-1,y,1,h).fill('#72563e');g.rect(x+2,y+5,Math.max(1,leaf-4),15).fill(dark?'#34455c':'#b2cdbb');g.rect(x+leaf-3,y+25,1,3).fill('#e4c77d');}}
+    if(this.zone==='home'){for(const x of[ROOM_WIDTH-85,ROOM_WIDTH-48]){const sway=Math.round(Math.sin(t*.6+(x%2))*.8);g.rect(x+sway,62,4,8).fill(dark?'#936e6a':'#c58d86');g.rect(x+sway+1,64,1,4).fill('#d9b395');}}
+    if(!dark||lit){for(let i=0;i<6;i++){const f=(t*.025+i*.17)%1;g.rect(145+i*7+Math.round(Math.sin(t*.4+i)),40+f*54,1,1).fill({color:dark?'#ebce97':'#fff1ca',alpha:Math.sin(f*Math.PI)*.38});}}
     for(const item of house.furniture.filter(f=>f.kind==='tea-set'))for(let i=0;i<2;i++){const p=(t*.45+i*.5)%1;g.rect(item.x-2+Math.round(Math.sin(p*5+i)),item.y-furnitureInfo(item).height*.8-p*9,1,3).fill({color:'#ede4ce',alpha:(1-p)*.6});}
-    if(this.book&&this.book.until>t&&this.book.zone===this.zone){const{x,y}=this.book;g.rect(x-6,y,12,6).fill('#8a694c');g.rect(x-5,y-1,5,6).fill('#eee2bc');g.rect(x,y-1,5,6).fill('#dccc9e');g.rect(x,y,1,6).fill('#9a805e');}
+    if(this.book&&this.book.until>t&&this.book.zone===this.zone&&!(this.life.action==='read'&&this.life.targetItem===this.book.holder&&!this.life.moving)){const{x,y}=this.book;g.rect(x-6,y,12,3).fill('#8a694c');g.rect(x-5,y-1,5,3).fill('#eee2bc');g.rect(x,y-1,5,3).fill('#dccc9e');g.rect(x,y-1,1,3).fill('#9a805e');}
     if(this.duo.kind){const d=this.duo,x=(d.kind==='brush'||d.kind==='slippers')&&d.phase<2?this.rabbit.x+5:this.life.x+10;
-      if(d.kind==='brush'){g.rect(x,91,1,8).fill('#94704c');g.rect(x-1,89,3,3).fill('#89a66d');}
-      if(d.kind==='slippers'){g.rect(x-3,102,7,3).fill('#8a9f9f');g.rect(x+1,100,4,3).fill('#b3c5b6');}
-      if(d.phase===1&&['seat','brush','slippers'].includes(d.kind??'')){g.rect(this.life.x+9,86,3,6).fill('#d99d59');g.rect(this.life.x+9,84,4,2).fill('#86a36a');}
-      if(d.kind==='cuddle'&&d.phase===1)for(let i=0;i<2;i++){const y=75-((t*.7+i*.5)%1)*9;g.rect(this.life.x+10+i*5,y,3,2).fill({color:'#da9a8a',alpha:.7});}
+      if(d.kind==='brush'){g.rect(x,ROOM_FLOOR-9,1,8).fill('#94704c');g.rect(x-1,ROOM_FLOOR-11,3,3).fill('#89a66d');}
+      if(d.kind==='slippers'){g.rect(x-3,ROOM_FLOOR+2,7,3).fill('#8a9f9f');g.rect(x+1,ROOM_FLOOR,4,3).fill('#b3c5b6');}
+      if(d.phase===1&&['seat','brush','slippers'].includes(d.kind??'')){g.rect(this.life.x+9,ROOM_FLOOR-14,3,6).fill('#d99d59');g.rect(this.life.x+9,ROOM_FLOOR-16,4,2).fill('#86a36a');}
+      if(d.kind==='cuddle'&&d.phase===1)for(let i=0;i<2;i++){const y=ROOM_FLOOR-25-((t*.7+i*.5)%1)*9;g.rect(this.life.x+10+i*5,y,3,2).fill({color:'#da9a8a',alpha:.7});}
     }
   }
   toolRect(): Rect | null { if (!this.expanded) return null; const r=this.tools.getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; }

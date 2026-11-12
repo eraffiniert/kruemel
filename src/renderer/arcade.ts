@@ -79,7 +79,7 @@ export class Arcade {
     this.platforms.clear();const alive=new Set<string>();
     const state=this.state();this.player.configure(this.mode==='jump'?1.7:2.5,{palette:state.settings.palette,hat:state.settings.hat,stage:levelInfo(state.xp).stage,outfit:state.settings.outfit});
     if(this.mode==='catch'){
-      const game=this.catchGame;this.platforms.rect(0,385,640,4).fill('#91a47f').rect(0,389,640,11).fill('#c6d2b4');this.player.position.set(game.playerX,385);this.player.pose(now<this.poseUntil?this.pose:direction?'walk':'idle',Math.floor(now/160)%4,direction<0?-1:1);this.shadow.visible=true;this.shadow.position.set(game.playerX,385);this.shadow.scale.set(2.5,1);
+      const game=this.catchGame;this.platforms.rect(0,385,640,4).fill('#91a47f').rect(0,389,640,11).fill('#c6d2b4');this.player.position.set(game.playerX,385);this.player.animate(now<this.poseUntil?this.pose:direction?'walk':'idle',this.paused?0:dt,direction<0?-1:1,'front',0,0,now<this.poseUntil&&this.pose==='eat'?Math.min(7,Math.floor((600-this.poseUntil+now)/80)):undefined);this.shadow.visible=true;this.shadow.position.set(game.playerX,385);this.shadow.scale.set(2.5,1);
       for(const object of game.objects){const key=`c:${object.id}`;alive.add(key);this.object(key,glyphs[object.kind],object.x,object.y,object.kind==='gold'?'#f4d366':'#ffffff');}
       if(game.magnet)this.platforms.circle(game.playerX,340,50+Math.sin(now/150)*3).stroke({color:'#bda0b3',width:2,alpha:.4});
     }else{
@@ -88,7 +88,7 @@ export class Arcade {
       for(const platform of game.platforms){if(platform.broken)continue;const y=platform.y-game.cameraY,color=platform.kind==='spring'?'#d6b567':platform.kind==='moving'?'#84adb5':platform.kind==='break'?'#b49178':'#8ca87e';this.platforms.rect(platform.x,y,platform.width,5).fill(color).rect(platform.x+3,y+5,platform.width-6,3).fill('#c5d3af');if(platform.kind==='spring')this.platforms.rect(platform.x+30,y-5,18,5).stroke({color:'#9b8051',width:2});}
       for(const item of game.loot){const key=`l:${item.id}`;alive.add(key);this.object(key,item.kind==='time'?'time':item.kind==='shield'?'magnet':'star',item.x,item.y-game.cameraY);}
       for(const item of game.hazards){const key=`h:${item.id}`;alive.add(key);const s=this.object(key,'bomb',item.x,item.y-game.cameraY,'#9c83a4');s.rotation=Math.sin(now/300)*.12;}
-      this.player.position.set(game.playerX,game.playerY-game.cameraY);this.player.pose(now<this.poseUntil?this.pose:game.vy<0?'jump':'fall',Math.floor(now/100)%4,game.vx<0?-1:1);this.player.alpha=game.invincible>0&&Math.floor(now/100)%2?.4:1;
+      this.player.position.set(game.playerX,game.playerY-game.cameraY);this.player.animate(now<this.poseUntil?this.pose:game.vy<0?'jump':'fall',this.paused?0:dt,game.vx<0?-1:1);this.player.alpha=game.invincible>0&&Math.floor(now/100)%2?.4:1;
       if(game.shield)this.platforms.circle(game.playerX,game.playerY-game.cameraY-30,31).stroke({color:'#8bbbc5',width:2,alpha:.8});
     }
     if(this.mode==='catch')this.player.alpha=1;

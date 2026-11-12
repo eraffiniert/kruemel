@@ -63,10 +63,12 @@ function painter(grid: PixelGrid) {
   };
 }
 export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appearance = { palette: 'biscuit', hat: 'leaf', stage: 0 }): PixelGrid {
-  const mapped: Pose = pose === 'run' ? 'walk' : ['climb', 'think', 'proud', 'look', 'wave', 'stretch', 'dance'].includes(pose) ? 'idle'
+  frame=Math.max(0,Math.floor(frame))%8;
+  const perching=pose==='perch'||pose==='read-seated'||pose==='recline';
+  const mapped: Pose = perching?'idle':pose === 'run' ? 'walk' : ['climb', 'think', 'proud', 'look', 'wave', 'stretch', 'dance'].includes(pose) ? 'idle'
     : ['fall', 'held'].includes(pose) ? 'held' : ['yawn', 'sneeze'].includes(pose) ? 'happy'
-    : ['land', 'sit', 'roll', 'perch'].includes(pose) ? 'eat' : pose === 'sad' || pose === 'annoyed' ? 'sulk' : pose === 'love' ? 'happy' : ['hang', 'glide', 'read', 'drink', 'type', 'guitar', 'paint'].includes(pose) ? 'idle' : pose;
-  const squish = ['land', 'sit', 'roll', 'perch'].includes(pose) || pose === 'eat' && frame % 2 === 0;
+    : ['sit', 'roll', 'perch','read-seated'].includes(pose) ? 'eat' : pose === 'sad' || pose === 'annoyed' ? 'sulk' : pose === 'love' ? 'happy' : ['land','eat','throw','hang', 'glide', 'read', 'drink', 'type', 'guitar', 'paint'].includes(pose) ? 'idle' : pose;
+  const squish = ['sit', 'roll'].includes(pose);
   const source = pixelGrid(mapped, squish ? 0 : frame % 4);
   const src = painter(source), p = PALETTE;
   if(appearance.hat!=='leaf'){const crown=mapped==='sleep'||squish?12:7;src(13,crown-4,9,4,null);}
@@ -103,24 +105,29 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
   const remap: Record<string, string> = { [p.cream]: colors.body, [p.light]: colors.light, [p.shade]: colors.shade, [p.deep]: colors.deep, [p.blush]: colors.blush, [p.mint]: colors.accent };
   let grid = empty(48, 48);
   source.forEach((row, y) => row.forEach((color, x) => {
-    if (!color || pose === 'perch' && y >= 25) return;
-    let px = x + 8, py = y + 8 + (pose === 'perch' ? 3 : 0);
+    if (!color || perching && y >= 25) return;
+    let px = x + 8, py = y + 8 + (perching ? 3 : 0);
     if (pose === 'stretch' && y < 26) py -= Math.round((26 - y) / 10);
-    if (pose === 'dance' && y < 25) px += frame % 2 === 0 ? -1 : 1;
+    if (pose === 'dance' && y < 25) px += [0,1,1,0,-1,-1,0,0][frame];
     if (grid[py]?.[px] !== undefined) grid[py][px] = remap[color] ?? color;
   }));
   const box = painter(grid), ink = p.outline;
+  if(pose==='walk'||pose==='run'){
+    const stride=[0,1,2,1,0,-1,-2,-1][frame],swing=[0,1,2,1,0,-1,-2,-1][(frame+2)%8];
+    box(7,27+swing,5,4,ink);box(8,27+swing,3,2,colors.body);box(36,27-swing,5,4,ink);box(37,27-swing,3,2,colors.body);
+    box(0,34,48,2,null);box(17-stride,34,5,2,ink);box(27+stride,34-(frame>0&&frame<4?1:0),5,frame>0&&frame<4?1:2,ink);box(18-stride,34,3,1,colors.deep);box(28+stride,34-(frame>0&&frame<4?1:0),3,1,colors.deep);
+  }
   if (pose === 'wave' || pose === 'proud') {
-    const hand = frame % 2 ? 18 : 15;
-    box(36, 23, 3, 5, ink); box(38, hand, 3, 10, ink); box(37, hand, 5, 3, ink); box(38, hand, 3, 2, colors.body);
+    const hand = [18,17,15,14,15,17,18,18][frame],side=[0,0,1,2,1,0,-1,0][frame];
+    box(36, 23, 3, 5, ink); box(38, hand+2, 3, 10, ink); box(37+side, hand, 5, 4, ink); box(38+side, hand, 3, 2, colors.body);
   }
   if (pose === 'dance') {
-    const up = frame % 2 ? 0 : 5;
+    const up = [0,1,3,5,5,3,1,0][frame];
     box(5, 21 - up, 3, 9, ink); box(7, 25, 5, 3, ink); box(39, 16 + up, 3, 9, ink); box(35, 25, 5, 3, ink);
     box(5, 20 - up, 4, 3, colors.body); box(38, 15 + up, 4, 3, colors.body);
   }
   if (pose === 'fall' || pose === 'climb') {
-    const wing = frame % 2 ? -4 : 3;
+    const wing = [-2,-1,1,2,2,1,-1,-2][frame];
     box(4, 20 + wing, 8, 3, ink); box(2, 18 + wing, 4, 4, ink); box(3, 19 + wing, 3, 2, colors.body);
     box(36, 20 - wing, 8, 3, ink); box(42, 18 - wing, 4, 4, ink); box(42, 19 - wing, 3, 2, colors.body);
     if (pose === 'fall') { box(39, 14, 2, 4, '#9dc5d1'); box(40, 15, 2, 2, '#9dc5d1'); }
@@ -134,30 +141,45 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
     box(11, 6, 3, 18, ink); box(36, 6, 3, 18, ink); box(12, 6, 1, 17, colors.body); box(37, 6, 1, 17, colors.body);
     if (frame % 2) { box(19, 33, 3, 3, colors.deep); box(27, 34, 4, 2, colors.deep); }
   }
-  fitClothing(grid,appearance.outfit ?? 'none',squish);
+  fitClothing(grid,appearance.outfit ?? 'none',squish||perching);
   if (pose === 'sad' || appearance.mood === 'sad') {
     box(17, 22, 5, 6, ink); box(27, 22, 5, 6, ink); box(18, 22, 2, 2, '#fffdf5'); box(28, 22, 2, 2, '#fffdf5');
     box(17, 27, 5, 1, '#a5cad6'); box(27, 27, 5, 1, '#a5cad6'); box(23, 30, 3, 1, ink); box(22, 31, 1, 1, ink); box(26, 31, 1, 1, ink);
   } else if (pose === 'annoyed' || appearance.mood === 'annoyed' || appearance.mood === 'withdrawn') {
     box(16, 22, 6, 1, ink); box(17, 23, 6, 1, ink); box(27, 23, 6, 1, ink); box(28, 22, 6, 1, ink); box(23, 30, 5, 1, ink);
   }
-  if (pose === 'read') {
+  if (pose === 'read'||pose==='read-seated') {
     // The book is held BELOW the mouth. It cannot look like glasses anymore.
-    box(14, 30, 21, 6, '#647da2'); box(15, 30, 9, 4, '#fff7df'); box(25, 30, 9, 4, '#e9dab6'); box(24, 30, 1, 5, '#756f86');
-    box(17, 31, 5, 1, '#978974'); box(27, 31 + frame % 2, 5, 1, '#978974'); box(16, 33, 6, 1, '#c6b99b'); box(14, 35, 21, 1, '#495d81'); box(12, 31, 3, 3, ink); box(13, 31, 2, 2, colors.body); box(34, 31, 3, 3, ink); box(34, 31, 2, 2,colors.body);
+    const by=perching?33:30;
+    box(14, by, 21, 6, '#647da2'); box(15, by, 9, 4, '#fff7df'); box(25, by, 9, 4, '#e9dab6'); box(24, by, 1, 5, '#756f86');
+    box(17, by+1, 5, 1, '#978974'); box(27, by+1, 5, 1, '#978974'); box(16, by+3, 6, 1, '#c6b99b'); box(14, by+5, 21, 1, '#495d81'); box(12, by+1, 3, 3, ink); box(13, by+1, 2, 2, colors.body); box(34, by+1, 3, 3, ink); box(34, by+1, 2, 2,colors.body);
+    if(frame===6||frame===7){box(frame===6?23:20,by-1,3,5,'#fff7df');box(frame===6?22:19,by,1,4,'#c5b79b');}
   }
-  if (pose === 'drink') { box(29, 28, 7, 6, '#abc8c2'); box(35, 29, 3, 3, ink); box(30, 27, 5, 1, '#604c3e'); if (frame % 2) box(31, 24, 1, 2, '#d3dbce'); }
-  if (pose === 'type') { box(12, 31, 24, 4, '#778b91'); for (let x = 15; x < 34; x += 4) box(x, 32, 2, 1, '#d1d4be'); box(frame % 2 ? 17 : 25, 30, 5, 2, colors.body); }
+  if (pose === 'drink') {const lift=[0,0,1,3,3,2,1,0][frame],mx=29-lift;box(mx,28-lift,7,6,'#abc8c2');box(mx+6,29-lift,3,3,ink);box(mx+1,27-lift,5,1,'#604c3e');box(mx+1,28-lift,1,3,'#dce6cf');box(mx-2,31-lift,3,3,colors.body);if(frame<3)box(mx+2,24-frame,1,2,'#d3dbce');}
+  if (pose === 'type') { box(12, 31, 24, 4, '#778b91'); for (let x = 15; x < 34; x += 4) box(x, 32, 2, 1, '#d1d4be');const left=[0,1,0,0,0,0,1,0][frame],right=[0,0,0,1,0,1,0,0][frame];box(15,29+left,6,3,ink);box(16,29+left,4,2,colors.body);box(26,29+right,6,3,ink);box(27,29+right,4,2,colors.body); }
   if(pose==='paint'){box(28,30,8,5,'#b68c65');box(29,30,2,2,'#8fae83');box(32,32,2,2,'#c78178');box(15,25-frame%2,2,9,ink);box(14,24-frame%2,4,3,'#d7af75');box(15,24-frame%2,2,2,'#8fae83');}
   if (pose === 'guitar') { box(29, 23, 2, 10, '#80654c'); box(23, 29, 10, 6, '#c49356'); box(26, 30, 3, 3, '#564a3d'); box(24, 31 + frame % 2, 10, 1, '#ecd49f'); }
   if (pose === 'sneeze') {
     box(26, 27, 8, 3, ink); box(27, 27, 6, 2, colors.body);
     if (frame % 3 === 1) { box(39, 24, 3, 2, '#c2d3ce'); box(43, 21, 2, 2, '#c2d3ce'); box(43, 28, 3, 2, '#c2d3ce'); }
   }
-  if (pose === 'eat' && frame % 2) { box(26, 28, 2, 2, colors.deep); box(30, 31, 1, 1, colors.shade); box(19, 29, 1, 1, colors.deep); }
-  fitHeadwear(grid,appearance.hat,[colors.body,colors.light,colors.shade],pose);
-  if (pose === 'perch') {
-    const left = frame % 2 ? 0 : 2;
+  if(pose==='eat'){
+    const handY=[32,31,29,27,27,28,30,31][frame],handX=[37,35,33,30,29,30,33,35][frame];
+    box(handX-1,handY,5,4,ink);box(handX,handY,3,2,colors.body);box(13,29+(frame<2?2:0),4,3,ink);box(14,29+(frame<2?2:0),2,2,colors.body);
+    box(21,27,8,3,colors.body);
+    if(frame===4){box(23,27,4,3,ink);box(24,29,2,1,colors.blush);}
+    else if(frame===5){box(22,28,5,1,ink);box(18,28,3,2,colors.blush);box(30,28,3,2,colors.blush);}
+    else if(frame>=6){box(23,28,2,1,ink);box(22,23,1,1,colors.body);if(frame===7){box(18,24,4,1,ink);box(27,24,4,1,ink);}}
+    else box(23,28,3,1,ink);
+  }
+  if(pose==='throw'){
+    const hx=[32,30,26,25,30,38,41,36][frame],hy=[30,24,20,18,18,22,26,29][frame];
+    box(35,27,5,4,ink);box(hx,hy,5,5,ink);box(hx+1,hy,3,3,colors.body);box(12,30,4,3,ink);box(13,30,2,2,colors.body);
+  }
+  if(pose==='recline'){box(17,26,5,1,ink);box(27,26,5,1,ink);box(23,30,3,1,ink);box(10,25,4,4,ink);box(11,25,2,2,colors.body);}
+  fitHeadwear(grid,appearance.hat,[colors.body,colors.light,colors.shade],perching?'perch':pose);
+  if (perching) {
+    const left = [0,0,1,2,2,1,0,0][frame];
     box(18, 36, 3, 5 + left, ink); box(27, 36, 3, 7 - left, ink);
     box(18, 39 + left, 5, 2, ink); box(26, 41 - left, 5, 2, ink);
     box(19, 39 + left, 3, 1, colors.deep); box(27, 41 - left, 3, 1, colors.deep);

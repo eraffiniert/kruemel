@@ -232,7 +232,7 @@ export class Motion {
     if (!this.support || this.mode === 'inside') return;
     const choices: Pose[] = ['dance', 'roll', 'sneeze', 'stretch', 'wave', 'proud', 'yawn', 'look', 'sit', 'think'];
     this.trickPose = pose ?? choices[Math.floor(this.random() * choices.length)];
-    this.trickDuration = this.trickPose === 'roll' ? 1.5 : 2.6;
+    this.trickDuration = this.trickPose === 'throw' ? .84 : this.trickPose === 'roll' ? 1.5 : 2.6;
     this.mode = 'trick'; this.elapsed = 0; this.pose = this.trickPose;
   }
   private land(surface: Surface, x: number) {

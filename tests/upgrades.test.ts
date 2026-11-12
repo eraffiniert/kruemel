@@ -7,7 +7,7 @@ import { FallingCookie } from '../src/core/cookie.ts';
 import { Motion } from '../src/core/motion.ts';
 import { createWorld, DockAnchor } from '../src/core/platforms.ts';
 import { clockStatus } from '../src/core/clock.ts';
-import { defaultHouse, sanitizeHouse, ROOM_WIDTH, ROOM_HEIGHT, RoomLife, FURNITURE } from '../src/core/house.ts';
+import { defaultHouse, sanitizeHouse, ROOM_WIDTH, ROOM_HEIGHT, ROOM_LAYOUT_VERSION, roomPoint, RoomLife, FURNITURE } from '../src/core/house.ts';
 import { characterGrid } from '../src/shared/art.ts';
 import { furnitureGrid, rabbitGrid, roomGrid } from '../src/shared/interior-art.ts';
 import { isAllowedApp } from '../src/core/privacy.ts';
@@ -76,7 +76,7 @@ test('The resident bunny has genuine bounded care and play, cooldowns and a smal
 });
 
 test('Room migration expands old layouts once, supports smaller furniture and preserves every decor style',()=>{
- const old={wallpaper:'sage',floor:'walnut',furniture:[{id:'bed',kind:'bed',x:36,y:88,variant:0}]};const next=sanitizeHouse(old);assert.equal(next.layoutVersion,2);assert.equal(next.furniture[0].x,48);assert.deepEqual(sanitizeHouse(next),next);
+ const old={wallpaper:'sage',floor:'walnut',furniture:[{id:'bed',kind:'bed',x:36,y:88,variant:0}]};const next=sanitizeHouse(old);assert.equal(next.layoutVersion,ROOM_LAYOUT_VERSION);assert.ok(Math.abs(next.furniture[0].x-roomPoint(36,88,1).x)<=1);assert.deepEqual(sanitizeHouse(next),next);
  const full=sanitizeHouse({...defaultHouse(),furnitureScale:.6,furnitureStyle:'arcade',furniture:Array.from({length:70},(_,i)=>({id:`f${i}`,kind:i===0?'bed':'chair',x:500,y:500,variant:0}))});assert.equal(full.furniture.length,40);assert.equal(full.furnitureStyle,'arcade');assert.ok(full.furniture.every(f=>f.x<ROOM_WIDTH&&f.y<ROOM_HEIGHT));
  const room=new RoomLife(()=>.5),house=defaultHouse();room.enter(100);const chair={id:'chair',kind:'chair' as const,x:130,y:98,variant:0};house.furniture.push(chair);room.interact(chair);for(let i=0;i<40;i++)room.tick(.05,house,false,false);assert.equal(room.action,'sit');assert.ok(Math.abs(room.x-130)<1);
 });

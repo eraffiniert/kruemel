@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { clockStatus, greetAfterWake, keepAwake, reconcileClock } from '../src/core/clock.ts';
 import { createState, restoreState, sanitizeSettings } from '../src/core/state.ts';
 import { emptyMemory, forgetMemory, memoryPrompt, observeScene, rememberUser, restoreMemory } from '../src/core/memory.ts';
-import { defaultHouse, FURNITURE, RoomLife, sanitizeHouse } from '../src/core/house.ts';
+import { defaultHouse, FURNITURE, RoomLife, sanitizeHouse, ROOM_WIDTH, ROOM_HEIGHT } from '../src/core/house.ts';
+import { MEAL_SECONDS } from '../src/shared/animation.ts';
 import { cookiePosition, FallingCookie } from '../src/core/cookie.ts';
 import { Gaze, normalizedRegion, parseScene, sceneAttention } from '../src/core/attention.ts';
 import { lookingGrid } from '../src/shared/looking.ts';
@@ -60,7 +61,7 @@ test('A visible error followed by success becomes a shared event rather than two
 test('House edits preserve a bed, clamp furniture to its room and retain independent house sizing', () => {
   const house = sanitizeHouse({ wallpaper: 'night', floor: 'walnut', furniture: [{ id: 'plant', kind: 'plant', x: -500, y: 900, variant: 100 }, { id: 'x', kind: 'execute', x: 0, y: 0, variant: 0 }] });
   assert.ok(house.furniture.some(item => item.kind === 'bed')); assert.equal(house.furniture.length, 2);
-  const plant = house.furniture.find(item => item.kind === 'plant')!; assert.ok(plant.x > 0 && plant.y <= 106); assert.equal(plant.variant, 2);
+  const plant = house.furniture.find(item => item.kind === 'plant')!; assert.ok(plant.x > 0 && plant.y <= ROOM_HEIGHT-6); assert.equal(plant.variant, 2);
   const settings = sanitizeSettings({ houseSize: 1.5, size: .75, visionInterval: -100, commentInterval: 10000 });
   assert.equal(settings.houseSize, 1.5); assert.equal(settings.size, .75); assert.equal(settings.visionInterval, 8); assert.equal(settings.commentInterval, 900);
   const state = createState(0); state.house = house; state.settings = settings; assert.deepEqual(restoreState(state, 100).house, house);
@@ -72,7 +73,7 @@ test('Indoor life walks to the actual bed before sleeping, wakes indoors, and st
   for (let i = 0; i < 100; i++) life.tick(.1, house, true, false);
   assert.equal(life.resting, true); assert.ok(Math.abs(life.x - (house.furniture[0].x - 8 * (house.furnitureScale ?? .8))) < .5);
   life.tick(.1, house, false, false); assert.equal(life.resting, false);
-  for (let i = 0; i < 2000; i++) { life.tick(.1, house, false, false); assert.ok(life.x >= 15 && life.x <= 177); }
+  for (let i = 0; i < 2000; i++) { life.tick(.1, house, false, false); assert.ok(life.x >= 15 && life.x <= ROOM_WIDTH-15); }
   const x = life.x; life.tick(.1, house, false, true); assert.equal(life.x, x);
 });
 test('A dropped cookie bounces onto the Dock and only completes after real eating time', () => {
@@ -81,7 +82,7 @@ test('A dropped cookie bounces onto the Dock and only completes after real eatin
   for (let i = 0; i < 240; i++) assert.equal(cookie.tick(1 / 120, dock, false), false);
   assert.equal(cookie.settled, true); assert.equal(cookie.y, 689); assert.equal(cookie.done, false);
   for (let i = 0; i < 100; i++) cookie.tick(1 / 120, dock, true, true); assert.equal(cookie.eating, 0);
-  let ate = false; for (let i = 0; i < 240; i++) ate = cookie.tick(1 / 120, dock, true) || ate;
+  let ate = false; for (let i = 0; i < Math.ceil((MEAL_SECONDS+.1)*120); i++) ate = cookie.tick(1 / 120, dock, true) || ate;
   assert.equal(ate, true); assert.equal(cookie.done, true);
   for (const r of [0, .3, .6, .999]) assert.ok(Math.abs(cookiePosition(dock, 700, 1.5, () => r) - 700) > 140);
 });

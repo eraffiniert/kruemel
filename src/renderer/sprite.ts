@@ -4,6 +4,8 @@ import { characterGrid, FOOT_BASELINE, houseGrid, sleepingFaceGrid, type Appeara
 import { lookingGrid } from '../shared/looking.ts';
 import { gearGrid } from '../shared/gear-art.ts';
 import { storyGear } from '../shared/living-art.ts';
+import { ROOM_WIDTH } from '../core/house.ts';
+import { animationSample } from '../shared/animation.ts';
 import type { PixelGrid } from '../shared/pixels.ts';
 import type { LookDirection, Pose, Settings } from '../shared/types.ts';
 const cache = new Map<string, Texture>();
@@ -28,6 +30,7 @@ export class PixelPet extends Container {
   pixelScale: number;
   appearance: Appearance;
   private current = '';
+  private animationPose:Pose='idle';private animationAge=0;
   constructor(scale = 3, appearance: Appearance = { palette: 'biscuit', hat: 'leaf', stage: 0 }) {
     super(); this.pixelScale = scale; this.appearance = appearance;
     this.body = new Sprite(gridTexture(characterGrid('idle', 0, appearance), `pet:${appearanceKey(appearance)}:idle:0`));
@@ -39,22 +42,27 @@ export class PixelPet extends Container {
   story(kind:'detective'|'notes'|'plant'|'brush'|null,detective=false){this.accessoryKind=kind;this.detective=detective;}
   equip(kind:'none'|'jetpack'|'parachute',frame=0){this.gear.visible=kind!=='none';if(kind==='none')return;this.gear.texture=gridTexture(gearGrid(kind,frame%2),`gear:${kind}:${frame%2}`);this.gear.scale.set(this.pixelScale*.9*Math.sign(this.body.scale.x),this.pixelScale*.9);}
   pose(pose: Pose, frame: number, facing = 1, direction: LookDirection = 'front', eyeX = 0, eyeY = 0) {
-    frame = Math.floor(frame) % 4;
+    frame = Math.max(0,Math.floor(frame)) % 8;
     const look={...this.appearance,hat:this.gag?.kind==='hat'?'none' as const:this.detective?'detective' as const:this.appearance.hat};
     const key = `pet:${appearanceKey(look)}:${pose}:${frame}:${direction}:${eyeX}:${eyeY}`;
     if (key !== this.current) { this.body.texture = gridTexture(lookingGrid(pose, frame, look, direction, eyeX, eyeY), key); this.current = key; }
     this.body.scale.set(this.pixelScale * facing, this.pixelScale);
-    const wave=this.gag?Math.sin(this.gag.t*Math.PI):0;this.body.rotation=0;this.body.skew.x=this.gag?.kind==='lean'?-wave*.13*facing:0;
+    const wave=this.gag?Math.sin(this.gag.t*Math.PI):0;this.body.rotation=pose==='recline'?-.28*facing:0;this.body.skew.x=this.gag?.kind==='lean'?-wave*.13*facing:0;
     if(this.gag?.kind==='lean')this.body.scale.set(this.pixelScale*facing*(1+wave*.04),this.pixelScale*(1-wave*.025));
     this.hatFlight.visible=this.gag?.kind==='hat'&&this.appearance.hat!=='none';
     if(this.hatFlight.visible){const h={...this.appearance,hat:this.detective?'detective' as const:this.appearance.hat},grid=characterGrid('idle',0,h),plain=characterGrid('idle',0,{...h,hat:'none'});this.hatFlight.texture=gridTexture(grid.map((row,y)=>row.map((c,x)=>y<23&&c!==plain[y][x]?c:null)),`flying-hat:${appearanceKey(h)}`);this.hatFlight.scale.set(this.pixelScale*facing,this.pixelScale);this.hatFlight.position.set(wave*5*this.pixelScale*facing,-wave*7*this.pixelScale);this.hatFlight.rotation=wave*.25*facing;}
     this.accessory.visible=!!this.accessoryKind;
     if(this.accessoryKind){this.accessory.texture=gridTexture(storyGear(this.accessoryKind as 'detective'),`story-prop:${this.accessoryKind}`);this.accessory.scale.set(this.pixelScale*.75*facing,this.pixelScale*.75);this.accessory.position.set(9*this.pixelScale*facing,-this.pixelScale*2);}
   }
+  animate(pose:Pose,dt:number,facing=1,direction:LookDirection='front',eyeX=0,eyeY=0,mealFrame?:number){
+    if(pose!==this.animationPose){this.animationPose=pose;this.animationAge=0;}else this.animationAge+=Math.max(0,Math.min(.1,dt));
+    const sample=animationSample(pose,this.animationAge);this.pose(pose,mealFrame??sample.frame,facing,direction,eyeX,eyeY);
+    this.body.scale.x*=sample.scaleX;this.body.scale.y*=sample.scaleY;
+  }
 }
 export class PixelHouse {
   back = new Sprite(); front = new Sprite(); face = new Sprite();
-  resident=new PixelPet(.65);private roomX=108;
+  resident=new PixelPet(.65);private roomX=ROOM_WIDTH/2;
   private houseKey = ''; private faceKey = ''; private scale = 1;
   constructor() {
     for (const sprite of [this.back, this.front]) { sprite.anchor.set(.5, 1); sprite.scale.set(2.5); }
@@ -63,7 +71,7 @@ export class PixelHouse {
   }
   update(settings: Settings, appearance: Appearance, occupied: boolean, frame = 0, asleep = false, night = false,room?:{x:number;pose:Pose;frame:number;facing:number}) {
     this.scale = settings.houseSize;
-    this.roomX=room?.x??108;this.resident.configure(.65*settings.houseSize*(1+appearance.stage*.03),appearance);this.resident.pose(room?.pose??'idle',room?.frame??frame,room?.facing??1);this.resident.visible=occupied&&!asleep;
+    this.roomX=room?.x??ROOM_WIDTH/2;this.resident.configure(.65*settings.houseSize*(1+appearance.stage*.03),appearance);this.resident.pose(room?.pose??'idle',room?.frame??frame,room?.facing??1);this.resident.visible=occupied&&!asleep;
     for (const sprite of [this.back, this.front, this.face]) sprite.scale.set(2.5 * settings.houseSize);
     const houseKey = `${settings.houseColor}:${settings.houseStyle}:${asleep || night}`;
     if (this.houseKey !== houseKey) {
@@ -75,7 +83,7 @@ export class PixelHouse {
     const faceKey = `${appearanceKey(appearance)}:${frame % 2}:${asleep}`;
     if (faceKey !== this.faceKey) { this.face.texture = gridTexture(sleepingFaceGrid(appearance, frame, asleep), `face:${faceKey}`); this.faceKey = faceKey; }
   }
-  position(x: number, y: number) { this.back.position.set(x, y); this.front.position.set(x, y); this.face.position.set(x, y - 8 * this.scale);this.resident.position.set(x+(Math.max(15,Math.min(177,this.roomX))/192-.5)*74*this.scale,y-8*this.scale); }
+  position(x: number, y: number) { this.back.position.set(x, y); this.front.position.set(x, y); this.face.position.set(x, y - 8 * this.scale);this.resident.position.set(x+(Math.max(15,Math.min(ROOM_WIDTH-15,this.roomX))/ROOM_WIDTH-.5)*74*this.scale,y-8*this.scale); }
 }
 export type GlyphKind = 'heart' | 'star' | 'dust' | 'z' | 'Z' | 'cookie' | 'pepper' | 'time' | 'gem' | 'magnet' | 'ice' | 'bomb' | 'poop' | 'bin' | 'music' | 'carrot' | 'ball';
 export function makeGlyph(kind: GlyphKind): Sprite {
