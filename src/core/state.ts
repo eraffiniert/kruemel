@@ -1,12 +1,17 @@
 import type { Message, Need, PetCommand, PetState, ReactionKind, Settings } from '../shared/types.ts';
+import { defaultHouse, sanitizeHouse } from './house.ts';
+import { emptyMemory, restoreMemory } from './memory.ts';
+import { keepAwake } from './clock.ts';
 
 const HOUR = 3_600_000;
 const clamp = (value: number, max = 100, min = 0) => Math.min(max, Math.max(min, value));
 export const DEFAULT_SETTINGS: Settings = {
-  palette: 'biscuit', hat: 'leaf', size: 1, houseColor: 'terracotta', housePosition: .78,
+  palette: 'biscuit', hat: 'leaf', size: 1, houseColor: 'terracotta', housePosition: .78, houseSize: 1, houseStyle: 'cottage',
   talkativeness: 'normal', roam: true, windows: true, showEdges: false,
   dockSetupDismissed: false,
   aiEnabled: false, screenEnabled: false, allowedApps: [],
+  memoryEnabled: true, aiAgency: true, visionInterval: 25, commentInterval: 90, visionQuality: 'fast',
+  dayNight: true, sleepTime: 23 * 60, wakeTime: 7 * 60,
 };
 export const STAGES = [
   { name: 'Knirps', at: 1, description: 'Klein, neugierig und ungefähr zu 80 % Keks.' },
@@ -25,10 +30,12 @@ export function petScale(state: PetState): number {
 }
 export function createState(now = Date.now()): PetState {
   return {
-    version: 2, fullness: 78, energy: 85, joy: 72, affection: 0, meals: 0, games: 0,
+    version: 3, fullness: 78, energy: 85, joy: 72, affection: 0, meals: 0, games: 0,
     highScore: 0, xp: 0, totalActiveMs: 0, sleeping: false, focused: false, paused: false,
     createdAt: now, updatedAt: now, lastSpokeAt: 0, lastWishAt: 0, lastXp: {},
     settings: { ...DEFAULT_SETTINGS, allowedApps: [] }, history: [], reaction: null,
+    memory: emptyMemory(), house: defaultHouse(), room: { inside: false, x: 83, action: 'wander' },
+    clock: { awakeUntil: 0, nightSleeping: false, lastGreetingAt: 0 },
   };
 }
 
@@ -39,12 +46,16 @@ export function sanitizeSettings(value: unknown, base: Settings = DEFAULT_SETTIN
   const enums = {
     palette: ['biscuit', 'mint', 'peach', 'lavender', 'midnight'],
     hat: ['leaf', 'cowboy', 'beanie', 'crown', 'none'], houseColor: ['terracotta', 'sage', 'blue'],
-    talkativeness: ['quiet', 'normal', 'chatty'],
+    talkativeness: ['quiet', 'normal', 'chatty', 'custom'],
+    houseStyle: ['cottage', 'forest', 'stone'], visionQuality: ['fast', 'balanced', 'detailed'],
   };
   for (const [key, values] of Object.entries(enums)) if (typeof data[key] === 'string' && values.includes(data[key] as string)) Object.assign(next, { [key]: data[key] });
-  for (const key of ['roam', 'windows', 'showEdges', 'dockSetupDismissed', 'aiEnabled', 'screenEnabled'] as const) if (typeof data[key] === 'boolean') next[key] = data[key];
+  for (const key of ['roam', 'windows', 'showEdges', 'dockSetupDismissed', 'aiEnabled', 'screenEnabled', 'memoryEnabled', 'aiAgency', 'dayNight'] as const) if (typeof data[key] === 'boolean') next[key] = data[key];
   if (typeof data.size === 'number' && Number.isFinite(data.size)) next.size = clamp(data.size, 1.3, .75);
   if (typeof data.housePosition === 'number' && Number.isFinite(data.housePosition)) next.housePosition = clamp(data.housePosition, .94, .06);
+  for (const [key, min, max] of [['houseSize', .65, 1.5], ['visionInterval', 8, 120], ['commentInterval', 15, 900], ['sleepTime', 0, 1439], ['wakeTime', 0, 1439]] as const) {
+    if (typeof data[key] === 'number' && Number.isFinite(data[key])) next[key] = key === 'houseSize' ? clamp(data[key] as number, max, min) : Math.round(clamp(data[key] as number, max, min));
+  }
   if (Array.isArray(data.allowedApps)) next.allowedApps = [...new Set(data.allowedApps.filter((item): item is string => typeof item === 'string' && /^[\w.-]{2,160}$/.test(item)))].slice(0, 30);
   if (!next.aiEnabled) next.screenEnabled = false;
   return next;
@@ -55,12 +66,26 @@ export function restoreState(value: unknown, now = Date.now()): PetState {
   const state = createState(now);
   if (!value || typeof value !== 'object') return state;
   const saved = value as Record<string, unknown>;
-  if (saved.version !== 1 && saved.version !== 2) return state;
+  if (![1, 2, 3].includes(Number(saved.version))) return state;
   for (const key of ['fullness', 'energy', 'joy', 'affection'] as const) if (typeof saved[key] === 'number' && Number.isFinite(saved[key])) state[key] = clamp(saved[key]);
   for (const key of ['meals', 'games', 'highScore', 'xp', 'totalActiveMs'] as const) if (typeof saved[key] === 'number' && Number.isFinite(saved[key])) state[key] = Math.floor(clamp(saved[key], 1e10));
   for (const key of ['sleeping', 'focused'] as const) if (typeof saved[key] === 'boolean') state[key] = saved[key];
   for (const key of ['createdAt', 'lastSpokeAt', 'lastWishAt'] as const) if (typeof saved[key] === 'number' && Number.isFinite(saved[key])) state[key] = clamp(saved[key], now);
   state.settings = sanitizeSettings(saved.settings);
+  if (saved.settings && typeof saved.settings === 'object' && !('commentInterval' in saved.settings)) {
+    state.settings.commentInterval = state.settings.talkativeness === 'quiet' ? 900 : state.settings.talkativeness === 'chatty' ? 30 : 90;
+  }
+  state.house = sanitizeHouse(saved.house); state.memory = restoreMemory(saved.memory, now);
+  if (saved.room && typeof saved.room === 'object') {
+    const room = saved.room as Record<string, unknown>;
+    state.room = { inside: room.inside === true, x: typeof room.x === 'number' && Number.isFinite(room.x) ? Math.max(15, Math.min(129, room.x)) : 83,
+      action: ['wander', 'bed', 'read', 'admire', 'water'].includes(String(room.action)) ? room.action as PetState['room']['action'] : 'wander' };
+  }
+  if (saved.clock && typeof saved.clock === 'object') {
+    const clock = saved.clock as Record<string, unknown>;
+    state.clock = { awakeUntil: typeof clock.awakeUntil === 'number' && Number.isFinite(clock.awakeUntil) ? Math.min(now + 3_600_000, clock.awakeUntil) : 0,
+      nightSleeping: clock.nightSleeping === true, lastGreetingAt: typeof clock.lastGreetingAt === 'number' && Number.isFinite(clock.lastGreetingAt) ? Math.max(0, Math.min(now, clock.lastGreetingAt)) : 0 };
+  }
   if (Array.isArray(saved.history)) state.history = saved.history.filter((item): item is Message => !!item && typeof item === 'object' && ['pet', 'you'].includes(item.role) && typeof item.text === 'string' && item.text.length <= 500 && Number.isFinite(item.at) && ['local', 'model'].includes(item.source)).slice(-30);
   if (saved.lastXp && typeof saved.lastXp === 'object') for (const key of ['pet', 'feed', 'play', 'game', 'passive', 'chat']) {
     const at = (saved.lastXp as Record<string, unknown>)[key]; if (typeof at === 'number' && Number.isFinite(at)) state.lastXp[key] = clamp(at, now);
@@ -120,7 +145,7 @@ export function requestWish(state: PetState, now = Date.now()): PetState {
 }
 export function maybeSpeak(state: PetState, now: number): PetState {
   if (state.paused || state.sleeping || state.focused || state.reaction) return state;
-  const interval = { quiet: 900_000, normal: 360_000, chatty: 180_000 }[state.settings.talkativeness];
+  const interval = state.settings.commentInterval * 1000;
   if (now - state.lastSpokeAt < interval || now - state.createdAt < 90_000) return state;
   if (currentNeed(state) !== 'company' && now - state.lastWishAt > interval * 1.5) return requestWish(state, now);
   return say(state, 'autonomy', choose([
@@ -149,7 +174,7 @@ export function applyCommand(state: PetState, command: PetCommand, now = Date.no
       return awardXp(next, 'play', 3, now, 120_000);
     case 'sleep': return say({ ...next, sleeping: true }, 'sleep', 'Ich geh in meine Hütte. Bitte die Kekse nicht wecken.', now, { duration: 4500 });
     case 'home': return say(next, 'hello', 'Einmal kurz nach dem Rechten kuscheln.', now);
-    case 'wake': return say({ ...next, sleeping: false }, 'wake', choose(['Ich habe nur die Augen geprüft.', 'Bin wach. Bin schön. Bin hungrig.', 'Ich habe von einem sehr großen Keks geträumt.'], now / 1000), now);
+    case 'wake': return say(keepAwake(next, 3_600_000, now), 'wake', choose(['Ich habe nur die Augen geprüft.', 'Bin wach. Bin schön. Bin hungrig.', 'Ich habe von einem sehr großen Keks geträumt.'], now / 1000), now);
     case 'focus': return say({ ...next, focused: !next.focused }, 'focus', !next.focused ? 'Du machst. Ich halte leise Wache.' : 'Feierabend für meine Zurückhaltung.', now);
     case 'pause': return { ...next, paused: true, reaction: null };
     case 'resume': return { ...next, paused: false, updatedAt: now };
@@ -159,6 +184,9 @@ export function applyCommand(state: PetState, command: PetCommand, now = Date.no
     case 'wish': return requestWish(next, now);
     case 'later': return say({ ...next, lastWishAt: now }, 'hello', 'Alles gut. Ich beschäftige mich klecksständig.', now, { duration: 3500 });
     case 'clear-chat': return { ...next, history: [], reaction: null };
+    case 'stay-awake': return say(keepAwake(next, 3_600_000, now), 'hello', 'Nachtschicht mit dir. Ich stelle schon mal die Keksdose bereit.', now);
+    case 'open-house': return keepAwake(next, 900_000, now);
+    case 'close-house': return next;
   }
 }
 

@@ -92,22 +92,32 @@ func capture(_ command: [String: Any], id: String) async {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         let windowId = command["windowId"] as? UInt32 ?? 0
         guard let window = content.windows.first(where: { $0.windowID == windowId }) else { emit(["type": "response", "id": id, "error": "window-unavailable"]); return }
+        if let expected = command["expectedBundle"] as? String, window.owningApplication?.bundleIdentifier != expected { emit(["type": "response", "id": id, "error": "window-changed"]); return }
         let filter = SCContentFilter(desktopIndependentWindow: window)
         let config = SCStreamConfiguration()
-        let ratio = min(1, 640 / max(window.frame.width, window.frame.height))
+        let maxEdge = min(1024.0, max(384.0, command["maxEdge"] as? Double ?? 512))
+        var region = CGRect(x: 0, y: 0, width: 1, height: 1)
+        if let r = command["region"] as? [String: Double], let x = r["x"], let y = r["y"], let w = r["width"], let h = r["height"],
+           [x, y, w, h].allSatisfy({ $0.isFinite }), x >= 0, y >= 0, w >= 0.015, h >= 0.015, x + w <= 1.001, y + h <= 1.001 {
+            region = CGRect(x: x, y: y, width: min(w, 1 - x), height: min(h, 1 - y))
+        }
+        let selectedEdge = max(window.frame.width * region.width, window.frame.height * region.height)
+        let ratio = min(2, maxEdge / max(1, selectedEdge), 2048 / max(window.frame.width, window.frame.height))
         config.width = max(64, Int(window.frame.width * ratio)); config.height = max(64, Int(window.frame.height * ratio))
         config.showsCursor = false; config.capturesAudio = false
         config.ignoreShadowsSingleWindow = true
-        let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+        let fullImage = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+        let crop = CGRect(x: region.minX * Double(fullImage.width), y: region.minY * Double(fullImage.height), width: region.width * Double(fullImage.width), height: region.height * Double(fullImage.height)).integral
+        let image = fullImage.cropping(to: crop) ?? fullImage
         let bitmap = NSBitmapImageRep(cgImage: image)
-        guard let jpeg = bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.62]) else { throw NSError(domain: "encode", code: 1) }
+        guard let jpeg = bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.65]) else { throw NSError(domain: "encode", code: 1) }
         var gray = [UInt8](repeating: 0, count: 256)
         gray.withUnsafeMutableBytes { bytes in
             if let ctx = CGContext(data: bytes.baseAddress, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 16, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) {
                 ctx.draw(image, in: CGRect(x: 0, y: 0, width: 16, height: 16))
             }
         }
-        emit(["type": "response", "id": id, "image": jpeg.base64EncodedString(), "fingerprint": Data(gray).base64EncodedString(), "windowId": windowId, "width": image.width, "height": image.height])
+        emit(["type": "response", "id": id, "image": jpeg.base64EncodedString(), "fingerprint": Data(gray).base64EncodedString(), "windowId": windowId, "bundle": window.owningApplication?.bundleIdentifier ?? "", "width": image.width, "height": image.height])
     } catch { emit(["type": "response", "id": id, "error": "capture-failed", "message": error.localizedDescription]) }
 }
 func handle(_ command: [String: Any]) {

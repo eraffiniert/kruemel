@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OllamaClient, MODEL } from '../src/services/ollama.ts';
 import { createState } from '../src/core/state.ts';
+import { forgetMemory, rememberUser } from '../src/core/memory.ts';
 const response = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });
 const options = { executable: '/not-used', models: '/not-used', data: '/not-used', status: () => {} };
 
@@ -75,5 +76,40 @@ test('Disabling AI while checking an absent model cannot start a download afterw
     const preparation = client.prepare().catch(error => error);
     await seen; client.disable(); release(response({ models: [] }));
     assert.equal((await preparation).name, 'AbortError'); assert.equal(pulls, 0);
+  } finally { client.close(); globalThis.fetch = original; }
+});
+test('A new session can warm up after disabling an older in-flight preload without stale status taking over', async () => {
+  const original = globalThis.fetch; let release!: (value: Response) => void, ready!: () => void, warms = 0;
+  const oldWarm = new Promise<Response>(resolve => { release = resolve; }), seen = new Promise<void>(resolve => { ready = resolve; });
+  const statuses: string[] = [];
+  globalThis.fetch = async url => {
+    if (String(url).endsWith('/api/version')) return response({ version: 'test' });
+    if (String(url).endsWith('/api/tags')) return response({ models: [{ name: MODEL }] });
+    if (String(url).endsWith('/api/generate')) { warms++; if (warms === 1) { ready(); return oldWarm; } return response({ done: true }); }
+    return response({ message: { content: '{"reply":"Ich bin wieder wach."}' } });
+  };
+  const client = new OllamaClient({ ...options, preload: true, status: value => { if (value.phase) statuses.push(value.phase); } });
+  try {
+    const first = client.prepare().catch(error => error); await seen; client.disable();
+    assert.equal(await client.chat('Hallo!', createState(), ''), 'Ich bin wieder wach.');
+    release(response({ done: true })); assert.equal((await first).name, 'AbortError'); assert.equal(statuses.at(-1), 'ready'); assert.equal(warms, 2);
+  } finally { client.close(); globalThis.fetch = original; }
+});
+
+test('Forgetting also excludes older chat and old comments from future model context', async () => {
+  const original = globalThis.fetch; const bodies: string[] = [];
+  globalThis.fetch = async (url, init) => {
+    if (String(url).endsWith('/api/version')) return response({ version: 'test' });
+    if (String(url).endsWith('/api/tags')) return response({ models: [{ name: MODEL }] });
+    bodies.push(String(init?.body)); return response({ message: { content: '{"reply":"Das weiß ich gerade nicht mehr.","emotion":"curious","intent":"watch"}' } });
+  };
+  const client = new OllamaClient(options);
+  try {
+    let state = rememberUser(createState(0), 'Merke dir, ich arbeite am Himbeerprojekt.', 1);
+    state.history = [{ role: 'you', text: 'Ich arbeite am Himbeerprojekt.', at: 1, source: 'model' }, { role: 'pet', text: 'Himbeerprojekt, habe ich mir gemerkt.', at: 2, source: 'model' }];
+    state = forgetMemory(state, undefined, 10);
+    await client.chat('Was weißt du noch über mich?', state, ''); await client.remark('Sag etwas Neues.', state);
+    assert.ok(bodies.every(body => !body.includes('Himbeerprojekt')));
+    assert.equal(state.history.length, 2, 'The visible transcript is independent from the new memory boundary');
   } finally { client.close(); globalThis.fetch = original; }
 });

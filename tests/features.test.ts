@@ -27,7 +27,7 @@ test('The hut has a solid foundation; the sleeping face has a transparent backgr
 });
 test('Old care survives migration and all AI access starts off for a v1 save', () => {
   const migrated = restoreState({ version: 1, fullness: 62, joy: 51, energy: 90, meals: 9, games: 4, sleeping: false }, 1000);
-  assert.equal(migrated.fullness, 62); assert.equal(migrated.meals, 9); assert.equal(migrated.version, 2);
+  assert.equal(migrated.fullness, 62); assert.equal(migrated.meals, 9); assert.equal(migrated.version, 3);
   assert.equal(migrated.settings.aiEnabled, false); assert.equal(migrated.settings.screenEnabled, false); assert.deepEqual(migrated.settings.allowedApps, []);
 });
 test('Care awards experience with a cooldown; both evolutions are reachable and saves retain them', () => {

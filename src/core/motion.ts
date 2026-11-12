@@ -1,7 +1,7 @@
 import type { Pose, Surface, World } from '../shared/types.ts';
 
 export interface Body { height: number; footHalfWidth: number }
-export interface MotionFlags { sleeping: boolean; focused: boolean; paused: boolean; roam: boolean; busy: boolean }
+export interface MotionFlags { sleeping: boolean; focused: boolean; paused: boolean; roam: boolean; busy: boolean; keepInside?: boolean }
 export type MotionMode = 'idle' | 'walk' | 'jump' | 'fall' | 'land' | 'held' | 'climb' | 'entering' | 'inside' | 'leaving' | 'trick';
 const GRAVITY = 980;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -14,7 +14,10 @@ export class Motion {
   targetX = 0; targetSurface: string | null = null; elapsed = 0; sinceDecision = 0;
   decisionDelay = 5; homeGoal = false; insideDuration = 0; enteringProgress = 0;
   trickPose: Pose = 'wave'; trickDuration = 1.8; rescued = false;
+  travelGoal: { id: string; x: number } | null = null;
+  private travelSpeed = 58;
   private previousSleeping = false;
+  private houseDecisionDelay = 45;
   private departing: { id: string; y: number; windowId?: number } | null = null;
   private climb: { id: string; fromX: number; fromY: number; side: number; duration: number } | null = null;
   world: World; body: Body; private random: () => number;
@@ -53,15 +56,16 @@ export class Motion {
       this.supportId = null; this.mode = 'fall'; this.vy = 0; this.vx = 0;
     }
     this.x = clamp(this.x, this.body.footHalfWidth + 2, world.bounds.width - this.body.footHalfWidth - 2);
+    if (this.homeGoal && this.mode === 'walk' && this.supportId === world.house.surfaceId) this.targetX = this.fitX(world.dock, world.house.x);
   }
   recall() {
     this.supportId = this.world.dock.id; this.x = this.fitX(this.world.dock, this.world.house.x - 112);
     this.y = this.world.dock.y; this.vx = this.vy = 0; this.mode = 'idle'; this.pose = 'idle';
-    this.targetX = this.x; this.homeGoal = false; this.targetSurface = null; this.elapsed = 0; this.climb = null; this.departing = null;
+    this.targetX = this.x; this.homeGoal = false; this.targetSurface = null; this.elapsed = 0; this.climb = null; this.departing = null; this.travelGoal = null;
   }
   hold() {
     if (this.mode === 'inside') this.leaveHouse();
-    this.mode = 'held'; this.pose = 'held'; this.supportId = null; this.vx = this.vy = 0; this.homeGoal = false; this.climb = null;
+    this.mode = 'held'; this.pose = 'held'; this.supportId = null; this.vx = this.vy = 0; this.homeGoal = false; this.climb = null; this.travelGoal = null;
   }
   dragTo(x: number, y: number) {
     this.x = clamp(x, this.body.footHalfWidth + 2, this.world.bounds.width - this.body.footHalfWidth - 2);
@@ -124,6 +128,7 @@ export class Motion {
     this.jumpTo(target.id, target.x + (target.right - target.x) * (.25 + this.random() * .5));
   }
   goHome() {
+    this.travelGoal = null;
     this.homeGoal = true;
     if (this.mode === 'inside' || this.mode === 'entering' || this.mode === 'held' || !this.support) return;
     if (this.supportId !== this.world.house.surfaceId) this.jumpTo(this.world.house.surfaceId, this.world.house.x);
@@ -133,13 +138,28 @@ export class Motion {
   leaveHouse() {
     this.homeGoal = false; this.mode = 'leaving'; this.pose = 'walk'; this.elapsed = 0;
     this.x = this.world.house.x; this.y = this.world.house.y; this.supportId = this.world.house.surfaceId;
-    this.targetX = this.fitX(this.world.dock, this.world.house.x + 100); this.facing = 1;
+    const distance = 80 * (this.world.house.scale ?? 1) + this.body.footHalfWidth + 16;
+    const right = this.fitX(this.world.dock, this.world.house.x + distance), left = this.fitX(this.world.dock, this.world.house.x - distance);
+    this.targetX = right - this.world.house.x >= distance * .85 ? right : left; this.facing = this.targetX >= this.x ? 1 : -1;
   }
   wake() {
     this.homeGoal = false;
     if (['inside', 'entering'].includes(this.mode)) this.leaveHouse();
     else if (this.mode === 'walk') { this.mode = 'idle'; this.targetX = this.x; }
   }
+  travelTo(id: string, x: number, speed = 58) {
+    const surface = this.world.surfaces.find(item => item.id === id); if (!surface || this.mode === 'held') return;
+    const target = this.fitX(surface, x);
+    this.travelSpeed = Math.max(40, Math.min(180, speed));
+    if (this.travelGoal?.id === id && Math.abs(this.travelGoal.x - target) < 1) return;
+    this.homeGoal = false;
+    if (this.insideHouse || this.mode === 'entering') this.leaveHouse();
+    this.travelGoal = { id, x: target };
+    if (this.support && !['jump', 'fall', 'climb', 'leaving'].includes(this.mode)) {
+      if (this.supportId !== id) this.jumpTo(id, target); else this.walkTo(target);
+    }
+  }
+  restoreInside() { this.x = this.world.house.x; this.y = this.world.house.y; this.supportId = this.world.house.surfaceId; this.mode = 'inside'; this.pose = 'sleep'; this.insideDuration = 0; this.houseDecisionDelay = 30 + this.random() * 60; }
   trick(pose?: Pose) {
     if (!this.support || this.mode === 'inside') return;
     const choices: Pose[] = ['dance', 'roll', 'sneeze', 'stretch', 'wave', 'proud', 'yawn', 'look', 'sit', 'think'];
@@ -181,18 +201,21 @@ export class Motion {
     dt = Math.min(.1, Math.max(0, dt));
     if (flags.paused || !dt) return;
     this.elapsed += dt; this.sinceDecision += dt;
-    if (this.previousSleeping && !flags.sleeping) this.wake();
+    if (this.previousSleeping && !flags.sleeping && !flags.keepInside) this.wake();
     this.previousSleeping = flags.sleeping;
     if (this.mode === 'held') { this.pose = 'held'; return; }
     if (this.mode === 'inside') {
-      this.pose = 'sleep'; this.x = this.world.house.x; this.y = this.world.house.y;
+      this.pose = flags.sleeping ? 'sleep' : 'look'; this.x = this.world.house.x; this.y = this.world.house.y;
       this.insideDuration += dt;
-      if (!flags.sleeping && !flags.focused && this.insideDuration > 25) this.leaveHouse();
+      if (!flags.sleeping && !flags.focused && !flags.keepInside && this.insideDuration > this.houseDecisionDelay) {
+        this.insideDuration = 0; this.houseDecisionDelay = 30 + this.random() * 120;
+        if (this.random() < .6) this.leaveHouse();
+      }
       return;
     }
     if (this.mode === 'entering') {
       this.enteringProgress = clamp(this.elapsed / .85, 0, 1); this.pose = 'walk';
-      if (this.enteringProgress >= 1) { this.mode = 'inside'; this.insideDuration = 0; this.pose = 'sleep'; }
+      if (this.enteringProgress >= 1) { this.mode = 'inside'; this.insideDuration = 0; this.houseDecisionDelay = 30 + this.random() * 60; this.pose = 'sleep'; }
       return;
     }
     if (['jump', 'fall'].includes(this.mode)) {
@@ -221,15 +244,25 @@ export class Motion {
     this.y = support.y;
     if (this.mode === 'land') { this.pose = 'land'; if (this.elapsed > .22) { this.mode = 'idle'; this.pose = 'idle'; } return; }
     if (this.mode === 'trick') { this.pose = this.trickPose; if (this.elapsed > this.trickDuration) { this.mode = 'idle'; this.sinceDecision = 0; } return; }
+    if (this.travelGoal && !flags.sleeping) {
+      const destination = this.world.surfaces.find(surface => surface.id === this.travelGoal!.id);
+      if (!destination) this.travelGoal = null;
+      else if (this.mode === 'idle') {
+        if (this.supportId !== destination.id) this.jumpTo(destination.id, this.travelGoal.x);
+        else if (Math.abs(this.x - this.travelGoal.x) > 1) this.walkTo(this.travelGoal.x);
+        else this.travelGoal = null;
+      }
+    }
     if (flags.sleeping && !this.homeGoal) this.goHome();
     if (this.homeGoal && this.mode === 'idle') this.goHome();
     if (this.mode === 'leaving' || this.mode === 'walk') {
-      if ((flags.focused || flags.busy) && !this.homeGoal && this.mode !== 'leaving') { this.mode = 'idle'; this.targetX = this.x; }
+      if ((flags.focused || flags.busy) && !this.homeGoal && !this.travelGoal && this.mode !== 'leaving') { this.mode = 'idle'; this.targetX = this.x; }
       else {
         this.targetX = this.fitX(support, this.targetX);
         const distance = this.targetX - this.x;
-        const step = Math.sign(distance) * Math.min(Math.abs(distance), dt * 58);
-        this.x += step; this.facing = distance >= 0 ? 1 : -1; this.pose = 'walk';
+        const speed = this.travelGoal ? this.travelSpeed : 58;
+        const step = Math.sign(distance) * Math.min(Math.abs(distance), dt * speed);
+        this.x += step; this.facing = distance >= 0 ? 1 : -1; this.pose = speed > 90 ? 'run' : 'walk';
         if (Math.abs(distance) <= 1) {
           this.x = this.targetX;
           this.mode = 'idle'; this.pose = 'idle'; this.sinceDecision = 0;
@@ -237,7 +270,7 @@ export class Motion {
         }
       }
     }
-    if (this.mode === 'idle' && !this.homeGoal) {
+    if (this.mode === 'idle' && !this.homeGoal && !this.travelGoal) {
       this.pose = 'idle';
       if (flags.roam && !flags.focused && !flags.busy && !flags.sleeping && this.sinceDecision > this.decisionDelay) {
         this.sinceDecision = 0; this.decisionDelay = 5 + this.random() * 7;

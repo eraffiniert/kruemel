@@ -10,7 +10,13 @@ import { imageChanged } from './core/personality.ts';
 import { isAllowedApp, mayCapture } from './core/privacy.ts';
 import { NativeBridge } from './services/native.ts';
 import { MODEL, OllamaClient } from './services/ollama.ts';
-import type { Activity, AIStatus, GameResult, HitReport, Message, NativeFrame, PetCommand, PetState, Settings, World } from './shared/types.ts';
+import { Awareness, type Target } from './services/awareness.ts';
+import { normalizedRegion } from './core/attention.ts';
+import { clockStatus, greetAfterWake, keepAwake, reconcileClock } from './core/clock.ts';
+import { forgetMemory, remember } from './core/memory.ts';
+import { sanitizeHouse } from './core/house.ts';
+import { cookiePosition } from './core/cookie.ts';
+import type { Activity, AIStatus, Attention, CookieDrop, GameResult, HitReport, NativeFrame, PetCommand, PetState, Rect, Selection, Settings, World } from './shared/types.ts';
 
 const root = path.resolve(__dirname, '..');
 const dataDirectory = process.env.KRUEMEL_DATA_DIR ?? (app.isPackaged ? app.getPath('userData') : path.resolve(root, '../../work/kruemel-data'));
@@ -22,8 +28,12 @@ let overlay: BrowserWindow | null = null, home: BrowserWindow | null = null, tra
 let state: PetState = createState(), world: World;
 let nativeFrame: NativeFrame | null = null, lastExternal: NativeFrame['activeApp'] | null = null;
 let hits: HitReport = { regions: [], dragging: false }, hitsAt = 0, ignoringMouse = true;
-let suspended = false, locked = false, quitting = false, analysisBusy = false, chatBusy = false;
-let lastFingerprint: string | null = null, lastAnalysedWindow = 0, lastContext = '', lastContextAt = 0;
+let suspended = false, locked = false, quitting = false, houseView = false, pendingWelcome = false, awayAt = 0;
+let attention: Attention | null = null, selection: (Selection & { target: Target }) | null = null;
+let selectionHomeWasVisible = false;
+let clockKey = '', lastPetThought = 0;
+let usingTestFrame = false;
+const cookies = new Map<string, CookieDrop>();
 let activeGame: { id: string; at: number } | null = null;
 let activity: Activity = { mode: 'idle', pose: 'idle', surfaceId: 'dock', x: 0, y: 0, insideHouse: false };
 let aiStatus: AIStatus = { phase: 'off', message: 'Lokale KI ist ausgeschaltet.', progress: 0, model: MODEL, available: false, screenAllowed: false, lastContext: '', lastLatencyMs: 0, activeApp: '' };
@@ -32,7 +42,14 @@ const native = new NativeBridge();
 const timers: ReturnType<typeof setInterval>[] = [];
 const bundledModels = path.join(root, 'runtime/models');
 const models = process.env.KRUEMEL_MODELS_DIR ?? (existsSync(path.join(bundledModels, 'manifests')) ? bundledModels : app.isPackaged ? path.join(dataDirectory, 'models') : path.resolve(root, '../../work/ollama-models'));
-const ai = new OllamaClient({ executable: path.join(root, 'runtime/ollama/ollama'), models, data: path.join(dataDirectory, 'ai'), status: updateAI });
+const ai = new OllamaClient({ executable: path.join(root, 'runtime/ollama/ollama'), models, data: path.join(dataDirectory, 'ai'), preload: true, status: updateAI });
+const awareness = new Awareness(ai, {
+  state: () => state, world: () => world, activity: () => activity,
+  flags: () => ({ locked, suspended, permission: !!nativeFrame?.permissions.capture }), target: allowedTarget,
+  currentWindow: id => nativeFrame?.windows.find(window => window.id === id) ?? null,
+  capture: (target, options) => native.request('capture', { windowId: target.id, expectedBundle: target.bundle, ...options }),
+  commit, attention: setAttention, intent: intent => overlay?.webContents.send('pet:intent', intent), status: updateAI,
+});
 
 function save() {
   try { writeFileSync(`${savePath}.tmp`, JSON.stringify(state, null, 2), { mode: 0o600 }); renameSync(`${savePath}.tmp`, savePath); }
@@ -44,6 +61,8 @@ function updateAI(patch: Partial<AIStatus>) {
   broadcast('pet:ai', aiStatus);
 }
 function sendState() { broadcast('pet:state', state); }
+function commit(next: PetState) { state = next; sendState(); save(); }
+function setAttention(value: Attention | null) { attention = value; broadcast('pet:attention', value); }
 function trusted(sender: Electron.WebContents) { return (sender === overlay?.webContents || sender === home?.webContents) && sender.getURL().startsWith('kruemel://app/'); }
 function updateWorld() {
   const display = screen.getPrimaryDisplay();
@@ -53,9 +72,20 @@ function updateWorld() {
     if (Object.keys(desired).some(key => desired[key as keyof typeof desired] !== previous[key as keyof typeof desired])) overlay.setBounds(desired);
   }
   const bounds = overlay?.getBounds() ?? desired, scale = petScale(state);
-  world = createWorld(bounds, display.workArea, display.scaleFactor, nativeFrame, { bodyHeight: 36 * scale, footHalfWidth: 9 * scale, windows: state.settings.windows, housePosition: state.settings.housePosition });
-  world.locked = locked;
+  world = createWorld(bounds, display.workArea, display.scaleFactor, nativeFrame, { bodyHeight: 36 * scale, footHalfWidth: 9 * scale, windows: state.settings.windows, housePosition: state.settings.housePosition, houseSize: state.settings.houseSize });
+  world.locked = locked || suspended;
   broadcast('pet:world', world);
+  if (attention && nativeFrame) {
+    const target = nativeFrame.windows.find(window => window.id === attention!.windowId);
+    if (!target) setAttention(null);
+    else {
+      const next = { ...target.frame, x: target.frame.x - bounds.x, y: target.frame.y - bounds.y };
+      if (next.x !== attention.window.x || next.y !== attention.window.y || next.width !== attention.window.width || next.height !== attention.window.height) {
+        const rx = (attention.point.x - attention.window.x) / attention.window.width, ry = (attention.point.y - attention.window.y) / attention.window.height;
+        setAttention({ ...attention, window: next, point: { x: next.x + rx * next.width, y: next.y + ry * next.height } });
+      }
+    }
+  }
 }
 function secureWindow(win: BrowserWindow) {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -82,29 +112,15 @@ function menuTemplate(): Electron.MenuItemConstructorOptions[] {
     { label: 'Was möchtest du?', click: () => command('wish') },
     { label: state.sleeping ? 'Aufwecken' : 'In der Hütte schlafen', click: () => command(state.sleeping ? 'wake' : 'sleep') },
     { label: 'Kleiderschrank', click: () => showHome('wardrobe') },
+    { label: houseView ? 'Hausansicht zuklappen' : 'Haus betreten & einrichten', click: () => command(houseView ? 'close-house' : 'open-house') },
+    { label: 'Krümel, schau hierhin', click: beginSelection },
     { label: 'Fokusmodus', type: 'checkbox', checked: state.focused, click: () => command('focus') },
     { label: state.paused ? 'Wieder auf den Desktop holen' : 'Auszeit nehmen', click: () => command(state.paused ? 'resume' : 'pause') },
     { label: 'Zu mir rufen', click: () => command('recall') }, { type: 'separator' },
     { label: 'Krümel beenden', accelerator: 'CommandOrControl+Q', click: () => app.quit() },
   ];
 }
-function command(action: PetCommand) {
-  state = applyCommand(state, action);
-  if (action === 'recall') overlay?.webContents.send('pet:recall');
-  const intents: Partial<Record<PetCommand, string>> = { play: 'hop', explore: 'explore', trick: 'trick', sleep: 'home', home: 'home', wake: 'wake', feed: 'wake' };
-  if (intents[action]) overlay?.webContents.send('pet:intent', intents[action]);
-  if (state.paused || suspended || locked) overlay?.hide(); else if (overlay && !overlay.isVisible()) overlay.showInactive();
-  sendState(); updateWorld(); tray?.setContextMenu(Menu.buildFromTemplate(menuTemplate())); save();
-}
-async function changeSettings(value: unknown): Promise<Settings> {
-  const previous = state.settings;
-  state = { ...state, settings: sanitizeSettings(value, previous) };
-  if (previous.aiEnabled && !state.settings.aiEnabled) { ai.disable(); lastContext = ''; lastContextAt = 0; }
-  if (previous.screenEnabled && !state.settings.screenEnabled || previous.allowedApps.some(bundle => !state.settings.allowedApps.includes(bundle))) { ai.cancelVision(); lastFingerprint = null; lastContext = ''; lastContextAt = 0; updateAI({ lastContext: '' }); }
-  if (!previous.aiEnabled && state.settings.aiEnabled) void ai.prepare().catch(() => {});
-  updateWorld(); sendState(); updateAI({}); save(); return state.settings;
-}
-function allowedTarget(manual: boolean) {
+function allowedTarget(manual: boolean): Target | null {
   if (!nativeFrame) return null;
   const ownBundle = app.isPackaged ? 'com.kruemel.desktop' : 'com.github.Electron';
   let active = nativeFrame.activeApp;
@@ -112,65 +128,113 @@ function allowedTarget(manual: boolean) {
   if (!isAllowedApp(state.settings, active.bundle)) return null;
   return nativeFrame.windows.find(window => window.bundle === active.bundle && window.pid !== process.pid) ?? null;
 }
-async function analyse(manual = false) {
-  if (!state.settings.aiEnabled || !state.settings.screenEnabled) { if (manual) updateAI({ message: 'Schalte die Bildwahrnehmung ein und wähle eine freigegebene App.' }); return; }
-  if (analysisBusy || chatBusy || locked || suspended || state.paused || !manual && (state.focused || activity.insideHouse)) return;
-  if (!nativeFrame?.permissions.capture) { updateAI({ message: 'Für die Bildwahrnehmung fehlt noch die macOS-Freigabe.' }); return; }
-  const target = allowedTarget(manual);
-  if (!target) { if (manual) updateAI({ message: 'Das zuletzt benutzte Fenster gehört zu keiner freigegebenen App.' }); return; }
-  if (!mayCapture(state.settings, { permission: !!nativeFrame?.permissions.capture, allowed: isAllowedApp(state.settings, target.bundle), locked, suspended, paused: state.paused, focused: state.focused, sleeping: activity.insideHouse, manual })) return;
-  analysisBusy = true;
-  const capturedBundle = target.bundle;
-  try {
-    const result = await native.request('capture', { windowId: target.id });
-    if (chatBusy || !mayCapture(state.settings, { permission: !!nativeFrame?.permissions.capture, allowed: isAllowedApp(state.settings, capturedBundle), locked, suspended, paused: state.paused, focused: state.focused, sleeping: activity.insideHouse, manual })) return;
-    if (typeof result.image !== 'string' || typeof result.fingerprint !== 'string') throw new Error('Dieses Fenster lässt sich gerade nicht aufnehmen.');
-    if (!manual && target.id === lastAnalysedWindow && !imageChanged(lastFingerprint, result.fingerprint)) return;
-    const { context } = await ai.describe(result.image, state, lastContext);
-    const current = allowedTarget(manual);
-    if (current?.bundle !== capturedBundle || !mayCapture(state.settings, { permission: !!nativeFrame?.permissions.capture, allowed: isAllowedApp(state.settings, capturedBundle), locked, suspended, paused: state.paused, focused: state.focused, sleeping: activity.insideHouse, manual })) return;
-    lastFingerprint = result.fingerprint; lastAnalysedWindow = target.id; lastContext = context.description; lastContextAt = Date.now();
-    if (!state.focused && !activity.insideHouse) overlay?.webContents.send('pet:intent', `context:${context.category}`);
-    const interval = { quiet: 900_000, normal: 300_000, chatty: 150_000 }[state.settings.talkativeness];
-    if (manual || !state.reaction && Date.now() - state.lastSpokeAt > interval) {
-      state = say(state, 'ai', context.confidence < .45 ? 'Da bin ich mir nicht ganz sicher. Ich schaue lieber noch ein bisschen zu.' : context.comment, Date.now(), { source: 'model' });
-      sendState(); save();
+function modelCare(action: PetCommand): PetState {
+  const before = state, next = applyCommand(state, action);
+  if (!state.settings.aiEnabled || next.reaction?.kind === 'evolve') return next;
+  return { ...next, reaction: before.reaction, history: before.history, lastSpokeAt: before.lastSpokeAt };
+}
+function dropCookie() {
+  if (cookies.size >= 3) { updateAI({ message: 'Drei Kekse sind schon unterwegs. Erst einmal aufessen.' }); return; }
+  state = keepAwake(state, 600_000);
+  const drop = { id: randomUUID(), x: cookiePosition(world.dock, world.house.x, state.settings.houseSize), y: Math.max(50, world.dock.y - 240), at: Date.now() };
+  cookies.set(drop.id, drop); overlay?.webContents.send('pet:cookie', drop); overlay?.webContents.send('pet:intent', 'snack');
+  sendState(); save();
+}
+function finishCookie(id: unknown) {
+  if (typeof id !== 'string') return;
+  const cookie = cookies.get(id); if (!cookie) return;
+  const x = Math.max(world.dock.x + 13, Math.min(world.dock.right - 13, cookie.x));
+  if (activity.insideHouse || activity.surfaceId !== 'dock' || Math.abs(activity.x - x) > 42 || Math.abs(activity.y - world.dock.y) > 4 || Date.now() - cookie.at < 1500 || Date.now() - cookie.at > 180_000) return;
+  cookies.delete(id); state = modelCare('feed'); sendState(); updateWorld(); save();
+  if (state.reaction?.kind !== 'evolve' && state.settings.aiEnabled) void awareness.remark('Du hast gerade den heruntergefallenen Keks gefunden, aufgehoben und aufgegessen. Kommentiere deinen Snack kurz und frech.', 'Fünf Sterne. Einen davon habe ich aufgegessen.', 'feed');
+}
+function cancelSelection(restoreHome = false) {
+  selection = null; overlay?.webContents.send('pet:selection', null); overlay?.setFocusable(false); ignoringMouse = true; overlay?.setIgnoreMouseEvents(true, { forward: true });
+  if (restoreHome && selectionHomeWasVisible) home?.show(); selectionHomeWasVisible = false;
+}
+function beginSelection() {
+  const target = allowedTarget(true);
+  if (!target || !state.settings.aiEnabled || !state.settings.screenEnabled || !nativeFrame?.permissions.capture || locked || suspended || state.paused) { updateAI({ message: 'Öffne zuerst eine freigegebene App und aktiviere die Bildwahrnehmung.' }); return; }
+  awareness.cancelVision();
+  selection = { id: randomUUID(), target, bounds: { ...target.frame, x: target.frame.x - world.bounds.x, y: target.frame.y - world.bounds.y } };
+  selectionHomeWasVisible = !!home?.isVisible(); home?.hide();
+  overlay?.setFocusable(true); overlay?.show(); overlay?.focus(); overlay?.setIgnoreMouseEvents(false); ignoringMouse = false;
+  overlay?.webContents.send('pet:selection', { id: selection.id, bounds: selection.bounds });
+}
+function command(action: PetCommand) {
+  if (selection) cancelSelection();
+  if (action === 'feed') { dropCookie(); return; }
+  if (action === 'open-house') { houseView = true; broadcast('pet:house-view', true); state = applyCommand(state, action); overlay?.webContents.send('pet:intent', 'home'); }
+  else if (action === 'close-house') { houseView = false; broadcast('pet:house-view', false); }
+  else {
+    state = action === 'pet' && state.settings.aiEnabled ? modelCare(action) : applyCommand(state, action);
+    if (action === 'pet' && state.settings.aiEnabled && !activity.insideHouse && Date.now() - lastPetThought > 30_000) {
+      lastPetThought = Date.now(); void awareness.remark('Dein Mensch streichelt dir gerade sanft über den Kopf. Reagiere liebevoll und ein bisschen frech.', 'Ja. Genau da.', 'pet');
     }
-  } catch (error) {
-    if (state.settings.aiEnabled && !chatBusy) updateAI({ phase: error instanceof Error && error.name === 'AbortError' ? 'ready' : 'error', message: error instanceof Error && error.name === 'AbortError' ? 'Bereit für den nächsten freigegebenen Blick.' : error instanceof Error ? error.message : 'Krümel konnte gerade nicht hinschauen.' });
-  } finally { analysisBusy = false; }
+  }
+  if (action === 'recall') overlay?.webContents.send('pet:recall');
+  const intents: Partial<Record<PetCommand, string>> = { play: 'hop', explore: 'explore', trick: 'trick', sleep: 'home', home: 'home', wake: 'wake' };
+  if (intents[action]) overlay?.webContents.send('pet:intent', intents[action]);
+  if (state.paused || suspended || locked) overlay?.hide(); else if (overlay && !overlay.isVisible()) overlay.showInactive();
+  sendState(); updateWorld(); tray?.setContextMenu(Menu.buildFromTemplate(menuTemplate())); save();
 }
-async function chat(text: unknown): Promise<string> {
-  if (typeof text !== 'string' || !text.trim() || text.length > 400) return '';
-  if (chatBusy) return 'Ein Gedanke nach dem anderen, Partner.';
-  if (!state.settings.aiEnabled) { state = localReply(state, text); sendState(); save(); return state.reaction?.text ?? ''; }
-  chatBusy = true; ai.cancel();
-  try {
-    const reply = await ai.chat(text, state, state.settings.screenEnabled && Date.now() - lastContextAt < 180_000 ? lastContext : '');
-    if (!state.settings.aiEnabled) return '';
-    const now = Date.now();
-    state = { ...state, history: [...state.history, { role: 'you', text: text.trim(), at: now, source: 'model' } as Message].slice(-30) };
-    state = say(state, 'chat', reply, now, { source: 'model' }); sendState(); save(); return reply;
-  } catch (error) { if (!state.settings.aiEnabled) return ''; updateAI({ phase: 'error', message: error instanceof Error ? error.message : 'Krümel braucht einen zweiten Anlauf.' }); throw error; }
-  finally { chatBusy = false; }
+async function changeSettings(value: unknown): Promise<Settings> {
+  const previous = state.settings;
+  state = { ...state, settings: sanitizeSettings(value, previous) };
+  if (previous.aiEnabled && !state.settings.aiEnabled) { awareness.cancelAll(); ai.disable(); awareness.invalidate(); }
+  if (previous.screenEnabled && !state.settings.screenEnabled || previous.allowedApps.some(bundle => !state.settings.allowedApps.includes(bundle))) { awareness.invalidate(); cancelSelection(); updateAI({ lastContext: '', targetLabel: '', lastSeenAt: 0 }); }
+  if (!previous.aiEnabled && state.settings.aiEnabled) { awareness.invalidate(); void ai.prepare().catch(() => {}); }
+  if (previous.visionInterval !== state.settings.visionInterval || !previous.screenEnabled && state.settings.screenEnabled || previous.allowedApps.join() !== state.settings.allowedApps.join()) awareness.invalidate();
+  updateWorld(); sendState(); updateAI({}); save(); return state.settings;
 }
-const COMMANDS = new Set<PetCommand>(['pet', 'feed', 'play', 'sleep', 'wake', 'focus', 'recall', 'pause', 'resume', 'home', 'explore', 'trick', 'wish', 'later', 'clear-chat']);
+function welcomeBack() {
+  if (!pendingWelcome || locked || suspended || state.paused) return;
+  pendingWelcome = false;
+  const greeting = greetAfterWake(state); state = greeting.state;
+  if (!greeting.greet) return;
+  if (state.settings.memoryEnabled) state = { ...state, memory: remember(state.memory, 'shared', 'Wir haben uns nach dem Aufwachen des Macs wieder begrüßt.') };
+  overlay?.webContents.send('pet:intent', 'welcome');
+  void awareness.remark('Der Mac ist gerade aus dem Ruhezustand aufgewacht. Du kommst aus deiner Hütte, streckst dich und begrüßt deinen Menschen passend zur Rechnerzeit.', 'Da bist du wieder! Ich habe inzwischen sehr gewissenhaft auf unser Zuhause aufgepasst.', 'hello');
+  sendState(); updateWorld(); save();
+}
+const COMMANDS = new Set<PetCommand>(['pet', 'feed', 'play', 'sleep', 'wake', 'focus', 'recall', 'pause', 'resume', 'home', 'explore', 'trick', 'wish', 'later', 'clear-chat', 'open-house', 'close-house', 'stay-awake']);
 function attachIPC() {
   ipcMain.handle('pet:get-state', event => trusted(event.sender) ? state : null);
   ipcMain.handle('pet:get-world', event => trusted(event.sender) ? world : null);
   ipcMain.handle('pet:get-ai', event => trusted(event.sender) ? aiStatus : null);
   ipcMain.handle('pet:get-activity', event => trusted(event.sender) ? activity : null);
+  ipcMain.handle('pet:get-attention', event => trusted(event.sender) ? attention : null);
+  ipcMain.handle('pet:get-house-view', event => trusted(event.sender) ? houseView : false);
+  ipcMain.handle('pet:get-clock', event => trusted(event.sender) ? clockStatus(state.settings, state.clock.awakeUntil) : null);
   ipcMain.handle('pet:get-apps', event => trusted(event.sender) ? [...new Map((nativeFrame?.windows ?? []).filter(w => w.bundle && w.pid !== process.pid).map(w => [w.bundle, { name: w.app, bundle: w.bundle }])).values()] : []);
   ipcMain.handle('pet:settings', (event, value: unknown) => trusted(event.sender) ? changeSettings(value) : null);
   ipcMain.on('pet:command', (event, action: unknown) => { if (trusted(event.sender) && typeof action === 'string' && COMMANDS.has(action as PetCommand)) command(action as PetCommand); });
-  ipcMain.on('pet:region', (event, value: unknown) => { if (event.sender === overlay?.webContents && validHitReport(value, world.bounds)) { hits = value; hitsAt = Date.now(); } });
+  ipcMain.on('pet:region', (event, value: unknown) => { if (event.sender === overlay?.webContents && validHitReport(value, world.bounds, houseView)) { hits = value; hitsAt = Date.now(); } });
   ipcMain.on('pet:activity', (event, value: unknown) => {
     if (event.sender !== overlay?.webContents || !value || typeof value !== 'object') return;
     const candidate = value as Activity;
     if (typeof candidate.mode !== 'string' || !Number.isFinite(candidate.x) || !Number.isFinite(candidate.y) || typeof candidate.insideHouse !== 'boolean') return;
     activity = candidate; home?.webContents.send('pet:activity', activity);
+    state.room = { inside: candidate.insideHouse, x: Number.isFinite(candidate.roomX) ? Math.max(15, Math.min(129, candidate.roomX!)) : state.room.x,
+      action: ['wander', 'bed', 'read', 'admire', 'water'].includes(String(candidate.roomAction)) ? candidate.roomAction! : 'wander' };
   });
-  ipcMain.on('pet:home', (event, tab: unknown) => { if (trusted(event.sender)) showHome(typeof tab === 'string' && ['home', 'game', 'wardrobe', 'mind'].includes(tab) ? tab : 'home'); });
+  ipcMain.on('pet:eat-cookie', (event, id: unknown) => { if (event.sender === overlay?.webContents) finishCookie(id); });
+  ipcMain.on('pet:show-region', event => { if (trusted(event.sender)) beginSelection(); });
+  ipcMain.on('pet:selection-finish', (event, value: unknown) => {
+    if (event.sender !== overlay?.webContents || !selection || !value || typeof value !== 'object') return;
+    const v = value as { id?: unknown; region?: unknown }; if (v.id !== selection.id) return;
+    const region = normalizedRegion(v.region), target = selection.target; cancelSelection(!region);
+    if (region) void awareness.scan(true, region, target);
+  });
+  ipcMain.handle('pet:set-house', (event, value: unknown) => { if (!trusted(event.sender)) return null; state = { ...state, house: sanitizeHouse(value, state.house) }; sendState(); save(); return state.house; });
+  ipcMain.handle('pet:forget-memory', (event, id: unknown) => {
+    if (!trusted(event.sender)) return;
+    if (id !== undefined && typeof id !== 'string') return;
+    awareness.cancelAll(); awareness.invalidate(); state = forgetMemory(state, id);
+    updateAI({ phase: state.settings.aiEnabled ? 'ready' : 'off', lastContext: '', targetLabel: '', message: id === undefined ? 'Erinnerungen vergessen. Neue Erlebnisse beginnen hier.' : 'Diese Erinnerung habe ich vergessen.' });
+    sendState(); save();
+  });
+  ipcMain.on('pet:home', (event, tab: unknown) => { if (trusted(event.sender)) showHome(typeof tab === 'string' && ['home', 'game', 'wardrobe', 'house', 'mind'].includes(tab) ? tab : 'home'); });
   ipcMain.on('pet:menu', event => { if (trusted(event.sender) && overlay) Menu.buildFromTemplate(menuTemplate()).popup({ window: overlay }); });
   ipcMain.on('pet:quit', event => { if (trusted(event.sender)) app.quit(); });
   ipcMain.handle('pet:permission', async (event, kind: unknown) => {
@@ -180,8 +244,8 @@ function attachIPC() {
     return false;
   });
   ipcMain.handle('pet:prepare-ai', async event => { if (trusted(event.sender)) { if (!state.settings.aiEnabled) await changeSettings({ aiEnabled: true }); await ai.prepare(); } });
-  ipcMain.handle('pet:look', async event => { if (trusted(event.sender)) await analyse(true); });
-  ipcMain.handle('pet:chat', (event, value: unknown) => trusted(event.sender) ? chat(value) : '');
+  ipcMain.handle('pet:look', async event => { if (trusted(event.sender)) await awareness.scan(true); });
+  ipcMain.handle('pet:chat', (event, value: unknown) => trusted(event.sender) ? (typeof value === 'string' && value.trim() && value.length <= 400 ? awareness.chat(value.trim()) : '') : '');
   ipcMain.handle('pet:start-game', event => { if (!trusted(event.sender)) return null; activeGame = { id: randomUUID(), at: Date.now() }; return { id: activeGame.id, duration: 25 }; });
   ipcMain.handle('pet:finish-game', (event, result: unknown) => {
     if (!trusted(event.sender) || !activeGame || !result || typeof result !== 'object') throw new Error('Diese Spielrunde ist nicht mehr aktiv.');
@@ -196,7 +260,7 @@ function attachIPC() {
 // installed in a packaged app and has no renderer IPC endpoint.
 if (!app.isPackaged && process.env.KRUEMEL_TESTING === '1') {
   (globalThis as typeof globalThis & { __kruemelTest?: unknown }).__kruemelTest = {
-    setFrame(frame: NativeFrame) { native.removeAllListeners(); native.close(); nativeFrame = frame; locked = false; updateWorld(); if (!state.paused) overlay?.showInactive(); },
+    setFrame(frame: NativeFrame, keepNative = false) { usingTestFrame = true; native.removeAllListeners(); if (!keepNative) native.close(); nativeFrame = frame; lastExternal = frame.activeApp; locked = false; updateWorld(); if (!state.paused) overlay?.showInactive(); },
     command,
   };
 }
@@ -233,8 +297,9 @@ else {
       nativeFrame = frame;
       if (frame.activeApp.bundle && !['com.apple.loginwindow', 'com.kruemel.desktop', 'com.github.Electron'].includes(frame.activeApp.bundle) && !frame.windows.some(w => w.bundle === frame.activeApp.bundle && w.pid === process.pid)) lastExternal = frame.activeApp;
       if (frame.activeApp.bundle === 'com.apple.loginwindow') { locked = true; overlay?.hide(); }
-      else if (locked && frame.activeApp.bundle) { locked = false; if (!state.paused && !suspended) overlay?.showInactive(); }
+      else if (locked && frame.activeApp.bundle) { locked = false; if (!state.paused && !suspended) overlay?.showInactive(); welcomeBack(); }
       updateWorld(); updateAI({ activeApp: (lastExternal ?? frame.activeApp).name });
+      const target = allowedTarget(false); if (target) awareness.notice(target); else if (attention && !['com.kruemel.desktop', 'com.github.Electron'].includes(frame.activeApp.bundle)) setAttention(null);
     });
     native.on('unavailable', () => { nativeFrame = null; if (!quitting) updateWorld(); });
     native.start(path.join(root, 'native/bin/KruemelBridge'));
@@ -244,6 +309,7 @@ else {
     timers.push(setInterval(() => {
       if (!overlay || overlay.isDestroyed()) return;
       if (locked || suspended || state.paused) { if (!ignoringMouse) { ignoringMouse = true; overlay.setIgnoreMouseEvents(true, { forward: true }); } return; }
+      if (selection) { if (ignoringMouse) { ignoringMouse = false; overlay.setIgnoreMouseEvents(false); } return; }
       const point = screen.getCursorScreenPoint(), fresh = Date.now() - hitsAt < 1500;
       const hit = !locked && !state.paused && !suspended && fresh && (hits.dragging || hits.regions.some(region => contains(region, point.x - world.bounds.x, point.y - world.bounds.y)));
       const ignore = !hit;
@@ -252,21 +318,28 @@ else {
     let ticks = 0;
     timers.push(setInterval(() => {
       if (suspended || locked) { state.updatedAt = Date.now(); return; }
-      if (nativeFrame && native.child && !native.child.killed && Date.now() - nativeFrame.timestamp > 6000) { nativeFrame = null; updateWorld(); }
-      state = advanceState(state, Date.now(), activity.insideHouse);
+      if (!usingTestFrame && nativeFrame && native.child && !native.child.killed && Date.now() - nativeFrame.timestamp > 6000) { nativeFrame = null; updateWorld(); }
+      state = advanceState(state, Date.now(), activity.insideHouse && activity.roomAction === 'bed');
+      const schedule = reconcileClock(state); state = schedule.state;
+      if (schedule.event === 'sleep') { overlay?.webContents.send('pet:intent', 'home'); if (!state.reaction) state = say(state, 'sleep', 'Es ist spät. Ich kuschle mich in mein Bett. Gute Nacht, du.'); }
+      if (schedule.event === 'wake') { overlay?.webContents.send('pet:intent', 'welcome'); void awareness.remark('Deine eingestellte Nachtruhe ist vorbei. Komm aus deiner Hütte und wünsche deinem Menschen einen guten Morgen.', 'Guten Morgen! Ich habe schon mal die Pixel ausgeschlafen.', 'wake'); }
       if (!state.paused && !state.sleeping && !state.focused && state.energy < 12) command('sleep');
-      else if (state.sleeping && activity.insideHouse && state.energy >= 99.5) command('wake');
-      const next = activity.insideHouse ? state : maybeSpeak(state, Date.now());
+      else if (state.sleeping && activity.insideHouse && state.energy >= 99.5 && !clockStatus(state.settings, state.clock.awakeUntil).sleeping) command('wake');
+      const next = activity.insideHouse || state.settings.aiEnabled ? state : maybeSpeak(state, Date.now());
       if (next !== state) { state = next; save(); }
       sendState();
+      awareness.tick();
+      const clock = clockStatus(state.settings, state.clock.awakeUntil), key = JSON.stringify(clock);
+      if (key !== clockKey) { clockKey = key; broadcast('pet:clock', clock); }
+      for (const [id, cookie] of cookies) if (Date.now() - cookie.at > 180_000) { cookies.delete(id); overlay?.webContents.send('pet:intent', `cookie-expired:${id}`); }
       if (++ticks % 30 === 0) save();
     }, 1000));
-    timers.push(setInterval(() => { if (state.settings.aiEnabled && state.settings.screenEnabled) void analyse(); }, 45_000));
     screen.on('display-metrics-changed', updateWorld); screen.on('display-added', updateWorld); screen.on('display-removed', updateWorld);
-    powerMonitor.on('suspend', () => { suspended = true; ai.cancel(); save(); overlay?.hide(); });
-    powerMonitor.on('resume', () => { suspended = false; state.updatedAt = Date.now(); updateWorld(); if (!state.paused && !locked) overlay?.showInactive(); });
-    powerMonitor.on('lock-screen', () => { locked = true; ai.cancel(); overlay?.hide(); updateWorld(); });
-    powerMonitor.on('unlock-screen', () => { locked = false; state.updatedAt = Date.now(); updateWorld(); if (!state.paused && !suspended) overlay?.showInactive(); });
+    powerMonitor.on('suspend', () => { suspended = true; awayAt = Date.now(); pendingWelcome = true; awareness.cancelAll(); cancelSelection(); cookies.clear(); state = { ...state, sleeping: true, room: { ...state.room, inside: true, action: 'bed' } }; overlay?.webContents.send('pet:intent', 'hibernate'); sendState(); save(); overlay?.hide(); updateWorld(); });
+    powerMonitor.on('resume', () => { suspended = false; state.updatedAt = Date.now(); pendingWelcome = true; updateWorld(); void native.request('refresh').catch(() => {}); if (!state.paused && !locked) overlay?.showInactive(); welcomeBack(); });
+    powerMonitor.on('lock-screen', () => { locked = true; awayAt = Date.now(); awareness.cancelAll(); cancelSelection(); overlay?.hide(); updateWorld(); });
+    powerMonitor.on('unlock-screen', () => { locked = false; state.updatedAt = Date.now(); if (Date.now() - awayAt > 30_000) pendingWelcome = true; updateWorld(); if (!state.paused && !suspended) overlay?.showInactive(); welcomeBack(); });
+    powerMonitor.on('user-did-become-active', welcomeBack);
     if (state.settings.aiEnabled) void ai.prepare().catch(() => {});
     if (!process.argv.includes('--quiet') && (!hadSave || process.argv.includes('--home'))) showHome();
   }).catch(error => { console.error(error instanceof Error ? error.message : 'Startfehler'); app.quit(); });

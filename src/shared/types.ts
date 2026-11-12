@@ -1,23 +1,52 @@
 export type ReactionKind = 'hello' | 'pet' | 'feed' | 'play' | 'sleep' | 'wake' | 'focus' | 'held' | 'wish' | 'ai' | 'evolve' | 'chat' | 'autonomy';
-export type PetCommand = 'pet' | 'feed' | 'play' | 'sleep' | 'wake' | 'focus' | 'recall' | 'pause' | 'resume' | 'home' | 'explore' | 'trick' | 'wish' | 'later' | 'clear-chat';
-export type Pose = 'idle' | 'walk' | 'run' | 'happy' | 'eat' | 'sleep' | 'held' | 'sulk' | 'jump' | 'fall' | 'land' | 'wave' | 'dance' | 'stretch' | 'roll' | 'sneeze' | 'look' | 'think' | 'yawn' | 'proud' | 'climb' | 'sit';
+export type PetCommand = 'pet' | 'feed' | 'play' | 'sleep' | 'wake' | 'focus' | 'recall' | 'pause' | 'resume' | 'home' | 'explore' | 'trick' | 'wish' | 'later' | 'clear-chat' | 'open-house' | 'close-house' | 'stay-awake';
+export type Pose = 'idle' | 'walk' | 'run' | 'happy' | 'eat' | 'sleep' | 'held' | 'sulk' | 'jump' | 'fall' | 'land' | 'wave' | 'dance' | 'stretch' | 'roll' | 'sneeze' | 'look' | 'think' | 'yawn' | 'proud' | 'climb' | 'sit' | 'perch';
 export type PaletteName = 'biscuit' | 'mint' | 'peach' | 'lavender' | 'midnight';
 export type HatName = 'leaf' | 'cowboy' | 'beanie' | 'crown' | 'none';
 export type Need = 'food' | 'play' | 'sleep' | 'company';
+export type LookDirection = 'front' | 'quarter' | 'side' | 'back';
+export type Subject = 'animal' | 'food' | 'nature' | 'art' | 'code' | 'text' | 'video' | 'error' | 'success' | 'other';
+export type Emotion = 'curious' | 'amused' | 'surprised' | 'calm' | 'puzzled';
+export type AIIntent = 'watch' | 'approach' | 'sit' | 'celebrate' | 'rest' | 'ignore';
+export interface ScreenScene {
+  category: 'document' | 'coding' | 'social' | 'video' | 'game' | 'creative' | 'other' | 'unclear';
+  subject: Subject; description: string; focus: { x: number; y: number; label: string };
+  confidence: number; emotion: Emotion; intent: AIIntent; comment: string;
+}
+export interface Attention {
+  at: number; until: number; phase: 'noticed' | 'thinking' | 'ready'; windowId: number;
+  window: Rect; point: { x: number; y: number }; label: string; subject: Subject;
+  emotion: Emotion; intent: AIIntent; fromModel: boolean;
+}
+export interface MemoryRecord { id: string; kind: 'observation' | 'preference' | 'shared'; text: string; at: number; lastAt: number; count: number; subject?: Subject; bundle?: string }
+export type Souvenir = 'cat' | 'flower' | 'star' | 'code';
+export interface MemoryState { records: MemoryRecord[]; interests: Partial<Record<Subject, number>>; souvenirs: Souvenir[]; contextSince: number }
+export type FurnitureKind = 'bed' | 'table' | 'chair' | 'bookshelf' | 'plant' | 'lamp' | 'rug' | 'picture' | 'aquarium' | 'cookie-jar' | 'mushroom' | 'clock';
+export interface Furnishing { id: string; kind: FurnitureKind; x: number; y: number; variant: number }
+export interface HouseState { wallpaper: 'linen' | 'sage' | 'night'; floor: 'oak' | 'walnut' | 'stone'; furniture: Furnishing[] }
+export type RoomAction = 'wander' | 'bed' | 'read' | 'admire' | 'water';
+export interface RoomState { inside: boolean; x: number; action: RoomAction }
+export interface ClockStatus { time: string; phase: 'morning' | 'day' | 'evening' | 'night'; night: boolean; sleeping: boolean; awakeUntil: number; zone: string }
+export interface CookieDrop { id: string; x: number; y: number; at: number }
+export interface Selection { id: string; bounds: Rect }
 export interface Settings {
   palette: PaletteName; hat: HatName; size: number;
-  houseColor: 'terracotta' | 'sage' | 'blue'; housePosition: number;
-  talkativeness: 'quiet' | 'normal' | 'chatty'; roam: boolean; windows: boolean; showEdges: boolean;
+  houseColor: 'terracotta' | 'sage' | 'blue'; housePosition: number; houseSize: number; houseStyle: 'cottage' | 'forest' | 'stone';
+  talkativeness: 'quiet' | 'normal' | 'chatty' | 'custom'; roam: boolean; windows: boolean; showEdges: boolean;
   dockSetupDismissed: boolean;
   aiEnabled: boolean; screenEnabled: boolean; allowedApps: string[];
+  memoryEnabled: boolean; aiAgency: boolean; visionInterval: number; commentInterval: number; visionQuality: 'fast' | 'balanced' | 'detailed';
+  dayNight: boolean; sleepTime: number; wakeTime: number;
 }
 export interface Message { role: 'pet' | 'you'; text: string; at: number; source: 'local' | 'model' }
 export interface PetState {
-  version: 2; fullness: number; energy: number; joy: number; affection: number;
+  version: 3; fullness: number; energy: number; joy: number; affection: number;
   meals: number; games: number; highScore: number; xp: number; totalActiveMs: number;
   sleeping: boolean; focused: boolean; paused: boolean; createdAt: number; updatedAt: number;
   lastSpokeAt: number; lastWishAt: number; lastXp: Record<string, number>;
   settings: Settings; history: Message[];
+  memory: MemoryState; house: HouseState; room: RoomState;
+  clock: { awakeUntil: number; nightSleeping: boolean; lastGreetingAt: number };
   reaction: { kind: ReactionKind; text: string; until: number; id: number; wish?: Need; source: 'local' | 'model' } | null;
 }
 export interface Rect { x: number; y: number; width: number; height: number }
@@ -31,27 +60,31 @@ export interface NativeFrame {
 }
 export interface World {
   bounds: Rect; workArea: Rect; scaleFactor: number; surfaces: Surface[]; dock: Surface;
-  house: { x: number; y: number; surfaceId: string }; dockSource: string;
+  house: { x: number; y: number; surfaceId: string; scale?: number }; dockSource: string;
   permissions: { accessibility: boolean; capture: boolean }; nativeAvailable: boolean; timestamp: number; locked?: boolean;
 }
 export interface HitReport { regions: Rect[]; dragging: boolean }
 export interface PetRegion extends Rect { held: boolean }
-export interface Activity { mode: string; pose: Pose; surfaceId: string | null; x: number; y: number; insideHouse: boolean }
+export interface Activity { mode: string; pose: Pose; surfaceId: string | null; x: number; y: number; insideHouse: boolean; roomX?: number; roomAction?: RoomAction; view?: LookDirection; attentionLabel?: string; cookie?: string }
 export interface AIStatus {
   phase: 'off' | 'starting' | 'ready' | 'thinking' | 'downloading' | 'error';
   message: string; progress: number; model: string; available: boolean; screenAllowed: boolean;
   lastContext: string; lastLatencyMs: number; activeApp: string;
+  lastSeenAt?: number; targetLabel?: string; nextLookAt?: number;
 }
 export interface GameTicket { id: string; duration: number }
 export interface GameResult { id: string; score: number }
 export interface DesktopBridge {
   getState(): Promise<PetState>; getWorld(): Promise<World>; getAIStatus(): Promise<AIStatus>;
   getApps(): Promise<{ name: string; bundle: string }[]>; getActivity(): Promise<Activity>;
+  getAttention(): Promise<Attention | null>; getHouseView(): Promise<boolean>; getClock(): Promise<ClockStatus>;
   command(command: PetCommand): void; setSettings(settings: Partial<Settings>): Promise<Settings>;
   reportRegion(region: HitReport): void; reportActivity(activity: Activity): void;
   openHome(tab?: string): void; openMenu(): void; quit(): void;
   requestPermission(kind: 'accessibility' | 'capture'): Promise<boolean>;
   prepareAI(): Promise<void>; lookNow(): Promise<void>; chat(text: string): Promise<string>;
+  showRegion(): void; finishSelection(id: string, region: Rect | null): void;
+  setHouse(house: HouseState): Promise<HouseState>; forgetMemory(id?: string): Promise<void>; eatCookie(id: string): void;
   startGame(): Promise<GameTicket>; finishGame(result: GameResult): Promise<{ score: number; xp: number; highScore: number }>;
   onState(callback: (state: PetState) => void): () => void;
   onWorld(callback: (world: World) => void): () => void;
@@ -60,5 +93,10 @@ export interface DesktopBridge {
   onIntent(callback: (intent: string) => void): () => void;
   onTab(callback: (tab: string) => void): () => void;
   onRecall(callback: () => void): () => void;
+  onAttention(callback: (attention: Attention | null) => void): () => void;
+  onHouseView(callback: (expanded: boolean) => void): () => void;
+  onCookie(callback: (cookie: CookieDrop) => void): () => void;
+  onSelection(callback: (selection: Selection | null) => void): () => void;
+  onClock(callback: (clock: ClockStatus) => void): () => void;
 }
 declare global { interface Window { kruemel: DesktopBridge } }

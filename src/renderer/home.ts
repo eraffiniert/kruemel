@@ -2,16 +2,23 @@ import { Application, Graphics, Sprite } from 'pixi.js';
 import { levelInfo, petScale, STAGES, stateLabel } from '../core/state.ts';
 import { Motion } from '../core/motion.ts';
 import { CatchGame } from '../core/catch-game.ts';
-import { characterGrid, HATS, PALETTES } from '../shared/art.ts';
-import type { Activity, AIStatus, HatName, PaletteName, PetCommand, PetState, Pose, Settings, World } from '../shared/types.ts';
+import { characterGrid, HATS, houseGrid, PALETTES, sleepingFaceGrid } from '../shared/art.ts';
+import { roomGrid, furnitureGrid } from '../shared/interior-art.ts';
+import { Gaze } from '../core/attention.ts';
+import { SUBJECT_NAMES } from '../core/memory.ts';
+import { furnitureInfo } from '../core/house.ts';
+import type { Activity, AIStatus, Attention, ClockStatus, HatName, PaletteName, PetCommand, PetState, Pose, Settings, World } from '../shared/types.ts';
 import { makeGlyph, makeShadow, PixelHouse, PixelPet } from './sprite.ts';
 
 const bridge = window.kruemel;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T;
 let [state, world, aiStatus, activity] = await Promise.all([bridge.getState(), bridge.getWorld(), bridge.getAIStatus(), bridge.getActivity()]);
+let [currentClock, currentAttention] = await Promise.all([bridge.getClock(), bridge.getAttention()]);
 let currentTab = 'home', previewStage: number | null = null, clock = 0, noticeTimer: ReturnType<typeof setTimeout>;
 let pendingTab = new URL(location.href).searchParams.get('tab') ?? 'home';
 let historyKey = '', iconKey = '', pendingChat = false, wantsScreen = false;
+let memoryKey = '', housePreviewKey = '', houseIconKey = '';
+const previewGaze = new Gaze();
 const previewApp = new Application();
 await previewApp.init({ resizeTo: $('preview-home'), backgroundAlpha: 0, antialias: false, resolution: devicePixelRatio || 1, autoDensity: true, roundPixels: true, preference: 'webgl' });
 $('preview-home').appendChild(previewApp.canvas); previewApp.ticker.maxFPS = 20;
@@ -27,7 +34,7 @@ function previewWorld(): World {
   const ledge = Math.max(36 * scale + 10, floor - 78);
   return { bounds: { x: 0, y: 0, width, height }, workArea: { x: 0, y: 0, width, height }, scaleFactor: devicePixelRatio,
     dock, surfaces: [dock, ...(state.settings.windows && ledge < floor - 20 ? [{ id: 'window:preview:0', kind: 'window' as const, x: 14, right: width * .43, y: ledge, frame: { x: 14, y: ledge, width: width * .43 - 14, height: floor - ledge } }] : [])],
-    house: { x: Math.max(90, Math.min(width - 85, width * state.settings.housePosition)), y: floor, surfaceId: 'dock' }, dockSource: 'preview', permissions: { accessibility: false, capture: false }, nativeAvailable: false, timestamp: Date.now() };
+    house: { x: Math.max(84 * state.settings.houseSize, Math.min(width - 84 * state.settings.houseSize, width * state.settings.housePosition)), y: floor, surfaceId: 'dock', scale: state.settings.houseSize }, dockSource: 'preview', permissions: { accessibility: false, capture: false }, nativeAvailable: false, timestamp: Date.now() };
 }
 function previewScale() {
   if (currentTab === 'wardrobe' && previewStage !== null) return [3.2, 3.8, 4.4][previewStage] * state.settings.size;
@@ -45,17 +52,19 @@ function layoutPreview() {
 previewApp.ticker.add(ticker => {
   const dt = Math.min(.1, ticker.deltaMS / 1000); clock += dt;
   const outfit = currentTab === 'wardrobe', scene = previewMotion.world;
-  previewMotion.tick(dt, { sleeping: state.sleeping, focused: state.focused || outfit, paused: state.paused, roam: state.settings.roam, busy: !!state.reaction && state.reaction.until > Date.now() });
+  previewMotion.tick(dt, { sleeping: state.sleeping, focused: state.focused || outfit, paused: state.paused, roam: state.settings.roam, busy: !!state.reaction && state.reaction.until > Date.now(), keepInside: state.room.inside });
   const scale = previewScale(), look = { palette: state.settings.palette, hat: state.settings.hat, stage: outfit && previewStage !== null ? previewStage : levelInfo(state.xp).stage };
   previewPet.configure(scale, look);
   let pose: Pose = outfit ? clock < previewTrickUntil ? previewTrick : 'idle' : previewMotion.pose;
   if (!outfit && previewMotion.mode === 'idle' && state.reaction && state.reaction.until > Date.now()) pose = state.reaction.kind === 'feed' ? 'eat' : state.reaction.kind === 'pet' || state.reaction.kind === 'play' ? 'happy' : 'look';
-  previewPet.pose(pose, pose === 'idle' ? clock % 4 > 3.8 ? 3 : 0 : Math.floor(clock * 5) % 4);
+  previewGaze.observe(currentAttention ? { ...currentAttention, point: { x: currentAttention.point.x / world.bounds.width * scene.bounds.width, y: currentAttention.point.y / world.bounds.height * scene.bounds.height } } : null);
+  const glance = previewGaze.sample(dt, previewMotion.x, previewMotion.y, 36 * scale, !outfit && !['jump', 'fall', 'climb', 'held'].includes(previewMotion.mode));
+  previewPet.pose(pose, pose === 'idle' ? clock % 4 > 3.8 ? 3 : 0 : Math.floor(clock * 5) % 4, outfit || glance.direction === 'front' ? previewMotion.facing : glance.facing, outfit ? 'front' : glance.direction, outfit ? 0 : glance.eyeX, outfit ? 0 : glance.eyeY);
   previewPet.position.set(outfit ? Math.round(scene.bounds.width / 2) : Math.round(previewMotion.x), outfit ? scene.dock.y : Math.round(previewMotion.y));
   previewPet.scale.set(!outfit && previewMotion.mode === 'entering' ? 1 - previewMotion.enteringProgress * .35 : 1);
   previewPet.visible = outfit || !previewMotion.insideHouse;
   previewPet.zIndex = !outfit && ['entering', 'inside', 'leaving'].includes(previewMotion.mode) ? 3 : 5;
-  previewHouse.update(state.settings, look, previewMotion.insideHouse, Math.floor(clock * .8) % 2);
+  previewHouse.update(state.settings, look, previewMotion.insideHouse, Math.floor(clock * .8) % 2, state.sleeping, currentClock.night);
   previewHouse.position(scene.house.x, scene.house.y);
   previewHouse.back.visible = previewHouse.front.visible = !outfit;
   previewHouse.face.visible = !outfit && previewMotion.insideHouse;
@@ -89,6 +98,7 @@ previewApp.canvas.addEventListener('click', event => {
   if (Math.abs(x - previewMotion.world.house.x) < 70) { bridge.command(previewMotion.insideHouse ? 'wake' : 'home'); previewMotion.insideHouse ? previewMotion.leaveHouse() : previewMotion.goHome(); }
   else { bridge.command('pet'); previewMotion.hop(); }
 });
+previewApp.canvas.addEventListener('dblclick', event => { if (currentTab === 'home') { const box = previewApp.canvas.getBoundingClientRect(); if (Math.abs(event.clientX - box.left - previewMotion.world.house.x) < 80 * state.settings.houseSize) bridge.command('open-house'); } });
 
 let gameApp: Application, game: CatchGame, gameTicket: { id: string; duration: number } | null = null, gamePaused = false, finishing = false;
 let gamePose: Pose = 'idle', gamePoseUntil = 0;
@@ -164,14 +174,15 @@ window.addEventListener('blur', () => { keys.clear(); if (game?.running && !game
 function notice(message: string) { clearTimeout(noticeTimer); $('notice').textContent = message; $('notice').hidden = false; noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 7000); }
 async function settings(value: Partial<Settings>) { try { await bridge.setSettings(value); } catch { notice('Die Änderung konnte gerade nicht gespeichert werden.'); } }
 function setTab(tab: string) {
-  if (!['home', 'game', 'wardrobe', 'mind'].includes(tab)) return;
+  if (!['home', 'game', 'wardrobe', 'house', 'mind'].includes(tab)) return;
   if (!gameApp) { pendingTab = tab; return; }
   currentTab = tab;
   document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(button => { const selected = button.dataset.tab === tab; button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1; });
-  for (const id of ['home', 'game', 'wardrobe', 'mind']) $(`panel-${id}`).hidden = id !== tab;
+  for (const id of ['home', 'game', 'wardrobe', 'house', 'mind']) $(`panel-${id}`).hidden = id !== tab;
   if (tab === 'home' || tab === 'wardrobe') { layoutPreview(); previewApp.ticker.start(); } else previewApp.ticker.stop();
   if (tab === 'game') { layoutGame(); gameApp.ticker.start(); } else { gameApp?.ticker.stop(); if (game?.running && !gamePaused) toggleGamePause(); }
   if (tab === 'mind') void refreshApps();
+  if (tab === 'house') renderHouse();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(button => button.addEventListener('click', () => setTab(button.dataset.tab!)));
@@ -179,8 +190,8 @@ document.querySelectorAll<HTMLButtonElement>('[data-open]').forEach(button => bu
 document.querySelector('.tabs')!.addEventListener('keydown', event => {
   const key = (event as KeyboardEvent).key;
   if (!['ArrowLeft', 'ArrowRight'].includes(key)) return;
-  event.preventDefault(); const tabs = ['home', 'game', 'wardrobe', 'mind'];
-  setTab(tabs[(tabs.indexOf(currentTab) + (key === 'ArrowRight' ? 1 : 3)) % 4]); $(`tab-${currentTab}`).focus();
+  event.preventDefault(); const tabs = ['home', 'game', 'wardrobe', 'house', 'mind'];
+  setTab(tabs[(tabs.indexOf(currentTab) + (key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]); $(`tab-${currentTab}`).focus();
 });
 bridge.onTab(setTab);
 window.addEventListener('resize', () => { if (['home', 'wardrobe'].includes(currentTab)) layoutPreview(); if (currentTab === 'game') layoutGame(); });
@@ -246,9 +257,9 @@ function renderHistory() {
 }
 function renderActivity(value: Activity) {
   activity = value;
-  const descriptions: Record<string, string> = { held: 'Hängt kurz ab', fall: 'Übt sehr mutiges Fallen', jump: 'Klecks im Anflug', climb: 'Klettert an der Fensterkante', land: 'Landung mit Stil', entering: 'Kuschelt sich hinein', inside: 'Schläft in seiner Hütte', leaving: 'Zurück ins Abenteuer', trick: 'Hat einen kleinen Auftritt' };
+  const descriptions: Record<string, string> = { held: 'Hängt kurz ab', fall: 'Übt sehr mutiges Fallen', jump: 'Klecks im Anflug', climb: 'Klettert an der Fensterkante', land: 'Landung mit Stil', entering: 'Kuschelt sich hinein', inside: value.roomAction === 'bed' ? 'Schläft in seinem Bett' : value.roomAction === 'read' ? 'Blättert in seinem Bücherregal' : 'Macht es sich zu Hause gemütlich', leaving: 'Zurück ins Abenteuer', trick: 'Hat einen kleinen Auftritt' };
   $('state-label').textContent = state.paused ? 'Kleine Auszeit' : descriptions[value.mode] ?? (value.surfaceId?.startsWith('window:') ? 'Auf einer echten Fensterkante' : stateLabel(state));
-  const asleep = state.sleeping || value.insideHouse;
+  const asleep = state.sleeping || value.roomAction === 'bed';
   $('sleep-label').textContent = asleep ? 'AUFWECKEN' : 'AB IN DIE HÜTTE';
   $('sleep-detail').textContent = asleep ? 'Zeit für neue Abenteuer' : 'Ein Gesicht. Zwei Augen. Viele Zzz.';
   $('sleep').dataset.command = asleep ? 'wake' : 'sleep';
@@ -265,16 +276,18 @@ function renderState(next: PetState) {
   $('focus-detail').textContent = next.focused ? 'An. Ich halte leise Wache.' : 'Du arbeitest. Ich bin leise dabei.';
   $('pause').textContent = next.paused ? 'ZURÜCKHOLEN' : 'AUSZEIT'; $('high-score').textContent = String(next.highScore);
   if (next.reaction && next.reaction.until > Date.now()) $('comment-text').textContent = next.reaction.text;
-  $('online').querySelector('span')!.textContent = next.paused ? 'KLEINE AUSZEIT' : activity.insideHouse ? 'SCHLÄFT GEMÜTLICH' : next.focused ? 'FOKUSMODUS AKTIV' : Math.min(next.fullness, next.energy, next.joy) < 25 ? 'ZEIT FÜR ZUWENDUNG' : 'ALLES IM GRÜNEN';
+  $('online').querySelector('span')!.textContent = next.paused ? 'KLEINE AUSZEIT' : activity.insideHouse ? activity.roomAction === 'bed' ? 'SCHLÄFT GEMÜTLICH' : 'GEMÜTLICH ZU HAUSE' : next.focused ? 'FOKUSMODUS AKTIV' : Math.min(next.fullness, next.energy, next.joy) < 25 ? 'ZEIT FÜR ZUWENDUNG' : 'ALLES IM GRÜNEN';
   for (const [id, value] of [['roam', next.settings.roam], ['windows', next.settings.windows], ['show-edges', next.settings.showEdges]] as const) $<HTMLInputElement>(id).checked = value;
   $<HTMLSelectElement>('talkativeness').value = next.settings.talkativeness;
   if (document.activeElement !== $('pet-size')) $<HTMLInputElement>('pet-size').value = String(Math.round(next.settings.size * 100));
   if (document.activeElement !== $('house-position')) $<HTMLInputElement>('house-position').value = String(Math.round(next.settings.housePosition * 100));
   $('size-value').textContent = `${Math.round(next.settings.size * 100)} %`;
   $('privacy-label').replaceChildren(document.createElement('i'), document.createTextNode(next.settings.screenEnabled ? 'Nur freigegebene Apps. Bilder bleiben lokal.' : 'Lokal zu Hause. Bildwahrnehmung aus.'));
-  renderWardrobe(); renderHistory(); renderActivity(activity); renderAI(aiStatus);
+  for (const [id, field] of [['comment-interval', 'commentInterval'], ['vision-interval', 'visionInterval']] as const) { if (document.activeElement !== $(id)) $<HTMLInputElement>(id).value = String(next.settings[field]); $(`${id}-value`).textContent = `${next.settings[field]} Sek.`; }
+  $<HTMLSelectElement>('vision-quality').value = next.settings.visionQuality; $<HTMLInputElement>('ai-agency').checked = next.settings.aiAgency;
+  renderWardrobe(); renderHistory(); renderActivity(activity); renderAI(aiStatus); renderMemory(); renderHouse(); renderClock(currentClock);
   $('dock-setup').hidden = world.dock.kind === 'dock' || next.settings.dockSetupDismissed;
-  if (previous.settings.size !== next.settings.size || previous.settings.housePosition !== next.settings.housePosition || previous.settings.windows !== next.settings.windows || levelInfo(previous.xp).level !== level.level) layoutPreview();
+  if (previous.settings.size !== next.settings.size || previous.settings.houseSize !== next.settings.houseSize || previous.settings.housePosition !== next.settings.housePosition || previous.settings.windows !== next.settings.windows || levelInfo(previous.xp).level !== level.level) layoutPreview();
 }
 document.querySelectorAll<HTMLButtonElement>('[data-command]').forEach(button => button.addEventListener('click', () => {
   const command = button.dataset.command as PetCommand; bridge.command(command);
@@ -304,6 +317,9 @@ function renderAI(status: AIStatus) {
   $('screen-enable').textContent = state.settings.screenEnabled ? 'BILDWAHRNEHMUNG AUSSCHALTEN' : 'BILDWAHRNEHMUNG AKTIVIEREN';
   $('screen-dot').classList.toggle('on', state.settings.screenEnabled); $<HTMLButtonElement>('look-now').disabled = !state.settings.screenEnabled || status.phase === 'thinking';
   $('chat-note').textContent = state.settings.aiEnabled ? 'Deine Unterhaltung bleibt auf diesem Mac. Krümel antwortet mit seinem lokalen Modell.' : 'Kurze Antworten funktionieren immer. Mit lokaler KI wird Krümel gesprächiger.';
+  $<HTMLButtonElement>('show-region').disabled = !state.settings.screenEnabled;
+  $('ai-latency').textContent = status.lastLatencyMs ? `Letzte Bildreaktion: ${(status.lastLatencyMs / 1000).toFixed(1).replace('.', ',')} Sek. Kleine Bilder sind flotter; häufigere Blicke benötigen mehr Rechenleistung.` : 'Krümel dreht sich schon während der Bildanalyse um. Häufigere Blicke benötigen mehr Rechenleistung.';
+  $('attention-status').textContent = status.targetLabel ? `Zuletzt angesehen: ${status.targetLabel}` : 'Er schaut erst hin und reagiert dann.';
 }
 async function refreshApps() {
   try {
@@ -329,7 +345,7 @@ $('look-now').addEventListener('click', () => void bridge.lookNow().catch(() => 
 $('accessibility').addEventListener('click', async () => { try { const granted = await bridge.requestPermission('accessibility'); if (!granted) notice('Aktiviere Krümel unter macOS → Datenschutz & Sicherheit → Bedienungshilfen.'); } catch { notice('Die macOS-Freigabe ist gerade nicht verfügbar.'); } });
 $('dock-setup-enable').addEventListener('click', () => $('accessibility').click());
 $('dock-setup-later').addEventListener('click', () => void settings({ dockSetupDismissed: true }));
-$<HTMLSelectElement>('talkativeness').addEventListener('change', event => void settings({ talkativeness: (event.target as HTMLSelectElement).value as Settings['talkativeness'] }));
+$<HTMLSelectElement>('talkativeness').addEventListener('change', event => { const value = (event.target as HTMLSelectElement).value as Settings['talkativeness']; void settings({ talkativeness: value, ...(value !== 'custom' ? { commentInterval: { quiet: 900, normal: 90, chatty: 30 }[value] } : {}) }); });
 for (const [id, key] of [['roam', 'roam'], ['windows', 'windows'], ['show-edges', 'showEdges']] as const) $(id).addEventListener('change', event => void settings({ [key]: (event.target as HTMLInputElement).checked }));
 function renderWorld(next: World) {
   world = next;
@@ -340,5 +356,73 @@ function renderWorld(next: World) {
   $<HTMLButtonElement>('accessibility').disabled = next.permissions.accessibility;
   if (wantsScreen && next.permissions.capture && state.settings.aiEnabled) { wantsScreen = false; void settings({ screenEnabled: true }); }
 }
+function drawPixels(context: CanvasRenderingContext2D, grid: ReturnType<typeof characterGrid>, scale: number, left = 0, top = 0) {
+  grid.forEach((row, y) => row.forEach((color, x) => { if (color) { context.fillStyle = color; context.fillRect(Math.round(left + x * scale), Math.round(top + y * scale), Math.max(1, Math.round(left + (x + 1) * scale) - Math.round(left + x * scale)), Math.max(1, Math.round(top + (y + 1) * scale) - Math.round(top + y * scale))); } }));
+}
+function renderHouse() {
+  const icon = `${state.settings.houseColor}:${state.settings.houseStyle}`;
+  document.querySelectorAll<HTMLButtonElement>('[data-house-style]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.houseStyle === state.settings.houseStyle));
+    if (icon !== houseIconKey) { const canvas = button.querySelector('canvas')!; canvas.width = 128; canvas.height = 112; const context = canvas.getContext('2d')!; drawPixels(context, houseGrid(state.settings.houseColor, false, false, button.dataset.houseStyle as Settings['houseStyle']), 2); drawPixels(context, houseGrid(state.settings.houseColor, true, false, button.dataset.houseStyle as Settings['houseStyle']), 2); }
+  }); houseIconKey = icon;
+  if (document.activeElement !== $('house-size')) $<HTMLInputElement>('house-size').value = String(Math.round(state.settings.houseSize * 100));
+  $('house-size-value').textContent = `${Math.round(state.settings.houseSize * 100)} %`;
+  $<HTMLInputElement>('day-night').checked = state.settings.dayNight;
+  const time = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  for (const [id, value] of [['sleep-time', state.settings.sleepTime], ['wake-time', state.settings.wakeTime]] as const) if (document.activeElement !== $(id)) $<HTMLInputElement>(id).value = time(value);
+  const key = JSON.stringify([state.house, state.settings.palette, state.settings.hat, levelInfo(state.xp).stage, state.sleeping, currentClock.time, currentClock.night]);
+  if (key === housePreviewKey) return; housePreviewKey = key;
+  const canvas = $<HTMLCanvasElement>('house-preview'), ctx = canvas.getContext('2d')!; ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawPixels(ctx, roomGrid(state.house, currentClock.night), 4);
+  const hour = Number(currentClock.time.slice(0, 2)), minute = Number(currentClock.time.slice(3));
+  const items = [...state.house.furniture].sort((a, b) => (a.kind === 'rug' ? 0 : a.y) - (b.kind === 'rug' ? 0 : b.y));
+  const paint = (item: typeof items[number]) => { const info = furnitureInfo(item.kind); drawPixels(ctx, furnitureGrid(item.kind, item.variant, 0, currentClock.night, hour, minute), 4, (item.x - info.width / 2) * 4, (item.y - info.height) * 4); };
+  const look = { palette: state.settings.palette, hat: state.settings.hat, stage: levelInfo(state.xp).stage };
+  if (state.sleeping) {
+    items.forEach(paint); const bed = items.find(item => item.kind === 'bed')!;
+    drawPixels(ctx, sleepingFaceGrid(look), 3, (bed.x - 9) * 4 - 36, (bed.y - 10) * 4 - 48);
+  } else {
+    items.filter(item => item.y <= 86 || item.kind === 'rug').forEach(paint);
+    drawPixels(ctx, characterGrid('look', 0, look), 3, 83 * 4 - 72, 86 * 4 - 108);
+    items.filter(item => item.y > 86 && item.kind !== 'rug').forEach(paint);
+  }
+}
+function renderMemory() {
+  const key = JSON.stringify([state.memory, state.settings.memoryEnabled]); if (key === memoryKey) return; memoryKey = key;
+  $<HTMLInputElement>('memory-enable').checked = state.settings.memoryEnabled;
+  $('memory-count').textContent = `${state.memory.records.length} ERINNERUNGEN${state.settings.memoryEnabled ? '' : ' · PAUSIERT'}`;
+  const list = $('memory-list'); list.replaceChildren();
+  if (!state.memory.records.length) { const p = document.createElement('p'); p.className = 'tiny'; p.textContent = 'Hier sammeln sich eure gemeinsamen Entdeckungen und Dinge, die du ihm erzählst.'; list.appendChild(p); }
+  for (const record of [...state.memory.records].reverse()) {
+    const item = document.createElement('div'); item.className = 'memory-record';
+    const content = document.createElement('div'), label = document.createElement('small'), text = document.createElement('p'), forget = document.createElement('button');
+    label.textContent = `${record.kind === 'preference' ? 'VON DIR GEMERKT' : record.kind === 'shared' ? 'GEMEINSAM ERLEBT' : 'ENTDECKT'}${record.count > 1 ? ` · ${record.count}×` : ''}`;
+    text.textContent = record.text; forget.textContent = '×'; forget.setAttribute('aria-label', `Erinnerung löschen: ${record.text}`); forget.addEventListener('click', () => void bridge.forgetMemory(record.id)); content.append(label, text); item.append(content, forget); list.appendChild(item);
+  }
+  const interests = $('memory-interests'); interests.replaceChildren();
+  Object.entries(state.memory.interests).filter(([, value]) => value >= 8).sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([subject]) => { const chip = document.createElement('span'); chip.textContent = SUBJECT_NAMES[subject as keyof typeof SUBJECT_NAMES]; interests.appendChild(chip); });
+}
+function renderClock(value: ClockStatus) {
+  currentClock = value;
+  const phase = value.phase === 'night' ? 'NACHT' : value.phase === 'morning' ? 'GUTEN MORGEN' : value.phase === 'evening' ? 'ABEND' : 'TAG';
+  $('clock-summary').textContent = `${value.time} · ${phase}`; $('house-clock').textContent = `${value.phase === 'night' ? '☾' : '☀'} ${value.time} · ${phase}`;
+  const awake = value.awakeUntil > Date.now() ? new Date(value.awakeUntil).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
+  $('clock-detail').textContent = !state.settings.dayNight ? 'Du bestimmst gerade selbst, wann Krümel schlafen geht.' : awake && value.night ? `Heute noch bis ${awake} Uhr wach. Danach geht er wieder ins Bett.` : value.sleeping ? 'Es ist seine Nachtruhe. In der Hütte brennt ein kleines Licht.' : 'Gerade ist aktive Kleckszeit. Abends zieht er sich von selbst zurück.';
+}
+$('enter-house').addEventListener('click', () => bridge.command('open-house')); $('house-open').addEventListener('click', () => bridge.command('open-house'));
+$('stay-awake').addEventListener('click', () => bridge.command('stay-awake'));
+$('show-region').addEventListener('click', () => bridge.showRegion());
+$('memory-clear').addEventListener('click', () => void bridge.forgetMemory()); $('memory-enable').addEventListener('change', event => void settings({ memoryEnabled: (event.target as HTMLInputElement).checked }));
+$('memory-open').addEventListener('click', () => $('memory-card').scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+$('ai-agency').addEventListener('change', event => void settings({ aiAgency: (event.target as HTMLInputElement).checked }));
+$('day-night').addEventListener('change', event => void settings({ dayNight: (event.target as HTMLInputElement).checked }));
+for (const [id, field] of [['sleep-time', 'sleepTime'], ['wake-time', 'wakeTime']] as const) $(id).addEventListener('change', event => { const parts = (event.target as HTMLInputElement).value.split(':').map(Number); if (parts.length === 2 && parts.every(Number.isFinite)) void settings({ [field]: parts[0] * 60 + parts[1] }); });
+document.querySelectorAll<HTMLButtonElement>('[data-house-style]').forEach(button => button.addEventListener('click', () => void settings({ houseStyle: button.dataset.houseStyle as Settings['houseStyle'] })));
+$('vision-quality').addEventListener('change', event => void settings({ visionQuality: (event.target as HTMLSelectElement).value as Settings['visionQuality'] }));
+for (const [id, field, divisor] of [['house-size', 'houseSize', 100], ['comment-interval', 'commentInterval', 1], ['vision-interval', 'visionInterval', 1]] as const) {
+  let timer: ReturnType<typeof setTimeout>; $(id).addEventListener('input', event => { clearTimeout(timer); const value = Number((event.target as HTMLInputElement).value); $(`${id}-value`).textContent = field === 'houseSize' ? `${value} %` : `${value} Sek.`; timer = setTimeout(() => void settings({ [field]: value / divisor, ...(field === 'commentInterval' ? { talkativeness: 'custom' as const } : {}) }), 120); });
+}
+bridge.onClock(value => { renderClock(value); renderHouse(); });
+bridge.onAttention(value => { currentAttention = value; if (value) $('attention-status').textContent = value.phase === 'ready' ? `Schaut auf: ${value.label}` : `Schaut sich ${value.label} an …`; });
 bridge.onState(renderState); bridge.onWorld(renderWorld); bridge.onActivity(renderActivity); bridge.onAIStatus(renderAI);
 await setupGame(); renderState(state); renderWorld(world); setTab(pendingTab); layoutPreview();

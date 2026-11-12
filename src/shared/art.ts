@@ -26,10 +26,10 @@ function painter(grid: PixelGrid) {
   };
 }
 export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appearance = { palette: 'biscuit', hat: 'leaf', stage: 0 }): PixelGrid {
-  const mapped: Pose = ['run', 'climb', 'think', 'proud', 'look', 'wave', 'stretch', 'dance'].includes(pose) ? 'idle'
+  const mapped: Pose = pose === 'run' ? 'walk' : ['climb', 'think', 'proud', 'look', 'wave', 'stretch', 'dance'].includes(pose) ? 'idle'
     : ['fall', 'held'].includes(pose) ? 'held' : ['yawn', 'sneeze'].includes(pose) ? 'happy'
-    : ['land', 'sit', 'roll'].includes(pose) ? 'eat' : pose;
-  const squish = ['land', 'sit', 'roll'].includes(pose) || pose === 'eat' && frame % 2 === 0;
+    : ['land', 'sit', 'roll', 'perch'].includes(pose) ? 'eat' : pose;
+  const squish = ['land', 'sit', 'roll', 'perch'].includes(pose) || pose === 'eat' && frame % 2 === 0;
   const source = pixelGrid(mapped, squish ? 0 : frame % 4);
   const src = painter(source), p = PALETTE;
   if (appearance.hat !== 'leaf') src(0, 0, 32, 7, null);
@@ -54,8 +54,8 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
   const remap: Record<string, string> = { [p.cream]: colors.body, [p.light]: colors.light, [p.shade]: colors.shade, [p.deep]: colors.deep, [p.blush]: colors.blush, [p.mint]: colors.accent };
   let grid = empty(48, 48);
   source.forEach((row, y) => row.forEach((color, x) => {
-    if (!color) return;
-    let px = x + 8, py = y + 8;
+    if (!color || pose === 'perch' && y >= 25) return;
+    let px = x + 8, py = y + 8 + (pose === 'perch' ? 3 : 0);
     if (pose === 'stretch' && y < 26) py -= Math.round((26 - y) / 10);
     if (pose === 'dance' && y < 25) px += frame % 2 === 0 ? -1 : 1;
     if (grid[py]?.[px] !== undefined) grid[py][px] = remap[color] ?? color;
@@ -82,7 +82,7 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
     if (frame % 3 === 1) { box(39, 24, 3, 2, '#c2d3ce'); box(43, 21, 2, 2, '#c2d3ce'); box(43, 28, 3, 2, '#c2d3ce'); }
   }
   if (pose === 'eat' && frame % 2) { box(26, 28, 2, 2, colors.deep); box(30, 31, 1, 1, colors.shade); box(19, 29, 1, 1, colors.deep); }
-  const brim = (squish ? 20 : 15) + (pose === 'stretch' ? -2 : 0) + (pose === 'fall' && frame % 3 === 1 ? -2 : 0);
+  const brim = (squish ? 20 : 15) + (pose === 'perch' ? 3 : 0) + (pose === 'stretch' ? -2 : 0) + (pose === 'fall' && frame % 3 === 1 ? -2 : 0);
   if (appearance.hat === 'cowboy') {
     box(18, brim - 9, 12, 2, ink); box(16, brim - 7, 16, 7, ink);
     box(18, brim - 7, 12, 5, '#bb8856'); box(19, brim - 7, 5, 1, '#d8ad6a');
@@ -100,6 +100,12 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
     box(17, brim - 10, 1, 5, '#e4bd62'); box(24, brim - 12, 1, 7, '#e4bd62'); box(31, brim - 10, 1, 5, '#e4bd62');
     box(18, brim - 3, 2, 2, '#da9283'); box(24, brim - 3, 2, 2, '#87b6a8'); box(29, brim - 3, 2, 2, '#da9283');
   }
+  if (pose === 'perch') {
+    const left = frame % 2 ? 0 : 2;
+    box(18, 36, 3, 5 + left, ink); box(27, 36, 3, 7 - left, ink);
+    box(18, 39 + left, 5, 2, ink); box(26, 41 - left, 5, 2, ink);
+    box(19, 39 + left, 3, 1, colors.deep); box(27, 41 - left, 3, 1, colors.deep);
+  }
   if (pose === 'roll') {
     const rotated = empty(48, 48), draw = painter(rotated), turns = frame % 4;
     grid.forEach((row, y) => row.forEach((color, x) => {
@@ -115,7 +121,7 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
   return grid;
 }
 
-export function houseGrid(color: Settings['houseColor'], front = false, asleep = false): PixelGrid {
+export function houseGrid(color: Settings['houseColor'], front = false, asleep = false, style: Settings['houseStyle'] = 'cottage'): PixelGrid {
   const grid = empty(HOUSE_WIDTH, HOUSE_HEIGHT), box = painter(grid), ink = '#30352f';
   const roof = color === 'sage' ? '#89a98a' : color === 'blue' ? '#8da7b7' : '#c98b70';
   const roofShade = color === 'sage' ? '#64866e' : color === 'blue' ? '#667f99' : '#9e675a';
@@ -142,13 +148,21 @@ export function houseGrid(color: Settings['houseColor'], front = false, asleep =
   box(30, 20, 1, 4, ink); box(33, 20, 1, 1, ink); box(32, 21, 1, 2, ink); box(33, 23, 1, 1, ink);
   if (front) { box(7, 53, 50, 3, ink); box(9, 53, 46, 1, '#bdac85'); }
   box(48, 33, 3, 5, ink); box(49, 34, 1, 3, asleep ? '#f5d68e' : '#b8bda2');
+  if (style === 'stone') {
+    grid.forEach((row, y) => row.forEach((pixel, x) => { if (pixel === '#e8d8af') grid[y][x] = (Math.floor(y / 5) + Math.floor(x / 8)) % 2 ? '#a8b3b1' : '#c2c9bc'; if (pixel === '#cfbc92') grid[y][x] = '#889b95'; }));
+    box(10, 27, 9, 2, '#d3d8c4'); box(44, 43, 8, 2, '#d3d8c4');
+  } else if (style === 'forest') {
+    for (const x of [9, 51]) for (let y = 25; y < 49; y += 5) { box(x, y, 3, 5, '#6d8e68'); box(x - 2, y + 1, 3, 2, '#a0b47c'); }
+    box(13, 45, 5, 2, '#c9988b'); box(46, 39, 4, 2, '#dec087');
+  }
   return grid;
 }
-export function sleepingFaceGrid(appearance: Appearance, frame = 0): PixelGrid {
+export function sleepingFaceGrid(appearance: Appearance, frame = 0, asleep = true): PixelGrid {
   const grid = empty(24, 16), box = painter(grid), p = PALETTES[appearance.palette], ink = '#30352f';
   box(6, 2, 12, 1, ink); box(3, 3, 18, 2, ink); box(2, 5, 20, 9, ink); box(4, 14, 16, 2, ink);
   box(6, 3, 12, 1, p.body); box(4, 4, 16, 10, p.body); box(3, 6, 18, 7, p.body); box(5, 14, 14, 1, p.shade);
   box(5, 8, 4, 1, ink); box(15, 8, 4, 1, ink); box(4, 10, 3, 1, p.blush); box(17, 10, 3, 1, p.blush);
   box(11, 11, 2, frame % 2 ? 2 : 1, ink);
+  if (!asleep && frame % 2 === 0) { box(6, 6, 2, 3, ink); box(16, 6, 2, 3, ink); box(6, 6, 1, 1, '#fffdf5'); box(16, 6, 1, 1, '#fffdf5'); }
   return grid;
 }

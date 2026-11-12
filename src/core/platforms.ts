@@ -31,7 +31,7 @@ export function windowSurfaces(windows: NativeFrame['windows'], viewport: Rect, 
   }
   return surfaces;
 }
-export function createWorld(viewport: Rect, workArea: Rect, scaleFactor: number, native: NativeFrame | null, options: { bodyHeight: number; footHalfWidth: number; windows: boolean; housePosition: number }): World {
+export function createWorld(viewport: Rect, workArea: Rect, scaleFactor: number, native: NativeFrame | null, options: { bodyHeight: number; footHalfWidth: number; windows: boolean; housePosition: number; houseSize?: number }): World {
   const frame = native?.dock?.frame;
   const exact = native?.dock && ['accessibility', 'window'].includes(native.dock.source) && native.dock.orientation === 'bottom';
   const validDock = exact && frame && frame.width >= 200 && frame.height < 250;
@@ -43,12 +43,12 @@ export function createWorld(viewport: Rect, workArea: Rect, scaleFactor: number,
     right: validDock ? Math.min(viewport.width, frame.x + frame.width - viewport.x) : viewport.width,
     y: dockY,
   };
-  const houseMargin = 92;
+  const houseMargin = Math.min((dock.right - dock.x) / 2, 84 * (options.houseSize ?? 1) + 8);
   const houseX = Math.max(dock.x + houseMargin, Math.min(dock.right - houseMargin, dock.x + (dock.right - dock.x) * options.housePosition));
   return {
     bounds: viewport, workArea, scaleFactor,
     surfaces: [dock, ...(options.windows && native ? windowSurfaces(native.windows, viewport, options.bodyHeight, options.footHalfWidth) : [])],
-    dock, house: { x: houseX, y: dock.y, surfaceId: dock.id }, dockSource: native?.dock?.source ?? 'reserved',
+    dock, house: { x: houseX, y: dock.y, surfaceId: dock.id, scale: options.houseSize ?? 1 }, dockSource: native?.dock?.source ?? 'reserved',
     permissions: native?.permissions ?? { accessibility: false, capture: false }, nativeAvailable: !!native?.screens.length,
     timestamp: Date.now(),
   };

@@ -1,8 +1,9 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import 'pixi.js/unsafe-eval';
 import { characterGrid, FOOT_BASELINE, houseGrid, sleepingFaceGrid, type Appearance } from '../shared/art.ts';
+import { lookingGrid } from '../shared/looking.ts';
 import type { PixelGrid } from '../shared/pixels.ts';
-import type { Pose, Settings } from '../shared/types.ts';
+import type { LookDirection, Pose, Settings } from '../shared/types.ts';
 const cache = new Map<string, Texture>();
 export function gridTexture(grid: PixelGrid, key: string): Texture {
   const cached = cache.get(key);
@@ -11,7 +12,9 @@ export function gridTexture(grid: PixelGrid, key: string): Texture {
   const context = canvas.getContext('2d')!;
   grid.forEach((row, y) => row.forEach((color, x) => { if (color) { context.fillStyle = color; context.fillRect(x, y, 1, 1); } }));
   const texture = Texture.from(canvas); texture.source.scaleMode = 'nearest'; cache.set(key, texture);
-  if (cache.size > 500) { const oldest = cache.keys().next().value; if (oldest) { cache.get(oldest)?.destroy(true); cache.delete(oldest); } }
+  // An evicted texture can still belong to a visible sprite. Pixi's texture GC
+  // handles the GPU resource after its users disappear; never destroy it here.
+  if (cache.size > 900) { const oldest = cache.keys().next().value; if (oldest) cache.delete(oldest); }
   return texture;
 }
 const appearanceKey = (appearance: Appearance) => `${appearance.palette}:${appearance.hat}:${appearance.stage}`;
@@ -26,32 +29,34 @@ export class PixelPet extends Container {
     this.body.anchor.set(.5, FOOT_BASELINE / 48); this.body.scale.set(scale); this.addChild(this.body);
   }
   configure(scale: number, appearance: Appearance) { this.pixelScale = scale; this.appearance = appearance; }
-  pose(pose: Pose, frame: number, facing = 1) {
+  pose(pose: Pose, frame: number, facing = 1, direction: LookDirection = 'front', eyeX = 0, eyeY = 0) {
     frame = Math.floor(frame) % 4;
-    const key = `pet:${appearanceKey(this.appearance)}:${pose}:${frame}`;
-    if (key !== this.current) { this.body.texture = gridTexture(characterGrid(pose, frame, this.appearance), key); this.current = key; }
+    const key = `pet:${appearanceKey(this.appearance)}:${pose}:${frame}:${direction}:${eyeX}:${eyeY}`;
+    if (key !== this.current) { this.body.texture = gridTexture(lookingGrid(pose, frame, this.appearance, direction, eyeX, eyeY), key); this.current = key; }
     this.body.scale.set(this.pixelScale * facing, this.pixelScale);
   }
 }
 export class PixelHouse {
   back = new Sprite(); front = new Sprite(); face = new Sprite();
-  private houseKey = ''; private faceKey = '';
+  private houseKey = ''; private faceKey = ''; private scale = 1;
   constructor() {
     for (const sprite of [this.back, this.front]) { sprite.anchor.set(.5, 1); sprite.scale.set(2.5); }
     this.face.anchor.set(.5, 1); this.face.scale.set(2.5);
   }
-  update(settings: Settings, appearance: Appearance, asleep: boolean, frame = 0) {
-    const houseKey = `${settings.houseColor}:${asleep}`;
+  update(settings: Settings, appearance: Appearance, occupied: boolean, frame = 0, asleep = occupied, night = false) {
+    this.scale = settings.houseSize;
+    for (const sprite of [this.back, this.front, this.face]) sprite.scale.set(2.5 * settings.houseSize);
+    const houseKey = `${settings.houseColor}:${settings.houseStyle}:${asleep || night}`;
     if (this.houseKey !== houseKey) {
       for (const [name, sprite] of [['back', this.back], ['front', this.front]] as const) {
-        sprite.texture = gridTexture(houseGrid(settings.houseColor, name === 'front', asleep), `house:${houseKey}:${name}`);
+        sprite.texture = gridTexture(houseGrid(settings.houseColor, name === 'front', asleep || night, settings.houseStyle), `house:${houseKey}:${name}`);
       }
       this.houseKey = houseKey;
     }
-    const faceKey = `${appearanceKey(appearance)}:${frame % 2}`;
-    if (faceKey !== this.faceKey) { this.face.texture = gridTexture(sleepingFaceGrid(appearance, frame), `face:${faceKey}`); this.faceKey = faceKey; }
+    const faceKey = `${appearanceKey(appearance)}:${frame % 2}:${asleep}`;
+    if (faceKey !== this.faceKey) { this.face.texture = gridTexture(sleepingFaceGrid(appearance, frame, asleep), `face:${faceKey}`); this.faceKey = faceKey; }
   }
-  position(x: number, y: number) { this.back.position.set(x, y); this.front.position.set(x, y); this.face.position.set(x, y - 8); }
+  position(x: number, y: number) { this.back.position.set(x, y); this.front.position.set(x, y); this.face.position.set(x, y - 8 * this.scale); }
 }
 export function makeGlyph(kind: 'heart' | 'star' | 'dust' | 'z' | 'Z' | 'cookie' | 'pepper'): Sprite {
   const patterns: Record<typeof kind, { rows: string[]; color: string }> = {

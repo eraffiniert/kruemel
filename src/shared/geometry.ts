@@ -4,13 +4,13 @@ export function contains(rect: Rect, x: number, y: number): boolean {
   return x >= rect.x && y >= rect.y && x < rect.x + rect.width && y < rect.y + rect.height;
 }
 
-export function validHitReport(value: unknown, bounds: Rect): value is HitReport {
+export function validHitReport(value: unknown, bounds: Rect, interior = false): value is HitReport {
   if (!value || typeof value !== 'object') return false;
   const data = value as Record<string, unknown>;
-  return typeof data.dragging === 'boolean' && Array.isArray(data.regions) && data.regions.length <= 8 && data.regions.every(region => {
+  return typeof data.dragging === 'boolean' && Array.isArray(data.regions) && data.regions.length <= 14 && data.regions.every(region => {
     if (!region || typeof region !== 'object') return false;
     return ['x', 'y', 'width', 'height'].every(key => typeof region[key] === 'number' && Number.isFinite(region[key]))
-      && region.width > 0 && region.width <= 560 && region.height > 0 && region.height <= 320
+      && region.width > 0 && region.width <= (interior ? 960 : 560) && region.height > 0 && region.height <= (interior ? 620 : 320)
       && region.x >= -560 && region.x <= bounds.width + 560 && region.y >= -320 && region.y <= bounds.height + 320;
   });
 }

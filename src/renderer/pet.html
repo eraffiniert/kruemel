@@ -9,6 +9,13 @@
 </head>
 <body>
   <div id="speech" role="status" hidden><span id="speech-source">KRÜMEL</span><button id="dismiss" aria-label="Kommentar schließen">×</button><p id="speech-text"></p><div id="responses"></div></div>
+  <section id="room-tools" aria-label="Krümels Haus einrichten" hidden>
+    <div class="room-heading"><span>⌂ KRÜMELS KLEINES ZUHAUSE</span><div><button id="room-edit" aria-pressed="false">EINRICHTEN</button><button id="room-bed">INS BETT</button><button id="room-leave">RAUSGEHEN</button><button id="room-close" aria-label="Hausansicht zuklappen">×</button></div></div>
+    <div id="room-catalog" aria-label="Möbel hinzufügen" hidden></div>
+    <div id="room-palette" hidden><div><span>WÄNDE</span><div id="room-walls"></div><span>BODEN</span><div id="room-floors"></div></div><div><button id="room-variant" disabled>FARBE WECHSELN</button><button id="room-delete" disabled>ENTFERNEN</button><button id="room-undo" disabled>ZURÜCK</button></div></div>
+    <p id="room-caption">Willkommen in Krümels Zuhause.</p>
+  </section>
+  <div id="selection-layer" hidden><div id="selection-window"></div><div id="selection-area" hidden></div><div class="selection-message"><span>Zeig Krümel etwas: Ziehe einen Rahmen im freigegebenen Fenster.</span><button id="selection-cancel">ABBRECHEN · ESC</button></div></div>
   <script type="module" src="./pet.js"></script>
 </body>
 </html>

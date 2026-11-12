@@ -1,4 +1,4 @@
-Krümel 0.5 uses the following third-party components:
+Krümel 0.6 uses the following third-party components:
 
 Electron 45.3.0 and Chromium
 https://www.electronjs.org/
