@@ -33,8 +33,8 @@ const actions=new PetActions(bridge,report);
 let journey:{token:string;from:{x:number;y:number};to:{x:number;y:number};elapsed:number}|null=null;
 let returningToken:string|null=null;
 if (state.room.inside) { motion.restoreInside(); interior.entered(state.room.x); }
-edges.zIndex = 0; house.back.zIndex = 1; shadow.zIndex = 2; house.front.zIndex = 4; interior.zIndex = 5; house.face.zIndex = 7; pet.zIndex = 8;
-app.stage.addChild(edges, house.back, shadow, house.front, interior, house.face, pet);
+edges.zIndex = 0; house.back.zIndex = 1; shadow.zIndex = 2; house.resident.zIndex=3;house.front.zIndex = 4; interior.zIndex = 5; house.face.zIndex = 7; pet.zIndex = 8;
+app.stage.addChild(edges, house.back, shadow, house.resident, house.front, interior, house.face, pet);
 const speech = document.querySelector<HTMLDivElement>('#speech')!, speechText = document.querySelector<HTMLParagraphElement>('#speech-text')!, responses = document.querySelector<HTMLDivElement>('#responses')!;
 const source = document.querySelector<HTMLSpanElement>('#speech-source')!, close = document.querySelector<HTMLButtonElement>('#dismiss')!;
 let clock = 0, lastReport = 0, lastZ = 0, lastHeart = 0, lastStroke = 0, strokeDistance = 0, dismissed = -1, previousMode = motion.mode;
@@ -81,7 +81,7 @@ bridge.onAvatar(next=>{
   }else if(next.phase==='returning'){
     journey=null;const p=next.point??{x:world.bounds.x+world.house.x-100,y:world.bounds.y+world.house.y-150};motion.dropFrom(p.x-world.bounds.x,p.y-world.bounds.y);returningToken=next.token;
   }else if(next.phase==='desktop'){returningToken=null;journey=null;}
-  if(next.phase==='mounted'){pet.visible=false;shadow.visible=false;house.face.visible=false;speech.hidden=true;app.canvas.dataset.petVisible='false';app.render();}
+  if(next.phase==='mounted'){pet.visible=false;shadow.visible=false;house.face.visible=false;house.resident.visible=false;speech.hidden=true;app.canvas.dataset.petVisible='false';app.render();}
   report();
 });
 bridge.onState(next => {
@@ -189,7 +189,7 @@ app.ticker.add(ticker => {
   const reaction = state.reaction && state.reaction.until > Date.now() ? state.reaction : null;
   const snack = items.target;
   const desktop=avatar.phase==='desktop';
-  actions.update(lastPointer.x,lastPointer.y,desktop&&petHit(lastPointer.x,lastPointer.y),anchor(),desktop&&!paused&&!press&&!items.dragging&&!interior.expanded&&!['jump','fall','held','climb','swing'].includes(motion.mode));
+  actions.update(lastPointer.x,lastPointer.y,desktop&&petHit(lastPointer.x,lastPointer.y),anchor(),desktop&&!paused&&!press&&!items.dragging&&!interior.expanded&&!['jump','fall','held','climb','swing'].includes(motion.mode),body().height,motion.supportId===world.dock.id||motion.y-body().height*.5+101>world.dock.y-6?world.dock.y:undefined);
   if (snack && snack.physics.surfaceId && !state.sleeping && !paused && desktop&&!actions.open&&!items.dragging && !snack.physics.eating && motion.mode !== 'held') motion.travelTo(snack.physics.surfaceId, snack.physics.x, 150);
   if(journey&&!paused){journey.elapsed+=dt;const t=journey.elapsed/.9,p=transferPoint(journey.from,journey.to,t);motion.x=p.x;motion.y=p.y;if(t>=1){const token=journey.token;journey=null;bridge.avatarArrived(token);}}
   else motion.tick(dt, { sleeping: state.sleeping, focused: state.focused, paused:paused||avatar.phase==='mounted'||avatar.phase==='departing'||actions.open, roam: state.settings.roam, busy: !!reaction || press !== null || !!items.target, keepInside: interior.expanded });
@@ -230,8 +230,8 @@ app.ticker.add(ticker => {
   pet.visible = avatarIsAt(avatar,'desktop')&&!(avatar.phase==='departing'&&!journey)&&!motion.insideHouse && !state.paused;pet.alpha=journey?Math.min(1,(1-journey.elapsed/.9)*4):1; pet.scale.set(motion.mode === 'entering' ? 1 - motion.enteringProgress * .35 : motion.mode === 'leaving' ? .65 + Math.min(1, motion.elapsed) * .35 : 1);
   pet.zIndex = ['entering', 'leaving'].includes(motion.mode) && !interior.expanded ? 3 : 8;
   const asleep = motion.insideHouse && interior.life.resting && state.sleeping;
-  house.update(state.settings, appearance(), motion.insideHouse, Math.floor(clock * .8) % 2, asleep, clockStatus.dark ?? clockStatus.night); house.position(world.house.x, world.house.y);
-  house.back.visible = house.front.visible = !interior.expanded; house.face.visible = desktop&&motion.insideHouse && !interior.expanded && !state.paused;
+  house.update(state.settings, appearance(), motion.insideHouse, Math.floor(clock * .8) % 2, asleep, clockStatus.dark ?? clockStatus.night,{x:interior.life.x,pose:interior.residentPose,frame:interior.residentFrame,facing:interior.life.facing}); house.position(world.house.x, world.house.y);
+  house.back.visible = house.front.visible = !interior.expanded; house.face.visible = desktop&&asleep && !interior.expanded && !state.paused;house.resident.visible=desktop&&motion.insideHouse&&!asleep&&!interior.expanded&&!state.paused;
   const under = world.surfaces.filter(surface => motion.x >= surface.x && motion.x <= surface.right && surface.y >= motion.y - 1).sort((a, b) => a.y - b.y)[0];
   shadow.visible = avatarIsAt(avatar,'desktop')&&!!under && !motion.insideHouse && !dragging;
   if (under) { shadow.position.set(motion.x, under.y); shadow.scale.set(petScale(state) * Math.max(.3, 1 - (under.y - motion.y) / 600), 1.2); shadow.alpha = .13 * Math.max(.15, 1 - (under.y - motion.y) / 700); }
@@ -243,6 +243,7 @@ app.ticker.add(ticker => {
   app.canvas.dataset.cookies = JSON.stringify(snacks.map(i => ({ id: i.physics.id, x: i.physics.x, y: i.physics.y, held: i.physics.held, surface: i.physics.surfaceId }))); app.canvas.dataset.items = JSON.stringify(items.snapshots()); app.canvas.dataset.bin = JSON.stringify(items.regions().at(-1)); app.canvas.dataset.mood = moodOf(state);
   app.canvas.dataset.view = lastView; app.canvas.dataset.inside = String(motion.insideHouse); app.canvas.dataset.room = interior.life.action;
   app.canvas.dataset.flight=motion.flight;app.canvas.dataset.avatar=avatar.phase;app.canvas.dataset.petVisible=String(pet.visible);app.canvas.dataset.edges=String(state.settings.showEdges);app.canvas.dataset.pet=JSON.stringify({x:motion.x,y:motion.y,mode:motion.mode,flight:motion.flight,rotation:motion.swingAngle});
+  app.canvas.dataset.houseResident=JSON.stringify({awake:house.resident.visible,sleeping:house.face.visible,x:house.resident.x,roomX:interior.life.x,pose:interior.residentPose});
   updateSpeech(); if (clock - lastReport > (items.dragging || snacks.some(i => !i.physics.settled) ? .025 : .12)) { lastReport = clock; report(); }
 });
 report();

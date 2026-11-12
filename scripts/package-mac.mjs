@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { copyModel } from './copy-model.mjs';
-import { MODEL } from '../src/services/ollama.ts';
+import { MODELS } from '../src/services/ollama.ts';
 
 if (process.platform !== 'darwin') throw new Error('Dieser Build benötigt macOS.');
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -35,9 +35,10 @@ await Promise.all([
   rm(path.join(resources, 'default_app.asar'), { force: true }),
 ]);
 const modelSource = process.env.KRUEMEL_MODELS_DIR ?? path.resolve(root, '../../work/ollama-models');
-const modelInfo = await copyModel(modelSource, path.join(payload, 'runtime/models'), MODEL);
+const bundledModels=[];for(const model of MODELS)bundledModels.push(await copyModel(modelSource,path.join(payload,'runtime/models'),model));
+const modelInfo={models:bundledModels,bytes:bundledModels.reduce((sum,m)=>sum+m.bytes,0)};
 await writeFile(path.join(payload, 'runtime/model-info.json'), JSON.stringify(modelInfo, null, 2));
-console.log(`Lokales Modell gebündelt: ${modelInfo.model} (${(modelInfo.bytes / 1e9).toFixed(2)} GB).`);
+console.log(`Lokale Modelle gebündelt: ${bundledModels.map(m=>m.model).join(' + ')} (${(modelInfo.bytes / 1e9).toFixed(2)} GB).`);
 const source = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
 await writeFile(path.join(payload, 'package.json'), JSON.stringify({ name: source.name, productName: source.productName, version: source.version, main: 'dist/main.cjs' }, null, 2));
 await rename(path.join(contents, 'MacOS/Electron'), path.join(contents, 'MacOS/Kruemel'));

@@ -1,6 +1,6 @@
 export type ReactionKind = 'hello' | 'pet' | 'feed' | 'play' | 'sleep' | 'wake' | 'focus' | 'held' | 'wish' | 'ai' | 'evolve' | 'chat' | 'autonomy' | 'tease' | 'comfort' | 'mischief' | 'rabbit';
 export type PetCommand = 'pet' | 'feed' | 'play' | 'sleep' | 'wake' | 'focus' | 'recall' | 'pause' | 'resume' | 'home' | 'explore' | 'trick' | 'wish' | 'later' | 'clear-chat' | 'open-house' | 'close-house' | 'stay-awake' | 'tease' | 'tickle' | 'comfort' | 'apologize' | 'hang' | 'rabbit-feed' | 'rabbit-play';
-export type Pose = 'idle' | 'walk' | 'run' | 'happy' | 'eat' | 'sleep' | 'held' | 'sulk' | 'jump' | 'fall' | 'land' | 'wave' | 'dance' | 'stretch' | 'roll' | 'sneeze' | 'look' | 'think' | 'yawn' | 'proud' | 'climb' | 'sit' | 'perch' | 'hang' | 'glide' | 'read' | 'sad' | 'annoyed' | 'love' | 'drink' | 'type' | 'guitar';
+export type Pose = 'idle' | 'walk' | 'run' | 'happy' | 'eat' | 'sleep' | 'held' | 'sulk' | 'jump' | 'fall' | 'land' | 'wave' | 'dance' | 'stretch' | 'roll' | 'sneeze' | 'look' | 'think' | 'yawn' | 'proud' | 'climb' | 'sit' | 'perch' | 'hang' | 'glide' | 'read' | 'sad' | 'annoyed' | 'love' | 'drink' | 'type' | 'guitar' | 'paint';
 export type PaletteName = 'biscuit' | 'mint' | 'peach' | 'lavender' | 'midnight';
 export type HatName = 'leaf' | 'cowboy' | 'beanie' | 'crown' | 'none' | 'wizard' | 'beret' | 'headphones' | 'flower' | 'cap' | 'frog';
 export type OutfitName = 'none' | 'scarf' | 'overalls' | 'raincoat' | 'pajamas' | 'cape' | 'sweater';
@@ -26,9 +26,9 @@ export interface MemoryRecord { id: string; kind: 'observation' | 'preference' |
 export type Souvenir = 'cat' | 'flower' | 'star' | 'code';
 export interface MemoryState { records: MemoryRecord[]; interests: Partial<Record<Subject, number>>; souvenirs: Souvenir[]; contextSince: number }
 export type FurnitureKind = 'bed' | 'table' | 'chair' | 'bookshelf' | 'plant' | 'lamp' | 'rug' | 'picture' | 'aquarium' | 'cookie-jar' | 'mushroom' | 'clock' | 'sofa' | 'desk' | 'computer' | 'tv' | 'record-player' | 'fireplace' | 'tea-set' | 'wardrobe' | 'carrot-bowl' | 'water-bowl' | 'rabbit-bed' | 'tunnel' | 'guitar' | 'toybox';
-export interface Furnishing { id: string; kind: FurnitureKind; x: number; y: number; variant: number }
+export interface Furnishing { id: string; kind: FurnitureKind; x: number; y: number; variant: number; design?:string }
 export interface HouseState { wallpaper: 'linen' | 'sage' | 'night'; floor: 'oak' | 'walnut' | 'stone'; furniture: Furnishing[]; furnitureScale?: number; furnitureStyle?: 'country' | 'scandi' | 'arcade' | 'forest'; lights?: 'auto' | 'on' | 'off'; layoutVersion?: number }
-export type RoomAction = 'wander' | 'bed' | 'read' | 'admire' | 'water' | 'sit' | 'drink' | 'feed-fish' | 'type' | 'watch-tv' | 'listen' | 'warm' | 'guitar' | 'rabbit-feed' | 'rabbit-play';
+export type RoomAction = 'wander' | 'bed' | 'read' | 'admire' | 'water' | 'sit' | 'drink' | 'feed-fish' | 'type' | 'watch-tv' | 'listen' | 'warm' | 'guitar' | 'rabbit-feed' | 'rabbit-play' | 'paint' | 'play-toy' | 'stretch';
 export interface RoomState { inside: boolean; x: number; action: RoomAction }
 export interface ClockStatus { time: string; phase: 'morning' | 'day' | 'evening' | 'night'; night: boolean; sleeping: boolean; awakeUntil: number; zone: string; dark?: boolean }
 export type ToyKind = 'ball' | 'frisbee' | 'plane' | 'plush' | 'mouse';

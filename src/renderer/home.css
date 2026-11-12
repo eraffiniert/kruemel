@@ -21,3 +21,4 @@ footer{display:flex;justify-content:space-between;align-items:center;padding-top
 .titlebar{position:sticky;top:0;z-index:60;background:var(--paper)}.tabs{position:sticky;top:54px;z-index:59;background:var(--paper);box-shadow:0 3px 0 #d8dccb55}.desktop-toys{margin-top:22px}#toy-options{display:flex;flex-wrap:wrap;gap:9px}.evolution-list{max-height:360px;overflow:auto}
 
 .wardrobe-layout .showcase{top:112px}.wardrobe-options .evolution-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.evolution-button span{min-width:0}.evolution-button strong{font-size:11px}
+details.house-settings{align-self:start;border:1px solid #c2ceb3;background:#fbf9ef;padding:0 18px}details.house-settings>summary{cursor:pointer;font:10px Menlo,monospace;letter-spacing:.05em;color:#617752;padding:16px 0}details.house-settings[open]>summary{border-bottom:1px solid #d6dec9;margin-bottom:20px}details.house-settings:not([open]){padding-bottom:0}

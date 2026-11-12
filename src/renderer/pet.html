@@ -11,10 +11,11 @@
   <div id="speech" role="status" hidden><span id="speech-source">KRÜMEL</span><button id="dismiss" aria-label="Kommentar schließen">×</button><p id="speech-text"></p><div id="responses"></div></div>
   <section id="room-tools" aria-label="Krümels Haus einrichten" hidden>
     <div class="room-heading"><span>⌂ KRÜMELS KLEINES ZUHAUSE</span><div><button id="room-edit" aria-pressed="false">EINRICHTEN</button><button id="room-bed">INS BETT</button><button id="room-leave">RAUSGEHEN</button><button id="room-close" aria-label="Hausansicht zuklappen">×</button></div></div>
-    <div class="rabbit-tools"><span id="room-rabbit-status">Möhrchen</span><div><button id="room-rabbit-feed">HASE FÜTTERN</button><button id="room-rabbit-play">MIT HASE SPIELEN</button></div></div>
+    <div id="room-config" hidden><div class="rabbit-tools"><span id="room-rabbit-status">Möhrchen</span><div><button id="room-rabbit-feed">HASE FÜTTERN</button><button id="room-rabbit-play">MIT HASE SPIELEN</button></div></div>
     <div id="room-catalog" aria-label="Möbel hinzufügen" hidden></div>
+    <div class="room-design-heading" id="room-design-label">Möbel und Variante wählen</div><div id="room-designs" aria-label="Möbelvarianten"></div>
     <div id="room-palette" hidden><div><span>WÄNDE</span><div id="room-walls"></div><span>BODEN</span><div id="room-floors"></div></div><div><button id="room-variant" disabled>FARBE WECHSELN</button><button id="room-delete" disabled>ENTFERNEN</button><button id="room-undo" disabled>ZURÜCK</button></div></div>
-    <div id="room-more-settings"><span>MÖBELSTIL</span><div id="room-styles"></div><label>MÖBEL <input id="room-item-scale" type="range" min="60" max="110" value="80" aria-label="Größe der Einrichtungsgegenstände"><output id="room-item-size">80 %</output></label><span>LICHT</span><div id="room-lights"></div></div>
+    <div id="room-more-settings"><span>MÖBELSTIL</span><div id="room-styles"></div><span>LICHT</span><div id="room-lights"></div></div></div>
     <p id="room-caption">Willkommen in Krümels Zuhause.</p>
   </section>
   <script type="module" src="./pet.js"></script>

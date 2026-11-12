@@ -111,7 +111,10 @@ export class Motion {
     this.mode = 'fall'; this.pose = 'fall'; this.supportId = null;
     this.departing = null;
     this.vx = clamp(throwVelocity * .3, -170, 170); this.vy = 15; this.elapsed = 0;
+    const target=this.landingBelow();this.targetSurface=target.id;this.targetX=this.fitX(target,this.x);
+    if(this.y>=this.world.dock.y-2)this.recoverDock();
   }
+  private recoverDock(){const d=this.world.dock,inset=Math.min(3,(d.right-d.x-this.body.footHalfWidth*2)/4);this.targetSurface=d.id;this.targetX=clamp(this.x,d.x+this.body.footHalfWidth+inset,d.right-this.body.footHalfWidth-inset);this.jetGoal={id:d.id,x:this.targetX};this.flight='jetpack';this.vy=-160;this.mode='jump';this.departing=null;this.hangGoal=null;}
   hop() {
     if (this.mode === 'hang' || this.mode === 'swing') { this.swingTo(); return; }
     if (this.mode === 'inside') { this.leaveHouse(); return; }
@@ -236,6 +239,10 @@ export class Motion {
     this.targetSurface = null; this.sinceDecision = 0; this.decisionDelay = 2 + this.random() * 4;
   }
   private airStep(dt: number) {
+    // A narrow Dock is not a full-width floor. Brake and align BEFORE crossing
+    // its height; a drop below it gets a short visible recovery ascent.
+    const dock=this.world.dock,outside=this.x<dock.x+this.body.footHalfWidth-.1||this.x>dock.right-this.body.footHalfWidth+.1;
+    if(!this.jetGoal&&this.vy>=0&&(this.y>dock.y+.1||outside&&this.y+this.vy*dt>=dock.y-4))this.recoverDock();
     if (this.jetGoal) {
       const gripWindow=this.jetGoal.hangWindowId?this.windowFrame(this.jetGoal.hangWindowId):null;
       const target = gripWindow?{id:this.jetGoal.id,kind:'edge' as const,x:gripWindow.x,right:gripWindow.x+gripWindow.width,y:gripWindow.y+gripWindow.height+this.handOffset}:this.world.surfaces.find(s => s.id === this.jetGoal!.id);
@@ -279,7 +286,7 @@ export class Motion {
       if (discriminant < 0) continue;
       const time = gravity ? (-oldVy + Math.sqrt(discriminant)) / gravity : (surface.y-oldY) / Math.max(.001,oldVy);
       const atX = oldX + this.vx * time;
-      if (time < -.001 || time > dt + .001 || atX < surface.x + this.body.footHalfWidth || atX > surface.right - this.body.footHalfWidth) continue;
+      if (time < -.001 || time > dt + .001 || atX < surface.x + this.body.footHalfWidth-.1 || atX > surface.right - this.body.footHalfWidth+.1) continue;
       if (!landing || time < landing.time) landing = { surface, time, x: atX };
     }
     if (landing) { this.land(landing.surface, landing.x); return; }

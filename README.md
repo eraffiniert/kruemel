@@ -1,4 +1,4 @@
-# Krümel 0.8.0
+# Krümel 0.9.0
 
 Ein frecher Pixel-Klecks für deinen Mac: Er entdeckt interessante Dinge auf dem sichtbaren Desktop, schaut gezielt hin, spielt mit dir und wohnt mit seinem kleinen Hasen Möhrchen in einem einrichtbaren Haus an der Dock- oder Bildschirmkante. Für Apple-Silicon-Macs ab macOS 14.
 
@@ -8,9 +8,9 @@ Ein frecher Pixel-Klecks für deinen Mac: Er entdeckt interessante Dinge auf dem
 2. **Kruemel-mac-arm64.zip** im übergeordneten Ordner entpacken, **Kruemel.app** nach „Programme“ ziehen und öffnen.
 3. Für die genaue Dock-Geometrie „Dock freigeben“ wählen und Krümel unter **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen** erlauben. Falls macOS es verlangt, danach die App neu öffnen.
 
-Die fertige App enthält Electron, den nativen macOS-Helfer, Ollama und das lokale Bildmodell. Node.js, Terminal, ein API-Schlüssel und ein gesonderter Modelldownload sind zum Spielen nicht nötig. Deshalb ist das Archiv mehrere GB groß. Bestehende Spielstände aus 0.1, 0.5 und 0.6 werden automatisch übernommen; neue Funktionen ergänzen die gespeicherten Werte.
+Die fertige App enthält Electron, den nativen macOS-Helfer, Ollama sowie die lokalen Bild- und Sprachmodelle. Node.js, Terminal, ein API-Schlüssel und ein gesonderter Modelldownload sind zum Spielen nicht nötig. Deshalb ist das Archiv mehrere GB groß. Bestehende Spielstände werden automatisch übernommen; neue Funktionen ergänzen die gespeicherten Werte.
 
-Seit 0.6.1 liegen Modellcache und KI-Metadaten im beschreibbaren Anwendungsdatenordner. Das signierte App-Paket bleibt auch nach der KI-Nutzung unverändert. Beim ersten Einschalten wird das gebündelte Modell lokal bereitgestellt; auf APFS werden seine unveränderten Datenblöcke geteilt.
+Modellcache und KI-Metadaten liegen im beschreibbaren Anwendungsdatenordner. Das signierte App-Paket bleibt auch nach der KI-Nutzung unverändert. Beim ersten Einschalten werden die gebündelten Modelle lokal bereitgestellt; auf APFS werden ihre unveränderten Datenblöcke geteilt.
 
 Dies ist eine lokal ad hoc signierte Entwicklungsfassung, noch ohne Apple-Developer-Zertifikat und Notarisierung. Falls macOS die bekannte lokale App zurückhält, lässt sie sich über „Dennoch öffnen“ unter „Datenschutz & Sicherheit“ freigeben. Nach einem Update kann macOS erneut eine Freigabe verlangen.
 
@@ -19,12 +19,12 @@ Das Menüleistensymbol öffnet die Steuerung wieder, wenn du das Zuhause-Fenster
 ## Krümel auf dem Desktop
 
 - **Streicheln:** Die Maus sanft über Krümel bewegen. Er freut sich, zeigt Herzen und wendet sich dir wieder zu.
-- **Tragen:** Krümel ziehen und loslassen. Bei kleinen Stürzen rudert er mit den Armen. Bei längeren Abstiegen öffnet er einen kleinen Fallschirm, steuert auf eine tragende Kante zu und sinkt langsamer.
+- **Tragen:** Krümel ziehen und loslassen. Bei kleinen Stürzen rudert er mit den Armen. Bei längeren Abstiegen öffnet er einen kleinen Fallschirm, steuert auf eine tragende Kante zu und sinkt langsamer. Auch neben oder unter einem schmalen Dock sucht er einen sicheren Landeplatz; nötigenfalls hilft ein kurzer Jetpack-Schub über die Dock-Kante.
 - **Hoch hinaus:** Für größere Höhenunterschiede zündet er sein Pixel-Jetpack. Flackernde Flammen begleiten den tatsächlichen Aufwärtsschub; kleine Sprünge bleiben normale Hüpfer.
 - **Anstupsen:** Anklicken für einen kleinen Hüpfer. Doppelklick auf die Figur öffnet die Steuerung, Rechtsklick das Menü.
 - **Kanten erkunden:** Krümel springt zwischen Dock und sichtbaren Fensterkanten, klettert an erreichbaren Seiten oder läuft selbstständig spazieren.
 - **Dranhängen:** Über das Menü oder die Steuerung hängt er sich an erreichbare Fensterunterkanten. Seine Hände halten die Kante; bewegt sich das Fenster, kommt er mit. Beim Loslassen nimmt er mit einer Hand Schwung und springt gezielt auf die nächste geeignete Fläche unter sich. Bei großer Fallhöhe hilft der Fallschirm.
-- **Aktionen direkt an Krümel:** Die Maus etwa eine Dreiviertelsekunde auf ihm ruhen lassen. Rund um ihn erscheinen Streicheln, Kitzeln, Pieksen, Trösten, Versöhnen, Spielzeuge, Keks und Nach Hause. Wegbewegen oder × schließt den Kreis.
+- **Aktionen direkt an Krümel:** Die Maus etwa eine Dreiviertelsekunde auf ihm ruhen lassen. Rund um ihn erscheinen Streicheln, Kitzeln, Pieksen, Trösten, Versöhnen, Spielzeuge, Keks und Nach Hause. Am Dock bilden die kompakten Tasten einen Halbkreis vollständig oberhalb der Kante; auf ausreichend hohen Fensterkanten einen Kreis. Auch die Spielzeugauswahl bleibt direkt auf dem Desktop und öffnet kein Programmfenster. Wegbewegen oder × schließt das Menü.
 - **Rufen:** „Zu mir rufen“ setzt ihn sicher neben seinem Zuhause ab.
 - **Ruhe:** Fokusmodus unterdrückt selbstständige Kommentare und Erkundungen. „Auszeit“ blendet ihn aus und pausiert Bedürfnisse und Bewegung.
 
@@ -54,22 +54,22 @@ Alle lassen sich greifen und mit Schwung auf eine andere Kante werfen, auch wenn
 
 Im Zuhause-Fenster ist sein Haus als Übersicht zu sehen. Die Figur selbst bleibt auf dem Desktop. Öffnest du den Kleiderschrank oder startest ein Spiel, springt **derselbe Krümel** sichtbar in die entsprechende Ansicht; draußen gibt es dann keine zweite Figur. Danach kommt er wieder heraus und landet auf einer echten Desktop-Kante.
 
-Ein Tabwechsel pausiert eine angefangene Spielrunde und schickt ihn zurück auf den Desktop. Mit „Weiterspielen“ holst du ihn in dieselbe Runde zurück; Punkte und Restzeit bleiben erhalten. Beim Schließen des Fensters kehrt er zurück und die Runde endet. Die Navigationsleiste bleibt beim Scrollen oben sichtbar. Kleidungsstücke folgen seiner Körperkontur und tragen Schattierungen, Nähte und passende Rückseiten.
+Ein Tabwechsel pausiert eine angefangene Spielrunde und schickt ihn zurück auf den Desktop. Mit „Weiterspielen“ holst du ihn in dieselbe Runde zurück; Punkte und Restzeit bleiben erhalten. Beim Schließen des Fensters kehrt er zurück und die Runde endet. Die Navigationsleiste bleibt beim Scrollen oben sichtbar. Kleidungsstücke folgen seiner Körperkontur und tragen Schattierungen, Nähte und passende Rückseiten. Die Kopfbedeckungen folgen ebenfalls seiner tatsächlichen Kopfform, auch beim Stauchen und Strecken. Die Baskenmütze hat eine gewölbte, schattierte Krone.
 
 ## Sein Haus und die Inneneinrichtung
 
 Ein **Doppelklick auf die Hütte auf dem Desktop** klappt sie zu einer größeren Innenansicht auf. Die Ansicht bleibt Teil derselben transparenten Desktop-Ebene. Du kannst sie auch über „Haus betreten“ oder unter **Haus & Alltag → Haus auf dem Desktop öffnen** aufklappen.
 
-Krümel läuft automatisch hinein. Im Inneren beschäftigt er sich selbst: Er liest mit einem sichtbar geöffneten Buch vor dem Bauch, gießt Pflanzen, sitzt auf dem Sofa, trinkt Tee, tippt am Schreibtisch, schaut fern, spielt Gitarre, hört Musik, wärmt sich am Kamin oder füttert die Fische. Ein Klick auf einen passenden Gegenstand lädt ihn zu dieser Beschäftigung ein. Im Bett sieht man sein schlafendes Gesicht und kleine Zs.
+Krümel läuft automatisch hinein. Im Inneren beschäftigt er sich selbst: Er liest mit einem sichtbar geöffneten Buch vor dem Bauch, gießt Pflanzen, sitzt auf dem Sofa, trinkt Tee, tippt am Schreibtisch, schaut fern, spielt Gitarre, hört Musik, wärmt sich am Kamin oder füttert die Fische. Neue Varianten laden zum Malen an der Staffelei, Turnen auf der Matte und Spielen mit Bauklötzen oder am Spieletisch ein. Ein Klick auf einen passenden Gegenstand lädt ihn zu dieser Beschäftigung ein. Im Bett sieht man sein schlafendes Gesicht und kleine Zs.
 
 Die Leiste über dem Haus enthält:
 
-- **Einrichten:** Öffnet den Möbelkatalog. Seitlich scrollen zeigt weitere Gegenstände.
-- **Möbel hinzufügen:** Ein Möbelstück im Katalog wählen und anschließend im Raum an den gewünschten Platz ziehen.
+- **Einrichten:** Klappt die zunächst geschlossene Konfiguration mit dem Möbelkatalog auf. Seitlich scrollen zeigt weitere Gegenstände. Auch im Programmfenster ist die Hauskonfiguration standardmäßig eingeklappt.
+- **Möbel hinzufügen:** Eine Möbelart und darunter ihr Design wählen. Anschließend das neue Möbel im Raum an den gewünschten Platz ziehen. Ein ausgewähltes Möbel kann sein Design wechseln und behält dabei seine gespeicherte Identität.
 - **Farbe wechseln:** Für das ausgewählte Möbelstück zwischen drei Varianten wechseln.
 - **Entfernen:** Entfernt das ausgewählte Möbelstück. Mindestens ein Bett bleibt erhalten; ein zusätzliches Bett erlaubt auch den Austausch des ersten.
 - **Zurück:** Macht die letzte Einrichtungsänderung rückgängig.
-- **Möbelstil & Größe:** Landhaus, Skandi, Arcade oder Wald. Möbel lassen sich unabhängig vom Haus auf 60–110 % skalieren; standardmäßig sind sie kleiner, damit mehr Platz bleibt.
+- **Möbelstil:** Landhaus, Skandi, Arcade oder Wald. Alle Möbel werden fest mit **80 %** dargestellt. Unterschiedliche Designs haben eigene Abmessungen, etwa Feldbett und Himmelbett, Hocker und Schaukelstuhl oder kleines Schreibpult und Malerstaffelei.
 - **Licht:** Automatisch, eingeschaltet oder ausgeschaltet.
 - **Möhrchen:** Den kleinen Hausbewohner füttern oder mit ihm spielen.
 - **Wände und Boden:** Drei Wand- und drei Bodenvarianten stehen zur Wahl.
@@ -77,7 +77,9 @@ Die Leiste über dem Haus enthält:
 - **Rausgehen:** Holt ihn ausdrücklich wieder nach draußen.
 - **×:** Klappt die Hausansicht zu. Krümel bleibt zunächst im Haus und entscheidet später selbst, ob er noch bleiben oder herauskommen möchte.
 
-Es gibt **26 Möbelarten** und Platz für **40 Gegenstände**: neben den bisherigen Möbeln unter anderem Sofa, Schreibtisch, Fernseher, Plattenspieler, Kamin, Teeset, Gitarre, Spielzeugkiste und Hasenzubehör. Alle Möbel und ihre Positionen werden lokal gespeichert. Die gemütlichen Pixelgrafiken sind eigene Zeichnungen; es werden keine Stardew-Valley-Grafiken verwendet.
+Es gibt **54 Designs in 26 Möbelarten** und Platz für **40 Gegenstände**: neben den bisherigen Möbeln unter anderem Sofa, Schreibtisch, Fernseher, Plattenspieler, Kamin, Teeset, Gitarre, Spielzeugkiste und Hasenzubehör. Alle Möbel, ihre Designs und Positionen werden lokal gespeichert. Die gemütlichen Pixelgrafiken sind eigene Zeichnungen; es werden keine Stardew-Valley-Grafiken verwendet.
+
+Beim Zuklappen läuft sein tatsächliches Raumleben weiter. Durch die Tür der kleinen Hütte sieht man ihn dezent umherlaufen oder seiner Beschäftigung nachgehen. Das schlafende Gesicht und Zs erscheinen ausschließlich, wenn er wirklich im Bett schläft.
 
 Unter **Haus & Alltag** wählst du Landhäuschen, Waldversteck oder Steinhäuschen, die Dachfarbe und eine Hausgröße von 65–150 %. Krümels Darstellungsgröße ist unabhängig davon unter **Kleiderschrank** einstellbar. Dort findest du auch den Hüttenplatz auf der Dock-Kante, Körperfarben sowie **elf Kopfbedeckungen und sieben Kleidungsoptionen**, darunter Cowboyhut, Froschhut, Regenmantel und Schlafanzug. Die Rückenansicht hat ein dezentes kleines Klecks-Popo-Detail.
 
@@ -97,14 +99,14 @@ Geschlossene App, gesperrter Mac und Ruhezustand erzeugen keine Pflegeschulden. 
 
 ## Seine Bildschirmaufmerksamkeit und KI
 
-KI und Bildwahrnehmung sind anfangs ausgeschaltet. Bewegung und Pflege funktionieren weiterhin ohne Modell. Das gebündelte **Qwen3-VL-4B-Instruct, Q4_K_M** läuft über eine lokale Ollama-Laufzeit auf `127.0.0.1:11438`; Cloud-Funktionen sind deaktiviert.
+KI und Bildwahrnehmung sind anfangs ausgeschaltet. Bewegung und Pflege funktionieren weiterhin ohne Modell. **Qwen3-VL 2B Instruct Q4_K_M** liefert die Bildwahrnehmung; **Llama 3.2 3B Instruct Q4_K_M** übernimmt Gespräche, Kommentare und kleine Vorhaben. Beide laufen über eine lokale Ollama-Laufzeit auf `127.0.0.1:11438`; Cloud-Funktionen sind deaktiviert. **Built with Llama.**
 
-1. Unter **Krümels Kopf** die lokale KI einschalten. Das Modell wird dabei vorgeladen.
+1. Unter **Krümels Kopf** die lokale KI einschalten. Das Sprachmodell wird dabei vorgeladen.
 2. Zusätzlich die Bildwahrnehmung aktivieren und macOS die Bildschirmaufnahme erlauben.
 3. Der **gesamte sichtbare Desktop des Hauptbildschirms** wird betrachtet. In der App-Liste kannst du einzelne Anwendungen **ausschließen**. Eine Freigabe pro Fenster oder eine manuelle Bereichsauswahl ist nicht mehr nötig.
 4. Krümel schaut automatisch nach interessanten Motiven; **Umschauen** fordert einen sofortigen Blick an.
 
-Beim App-Wechsel richtet er seine Aufmerksamkeit schon vor dem Modellergebnis neu aus. Das Modell sucht selbst einen interessanten sichtbaren Punkt. Sitzt oder hängt Krümel an einem Fenster oder steht in seiner Nähe, betrachtet er abwechselnd dessen sichtbaren Inhalt genauer und den gesamten Desktop. Er kann sich einer Entdeckung nähern, neugierig hinschauen und gelegentlich eine Frage dazu stellen. Seine Kommentare beziehen sich auf die tatsächliche Tätigkeit: etwa Fehlersuche, Bilder oder Musik. Das Modell liefert Tätigkeit, Bildpunkt, Beschreibung, Stimmung, Vorhaben und Kommentar. Augen, Körperdrehung und ein gelegentlicher Blick über die Schulter machen sein Interesse sichtbar. Die Figur hat eigene Vorder-, Dreiviertel-, Seiten- und Rückenansichten.
+Beim App-Wechsel richtet er seine Aufmerksamkeit schon vor dem Modellergebnis neu aus. Das Bildmodell sucht selbst einen interessanten sichtbaren Punkt und beschreibt das Motiv. Anschließend formuliert das Sprachmodell den passenden Kommentar und wählt Stimmung und Vorhaben. Sitzt oder hängt Krümel an einem Fenster oder steht in seiner Nähe, betrachtet er abwechselnd dessen sichtbaren Inhalt genauer und den gesamten Desktop. Er kann sich einer Entdeckung nähern, neugierig hinschauen und gelegentlich eine Frage dazu stellen. Seine Kommentare beziehen sich auf die tatsächliche Tätigkeit: etwa Fehlersuche, Bilder oder Musik. Augen, Körperdrehung und ein gelegentlicher Blick über die Schulter machen sein Interesse sichtbar. Die Figur hat eigene Vorder-, Dreiviertel-, Seiten- und Rückenansichten.
 
 Wenn „KI darf kleine eigene Vorhaben wählen“ aktiv ist, können daraus Näherkommen, Beobachten, Hinsetzen, ein kleiner Freudentanz oder der Rückzug ins Haus werden. Die vorhandene Kantenphysik führt die Bewegung aus. Viele Reaktionen bleiben stumm.
 
@@ -119,7 +121,9 @@ Du kannst einstellen:
 
 Bei unverändertem Bild verwendet er den vorhandenen visuellen Kontext für neue kurze Gedanken, statt das Bild erneut durch das Modell zu schicken. Ein gezielt angeforderter Blick kann sofort kommentiert werden; automatische Kommentare halten den gewählten Abstand ein.
 
-Die lokale Bildanalyse braucht auf diesem M1-Pro-Testsystem weiterhin mehrere Sekunden, typischerweise etwa sechs bis acht Sekunden. Kurze Textreaktionen mit warmem Modell lagen im Test ungefähr bei einer halben bis anderthalb Sekunden. Die Oberfläche zeigt die zuletzt gemessene Bildreaktionszeit. Drehen, Laufen, Streicheln und die Einrichtung warten nicht auf das Modell. Nach ungefähr fünf Minuten ohne Anfrage werden die Modellgewichte entladen; „KI ausschalten“ beendet eine von der App gestartete Laufzeit sofort.
+Vor jedem Modellwechsel werden die bisherigen Gewichte ausdrücklich entladen; zusätzlich erlaubt die Laufzeit nur ein geladenes Modell. Der vollständige Produktionstest lag bei maximal rund **2,39 GiB gemeldeter Ollama-Modellbelegung**, gegenüber **3,46 GiB** beim bisherigen 4B-Modell, etwa **31 % weniger**. Der getrennt gemessene macOS Physical Footprint der KI-Prozesse sank im Testszenario von etwa **5,52 auf 1,71 GiB**. Diese Messgrößen werden nicht addiert; sie beschreiben nicht den gesamten Speicherbedarf der App und variieren mit Nutzung und Betriebssystem. Kleinere Einmodell-Kandidaten wurden wegen schwächerer deutscher Sprache oder ungenauer Bildpunkte verworfen. Die Messmethode und Ergebnisse stehen im [Modellvergleich](../Kruemel-Modellvergleich.txt).
+
+Die vollständige Bildreaktion benötigt wegen der Bildauswertung und der Modellwechsel weiterhin mehrere Sekunden. Kurze Textreaktionen mit warmem Sprachmodell lagen im direkten Vergleich ungefähr bei einer halben bis gut einer Sekunde. Die Oberfläche zeigt die zuletzt gemessene Bildreaktionszeit. Drehen, Laufen, Streicheln und die Einrichtung warten nicht auf die KI. Nach ungefähr **45 Sekunden** ohne Anfrage werden die Modellgewichte entladen; Fokusmodus, Auszeit, Schlaf im Bett und gesperrter Mac geben sie nach Abschluss einer laufenden Anfrage früher frei. „KI ausschalten“ beendet eine von der App gestartete Laufzeit sofort. Das Paket braucht wegen zweier mitgelieferter Modelle mehr Festplattenspeicher als eine Einmodell-Lösung.
 
 ## Gedächtnis und Charakter
 
@@ -153,10 +157,8 @@ Krümel wächst mit seinen Leveln und verändert seine Gestalt:
 | Abenteurer | 18 |
 | Entdecker | 24 |
 | Hüter | 32 |
-| Sternenwächter | 42 |
-| Kleckslegende | 55 |
 
-Damit gibt es fünf neue und insgesamt acht Formen. Neue Büschel, Ohren, Zeichnungen, Geweih und eine flauschige Mähne zeigen die Entwicklung. Spätere Formen lassen sich im Kleiderschrank anschauen, ohne Fortschritt zu überspringen. Farbe, Größe und Accessoires bleiben bei einer Entwicklung erhalten; das Größenwachstum bleibt begrenzt.
+Damit gibt es insgesamt sechs Formen. Die beiden letzten Formen aus 0.8 sind entfernt. Bereits gesammelte Erfahrung und Level bleiben erhalten; höhere Level verwenden die Form Hüter. Neue Büschel, Ohren und Zeichnungen zeigen die Entwicklung. Spätere Formen lassen sich im Kleiderschrank anschauen, ohne Fortschritt zu überspringen. Farbe, Größe und Accessoires bleiben bei einer Entwicklung erhalten; das Größenwachstum bleibt begrenzt.
 
 ## Geräusche
 
@@ -181,10 +183,10 @@ pnpm test
 pnpm start -- --home
 ```
 
-Für KI aus dem Quellprojekt eine laufende Krümel-App zuerst schließen und einmal `pnpm setup:ai` ausführen. Das lädt die geprüfte Laufzeit und das gewählte Modell. `pnpm package:mac` baut das vollständige lokal signierte ZIP im übergeordneten Ordner. Es enthält nur das gewählte Modell und die zugehörigen Lizenzdateien.
+Für KI aus dem Quellprojekt eine laufende Krümel-App zuerst schließen und einmal `pnpm setup:ai` ausführen. Das lädt die geprüfte Laufzeit und beide gewählten Modelle. `pnpm package:mac` baut das vollständige lokal signierte ZIP im übergeordneten Ordner. Es enthält nur diese beiden Modelle und die zugehörigen Lizenzdateien.
 
 `Starten.command` öffnet die Entwicklungsfassung mit der auf diesem Mac verfügbaren Node-Laufzeit. Entwicklungsdaten liegen in `work/kruemel-data`; die fertige App nutzt ihren macOS-Anwendungsdatenordner. `KRUEMEL_DATA_DIR` erlaubt einen isolierten Testspielstand.
 
-Die gezielten automatischen Prüfungen decken unter anderem Migration, Pflege, alle acht Entwicklungen, Jetpack- und Fallschirmphysik, Schwung mit echter Handverankerung, Mehrmonitor-Kanten, Kleidung, Spielzeuge, alleinige Figurenpräsenz, Sprachbereinigung, KI-Warteschlangen, Raumleben, Gedächtnis, Rechnerzeit und Aufnahmeabbrüche ab. Die echte Electron-Oberfläche wird zusätzlich mit kontrollierten Fenstergeometrien und ausschließlich eigenen Testfenstern durchlaufen. Native Aufnahme, App-Ausnahmen und das tatsächliche lokale Modell werden geprüft, ohne fremde Bildschirminhalte aufzunehmen.
+Die gezielten automatischen Prüfungen decken unter anderem Migration, Pflege, alle sechs Entwicklungen, Jetpack- und Fallschirmphysik, schwierige Dock-Landungen, Schwung mit echter Handverankerung, Mehrmonitor-Kanten, Kleidung, passende Kopfbedeckungen, Spielzeuge, alleinige Figurenpräsenz, Sprachbereinigung, KI-Warteschlangen und Modellwechsel, Raumleben, Möbelvarianten, Gedächtnis, Rechnerzeit und Aufnahmeabbrüche ab. Die echte Electron-Oberfläche wird zusätzlich mit kontrollierten Fenstergeometrien und ausschließlich eigenen Testfenstern durchlaufen. Native Aufnahme, App-Ausnahmen und die tatsächlichen lokalen Modelle werden geprüft, ohne fremde Bildschirminhalte aufzunehmen.
 
 Die Quellbereiche sind `src/core` für Spielregeln, Gedächtnis und Physik, `src/services` für macOS und KI, `src/shared` für Typen und originale Pixelgrafik, `src/renderer` für die Oberfläche sowie `native/KruemelBridge.swift` für macOS-Fensterdaten und ScreenCaptureKit. Build- und Paketwerkzeuge liegen in `scripts`, gezielte Prüfungen in `tests`. Lizenzen stehen unter `assets/licenses` und in den Laufzeitverzeichnissen.

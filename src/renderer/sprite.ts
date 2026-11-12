@@ -42,13 +42,16 @@ export class PixelPet extends Container {
 }
 export class PixelHouse {
   back = new Sprite(); front = new Sprite(); face = new Sprite();
+  resident=new PixelPet(.65);private roomX=108;
   private houseKey = ''; private faceKey = ''; private scale = 1;
   constructor() {
     for (const sprite of [this.back, this.front]) { sprite.anchor.set(.5, 1); sprite.scale.set(2.5); }
     this.face.anchor.set(.5, 1); this.face.scale.set(2.5);
+    this.face.visible=false;this.resident.visible=false;
   }
-  update(settings: Settings, appearance: Appearance, occupied: boolean, frame = 0, asleep = occupied, night = false) {
+  update(settings: Settings, appearance: Appearance, occupied: boolean, frame = 0, asleep = false, night = false,room?:{x:number;pose:Pose;frame:number;facing:number}) {
     this.scale = settings.houseSize;
+    this.roomX=room?.x??108;this.resident.configure(.65*settings.houseSize*(1+appearance.stage*.03),appearance);this.resident.pose(room?.pose??'idle',room?.frame??frame,room?.facing??1);this.resident.visible=occupied&&!asleep;
     for (const sprite of [this.back, this.front, this.face]) sprite.scale.set(2.5 * settings.houseSize);
     const houseKey = `${settings.houseColor}:${settings.houseStyle}:${asleep || night}`;
     if (this.houseKey !== houseKey) {
@@ -60,7 +63,7 @@ export class PixelHouse {
     const faceKey = `${appearanceKey(appearance)}:${frame % 2}:${asleep}`;
     if (faceKey !== this.faceKey) { this.face.texture = gridTexture(sleepingFaceGrid(appearance, frame, asleep), `face:${faceKey}`); this.faceKey = faceKey; }
   }
-  position(x: number, y: number) { this.back.position.set(x, y); this.front.position.set(x, y); this.face.position.set(x, y - 8 * this.scale); }
+  position(x: number, y: number) { this.back.position.set(x, y); this.front.position.set(x, y); this.face.position.set(x, y - 8 * this.scale);this.resident.position.set(x+(Math.max(15,Math.min(177,this.roomX))/192-.5)*74*this.scale,y-8*this.scale); }
 }
 export type GlyphKind = 'heart' | 'star' | 'dust' | 'z' | 'Z' | 'cookie' | 'pepper' | 'time' | 'gem' | 'magnet' | 'ice' | 'bomb' | 'poop' | 'bin' | 'music' | 'carrot' | 'ball';
 export function makeGlyph(kind: GlyphKind): Sprite {

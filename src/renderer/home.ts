@@ -258,13 +258,13 @@ function renderHouse() {
   const time = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   for (const [id, value] of [['sleep-time', state.settings.sleepTime], ['wake-time', state.settings.wakeTime]] as const) if (document.activeElement !== $(id)) $<HTMLInputElement>(id).value = time(value);
   const fs=state.house.furnitureScale??.8,dark=currentClock.dark??currentClock.night,lit=state.house.lights==='on'||state.house.lights!=='off'&&dark;
-  $<HTMLSelectElement>('furniture-style').value=state.house.furnitureStyle??'country';if(document.activeElement!==$('furniture-scale'))$<HTMLInputElement>('furniture-scale').value=String(Math.round(fs*100));$('furniture-scale-value').textContent=`${Math.round(fs*100)} %`;
+  $<HTMLSelectElement>('furniture-style').value=state.house.furnitureStyle??'country';
   $('rabbit-summary').textContent=`Möhrchen · Futter ${Math.round(state.rabbit.hunger)} % · Spiellaune ${Math.round(state.rabbit.joy)} % · Freundschaft ${Math.round(state.rabbit.bond)} %`;
   const key=JSON.stringify([state.house,state.settings.palette,state.settings.hat,state.settings.outfit,levelInfo(state.xp).stage,state.sleeping,currentClock.time,dark]);if(key===housePreviewKey)return;housePreviewKey=key;
   const canvas=$<HTMLCanvasElement>('house-preview'),ctx=canvas.getContext('2d')!;canvas.width=ROOM_WIDTH*4;canvas.height=ROOM_HEIGHT*4;ctx.clearRect(0,0,canvas.width,canvas.height);drawPixels(ctx,roomGrid(state.house,dark),4);
   const hour=Number(currentClock.time.slice(0,2)),minute=Number(currentClock.time.slice(3));
   const items=[...state.house.furniture].sort((a,b)=>(a.kind==='rug'?0:a.y)-(b.kind==='rug'?0:b.y));
-  for(const item of items){const info=furnitureInfo(item.kind);drawPixels(ctx,furnitureGrid(item.kind,item.variant,0,lit,hour,minute,state.house.furnitureStyle),4*fs,(item.x-info.width*fs/2)*4,(item.y-info.height*fs)*4);}
+  for(const item of items){const info=furnitureInfo(item);drawPixels(ctx,furnitureGrid(item.kind,item.variant,0,lit,hour,minute,state.house.furnitureStyle,item.design),4*fs,(item.x-info.width*fs/2)*4,(item.y-info.height*fs)*4);}
   drawPixels(ctx,rabbitGrid(0,state.sleeping?'sleep':'idle'),2,162*4-20,104*4-32);
 }
 
@@ -291,7 +291,6 @@ function renderClock(value: ClockStatus) {
   $('clock-detail').textContent = !state.settings.dayNight ? 'Du bestimmst gerade selbst, wann Krümel schlafen geht.' : awake && value.night ? `Heute noch bis ${awake} Uhr wach. Danach geht er wieder ins Bett.` : value.sleeping ? 'Es ist seine Nachtruhe. In der Hütte brennt ein kleines Licht.' : 'Gerade ist aktive Kleckszeit. Abends zieht er sich von selbst zurück.';
 }
 $('furniture-style').addEventListener('change',event=>void bridge.setHouse({...state.house,furnitureStyle:(event.target as HTMLSelectElement).value as PetState['house']['furnitureStyle']}));
-let furnitureTimer:ReturnType<typeof setTimeout>;$('furniture-scale').addEventListener('input',event=>{clearTimeout(furnitureTimer);const value=Number((event.target as HTMLInputElement).value);$('furniture-scale-value').textContent=`${value} %`;furnitureTimer=setTimeout(()=>void bridge.setHouse({...state.house,furnitureScale:value/100}),120);});
 $('sounds').addEventListener('change',event=>void settings({sounds:(event.target as HTMLInputElement).checked}));
 $('sound-volume').addEventListener('input',event=>void settings({soundVolume:Number((event.target as HTMLInputElement).value)/100}));
 $('sound-preview').addEventListener('click',()=>{if(state.settings.sounds)homeSounds.play('bonus');else notice('Schalte die Aktionsgeräusche ein, um sie auszuprobieren.');});

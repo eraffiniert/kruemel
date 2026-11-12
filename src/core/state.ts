@@ -23,8 +23,6 @@ export const STAGES = [
   { name: 'Abenteurer', at: 18, description: 'Ein wilder Schopf und große Entdeckerlust.' },
   { name: 'Entdecker', at: 24, description: 'Neue Lauscher für die Geschichten deines Alltags.' },
   { name: 'Hüter', at: 32, description: 'Ein sanfter Beschützer mit kleinen Geweihspitzen.' },
-  { name: 'Sternenwächter', at: 42, description: 'Ein flauschiger Begleiter mit funkelnden Abzeichen.' },
-  { name: 'Kleckslegende', at: 55, description: 'Ein wenig weise. Sehr flauschig. Immer noch frech.' },
 ] as const;
 export function levelInfo(xp: number) {
   let level = 1, start = 0, next = 45;
@@ -102,7 +100,7 @@ export function restoreState(value: unknown, now = Date.now()): PetState {
   if (saved.room && typeof saved.room === 'object') {
     const room = saved.room as Record<string, unknown>;
     state.room = { inside: room.inside === true, x: typeof room.x === 'number' && Number.isFinite(room.x) ? Math.max(15, Math.min(177, room.x)) : 100,
-      action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play'].includes(String(room.action)) ? room.action as PetState['room']['action'] : 'wander' };
+      action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch'].includes(String(room.action)) ? room.action as PetState['room']['action'] : 'wander' };
   }
   if (saved.clock && typeof saved.clock === 'object') {
     const clock = saved.clock as Record<string, unknown>;

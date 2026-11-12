@@ -31,15 +31,15 @@ export function modelReplyText(raw:string):string{
 export function speechFacts(r:NonNullable<PetState['reaction']>,state:PetState):string{
   const event=r.event??r.kind;
   const facts:Record<string,string>={
-    pet:'Dein Mensch streichelt dir gerade sanft über den Kopf.',tickle:'Dein Mensch kitzelt dich gerade. Du bist kitzelig.',tease:'Dein Mensch hat dich gerade frech gepiekst.',
-    comfort:'Dein Mensch tröstet dich gerade und ist lieb zu dir.',apologize:'Dein Mensch versöhnt sich gerade mit dir nach dem Ärgern.',
+    pet:'Ich streichle dir gerade sanft über den Kopf. Was sagst du mir dazu?',tickle:'Ich kitzle dich gerade. Du bist kitzelig. Antworte mir lachend.',tease:'Ich habe dich gerade frech gepiekst. Reagiere auf mich spielerisch beleidigt.',
+    comfort:'Ich tröste dich gerade und bin lieb zu dir. Sag mir, wie du dich fühlst.',apologize:'Ich entschuldige mich bei dir nach dem Ärgern. Was möchtest du mir sagen?',
     feed:'Du hast gerade den hingeworfenen Keks gefunden und aufgegessen.',play:'Ihr macht gerade ein kleines gemeinsames Spiel.',
-    sleep:'Du gehst jetzt müde in dein Bett in der Hütte.',wake:'Du wachst gerade auf und streckst dich.',home:'Du möchtest jetzt kurz in deine Hütte gehen.',
+    sleep:'Du gehst jetzt müde in dein Bett in der Hütte. Wünsche mir kurz gute Nacht.',wake:'Du wachst gerade auf und streckst dich. Begrüße mich als deinen Menschen.',home:'Du möchtest jetzt kurz in deine Hütte gehen. Sag mir kurz Bescheid.',
     'open-house':'Dein Mensch besucht dich gerade in deiner Hütte.',recall:'Dein Mensch hat dich zu sich gerufen. Du bist wieder direkt bei ihm.',
     explore:'Du machst dich neugierig zu einer anderen Fensterkante auf.',trick:'Du führst gerade einen kleinen lustigen Bewegungstrick vor.',
     hang:'Du hängst dich mit deinen Händen an eine Fensterunterkante.',later:'Dein Mensch hat gerade keine Zeit. Du beschäftigst dich freundlich selbst.',
     'stay-awake':'Dein Mensch möchte mit dir noch eine Stunde wach bleiben.',
-    'rabbit-feed':'Dein Hase heißt Möhrchen. Du legst eine Karotte in seinen Futternapf. Du versorgst dein Haustier liebevoll.','rabbit-play':'Dein Hase heißt Möhrchen. Du spielst liebevoll mit ihm.',
+    'rabbit-feed':'Du hast deinem Hasen Möhrchen gerade eine Karotte in den Futternapf gelegt. Erzähle mir kurz davon.','rabbit-play':'Du spielst gerade mit deinem Hasen Möhrchen. Erzähle mir kurz davon.',
     mischief:'Nach wiederholtem Ärgern hast du aus Trotz ein winziges Häufchen gemacht.',
     clean:'Dein Mensch hat dein kleines Missgeschick in den Mülleimer geräumt. Du bist dankbar.',
     hello:'Begrüße deinen Menschen kurz und freundlich.',

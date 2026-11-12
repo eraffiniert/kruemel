@@ -41,12 +41,12 @@ test('Legacy observation choices migrate to desktop plus individual exceptions',
  const settings=sanitizeSettings({aiEnabled:true,screenEnabled:true,screenMode:'selected',allowedApps:['only.editor'],excludedApps:['private.app']});assert.equal(settings.screenMode,'desktop');assert.deepEqual(settings.allowedApps,[]);assert.deepEqual(settings.excludedApps,['private.app']);
 });
 test('Every new evolution has distinct artwork and an attainable persistent XP threshold',()=>{
- assert.equal(STAGES.length,8);const pictures=new Set<string>();let lastSize=0;
+ assert.equal(STAGES.length,6);const pictures=new Set<string>();let lastSize=0;
  for(let stage=0;stage<STAGES.length;stage++){let xp=0;while(levelInfo(xp).level<STAGES[stage].at)xp=levelInfo(xp).next;assert.equal(levelInfo(xp).stage,stage);const state={...createState(),xp};assert.ok(petScale(state)>=lastSize);lastSize=petScale(state);pictures.add(JSON.stringify(characterGrid('idle',0,{palette:'biscuit',hat:'none',stage})));}
- assert.equal(pictures.size,8);
+ assert.equal(pictures.size,6);
 });
-test('Clothes preserve the body silhouette and feet through all eight stages and movement poses',()=>{
- for(let stage=0;stage<8;stage++)for(const pose of ['idle','walk','land','hang','roll','read'] as const){const plain=characterGrid(pose,1,{palette:'biscuit',hat:'none',stage});for(const outfit of OUTFITS){const dressed=characterGrid(pose,1,{palette:'biscuit',hat:'none',stage,outfit:outfit.id});assert.deepEqual(dressed.map(row=>row.map(Boolean)),plain.map(row=>row.map(Boolean)),`${stage}/${pose}/${outfit.id}`);}}
+test('Clothes preserve the body silhouette and feet through all six stages and movement poses',()=>{
+ for(let stage=0;stage<6;stage++)for(const pose of ['idle','walk','land','hang','roll','read'] as const){const plain=characterGrid(pose,1,{palette:'biscuit',hat:'none',stage});for(const outfit of OUTFITS){const dressed=characterGrid(pose,1,{palette:'biscuit',hat:'none',stage,outfit:outfit.id});assert.deepEqual(dressed.map(row=>row.map(Boolean)),plain.map(row=>row.map(Boolean)),`${stage}/${pose}/${outfit.id}`);}}
  const back=lookingGrid('idle',0,{palette:'biscuit',hat:'none',stage:4,outfit:'cape'},'back');assert.ok(back.flat().includes('#9385ad'));
 });
 test('Five reusable toys have distinct handling; the plane glides and the ball bounces',()=>{
@@ -83,6 +83,6 @@ test('Model replies never expose a truncated JSON wrapper or reasoning as pet di
 });
 
 test('AI care facts describe the actual interaction instead of echoing scripted dialogue',()=>{
- const s=createState(),p=applyCommand(s,'tickle');assert.equal(p.reaction?.event,'tickle');const r={...p.reaction!,text:'This unrelated template must not become context'};const facts=speechFacts(r,p);assert.match(facts,/kitzelt/);assert.ok(!facts.includes('template'));
+ const s=createState(),p=applyCommand(s,'tickle');assert.equal(p.reaction?.event,'tickle');const r={...p.reaction!,text:'This unrelated template must not become context'};const facts=speechFacts(r,p);assert.match(facts,/kitzle/);assert.ok(!facts.includes('template'));
  const rabbit=applyCommand(s,'rabbit-feed');assert.match(speechFacts(rabbit.reaction!,rabbit),/Karotte/);
 });

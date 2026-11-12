@@ -9,7 +9,7 @@ import { createWorld, DockAnchor } from './core/platforms.ts';
 import { imageChanged } from './core/personality.ts';
 import { isAllowedApp, mayCapture, sensitiveApp } from './core/privacy.ts';
 import { NativeBridge } from './services/native.ts';
-import { MODEL, OllamaClient } from './services/ollama.ts';
+import { MODEL_LABEL, OllamaClient } from './services/ollama.ts';
 import { Awareness, type Target } from './services/awareness.ts';
 import { clockStatus, greetAfterWake, keepAwake, reconcileClock } from './core/clock.ts';
 import { forgetMemory, remember } from './core/memory.ts';
@@ -46,7 +46,7 @@ let avatar:AvatarPresence={place:'desktop',phase:'desktop',token:''};
 let avatarWait:{token:string;resolve():void;reject(error:Error):void;timer:ReturnType<typeof setTimeout>}|null=null;
 let returnTimer:ReturnType<typeof setTimeout>|null=null;
 let activity: Activity = { mode: 'idle', pose: 'idle', surfaceId: 'dock', x: 0, y: 0, insideHouse: false };
-let aiStatus: AIStatus = { phase: 'off', message: 'Lokale KI ist ausgeschaltet.', progress: 0, model: MODEL, available: false, screenAllowed: false, lastContext: '', lastLatencyMs: 0, activeApp: '' };
+let aiStatus: AIStatus = { phase: 'off', message: 'Lokale KI ist ausgeschaltet.', progress: 0, model: MODEL_LABEL, available: false, screenAllowed: false, lastContext: '', lastLatencyMs: 0, activeApp: '' };
 const savePath = path.join(dataDirectory, 'pet-state.json'), hadSave = existsSync(savePath);
 const native = new NativeBridge();
 const dockAnchor = new DockAnchor();
@@ -279,7 +279,7 @@ function attachIPC() {
     if (typeof candidate.mode !== 'string' || !Number.isFinite(candidate.x) || !Number.isFinite(candidate.y) || typeof candidate.insideHouse !== 'boolean') return;
     activity = candidate; home?.webContents.send('pet:activity', activity);
     state.room = { inside: candidate.insideHouse, x: Number.isFinite(candidate.roomX) ? Math.max(15, Math.min(177, candidate.roomX!)) : state.room.x,
-      action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play'].includes(String(candidate.roomAction)) ? candidate.roomAction! : 'wander' };
+      action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch'].includes(String(candidate.roomAction)) ? candidate.roomAction! : 'wander' };
   });
   ipcMain.on('pet:move-cookie', (event, value: unknown) => {
     if (event.sender !== overlay?.webContents || !value || typeof value !== 'object') return;
@@ -402,7 +402,7 @@ else {
     }, 20));
     let ticks = 0;
     timers.push(setInterval(() => {
-      if (suspended || locked) { state.updatedAt = Date.now(); return; }
+      if (suspended || locked) { state.updatedAt = Date.now();void ai.rest(); return; }
       if (!usingTestFrame && nativeFrame && native.child && !native.child.killed && Date.now() - nativeFrame.timestamp > 6000) { nativeFrame = null; updateWorld(); }
       state = advanceState(state, Date.now(), activity.insideHouse && activity.roomAction === 'bed');
       const schedule = reconcileClock(state); state = schedule.state;
@@ -414,6 +414,7 @@ else {
       if (next !== state) { state = next; save(); }
       sendState();
       awareness.tick();
+      if(!awareness.active&&(state.paused||state.focused||state.sleeping&&activity.roomAction==='bed'))void ai.rest();
       const clock = currentClock(), key = JSON.stringify(clock);
       if (key !== clockKey) { clockKey = key; broadcast('pet:clock', clock); }
       for (const [id, cookie] of cookies) if (Date.now() - cookie.at > (cookie.kind?600_000:180_000)) { cookies.delete(id);toyPlayed.delete(id); overlay?.webContents.send('pet:intent', `cookie-expired:${id}`); }
@@ -429,7 +430,8 @@ else {
     if (state.settings.aiEnabled) void ai.prepare().catch(() => {});
     if (!process.argv.includes('--quiet') && (!hadSave || process.argv.includes('--home'))) showHome();
   }).catch(error => { console.error(error instanceof Error ? error.message : 'Startfehler'); app.quit(); });
-  app.on('activate', () => showHome());
+  // Clicking the nonactivating desktop panel must never raise the home window.
+  // Explicit tray, double-click and second-instance actions open it themselves.
   app.on('window-all-closed', () => {});
   app.on('before-quit', () => { quitting = true; if(returnTimer)clearTimeout(returnTimer);if(avatarWait){clearTimeout(avatarWait.timer);avatarWait.resolve();avatarWait=null;} timers.forEach(clearInterval); native.close(); ai.close(); save(); });
 }

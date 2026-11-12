@@ -1,10 +1,52 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OllamaClient, MODEL } from '../src/services/ollama.ts';
+import { OllamaClient, MODEL, TEXT_MODEL, MODELS } from '../src/services/ollama.ts';
 import { createState } from '../src/core/state.ts';
 import { forgetMemory, rememberUser } from '../src/core/memory.ts';
 const response = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });
 const options = { executable: '/not-used', models: '/not-used', data: '/not-used', status: () => {} };
+
+test('A failed preload leaves no busy operation blocking memory release during rest', async () => {
+  const original=globalThis.fetch;let releases=0;
+  globalThis.fetch=async(url,init)=>{
+    if(String(url).endsWith('/api/version'))return response({version:'test'});
+    if(String(url).endsWith('/api/tags'))return response({models:MODELS.map(name=>({name}))});
+    const body=JSON.parse(String(init?.body));if(body.keep_alive===0){releases++;return response({done:true});}
+    return response({error:'preload interrupted'},500);
+  };
+  const client=new OllamaClient({...options,preload:true});
+  try{await assert.rejects(client.describe('own-fixture',createState()));await client.rest();assert.equal(releases,1);}finally{client.close();globalThis.fetch=original;}
+});
+
+test('Cancelling during the vision-to-speech switch finishes shared weight cleanup before a new chat', async () => {
+  const original = globalThis.fetch;
+  let release!: () => void, unloading!: () => void;
+  const waiting = new Promise<void>(resolve => { release = resolve; }), seen = new Promise<void>(resolve => { unloading = resolve; });
+  let loaded: string | null = null;
+  const chats: string[] = [];
+  globalThis.fetch = async (url, init) => {
+    if (String(url).endsWith('/api/version')) return response({ version: 'test' });
+    if (String(url).endsWith('/api/tags')) return response({ models: MODELS.map(name => ({ name })) });
+    const body = JSON.parse(String(init?.body));
+    if (body.keep_alive === 0) {
+      unloading(); await waiting;
+      assert.ok(!init?.signal?.aborted, 'A cancelled inference must not abort shared unloading');
+      loaded = null; return response({ done: true });
+    }
+    assert.ok(!loaded || loaded === body.model); loaded = body.model; chats.push(body.model);
+    return response({ message: { content: body.model === MODEL ? JSON.stringify({ category: 'coding', subject: 'error', description: 'Eine Fehlermeldung.', focus: { x: 400, y: 300, label: 'Fehler' }, confidence: .9 }) : 'Ich bin wieder da.' } });
+  };
+  const client = new OllamaClient(options);
+  try {
+    const look = client.describe('own-fixture', createState()).catch(error => error);
+    await seen; client.cancel();
+    const chat = client.chat('Hallo!', createState(), '');
+    release();
+    assert.equal((await look).name, 'AbortError');
+    assert.equal(await chat, 'Ich bin wieder da.');
+    assert.deepEqual(chats, [MODEL, TEXT_MODEL]);
+  } finally { client.close(); globalThis.fetch = original; }
+});
 
 test('A cancelled image request waiting for model startup cannot displace a later chat', async () => {
   const original = globalThis.fetch;
@@ -24,7 +66,7 @@ test('A cancelled image request waiting for model startup cannot displace a late
     const oldImage = client.describe('own-fixture', createState()).catch(error => error);
     await seenTags; client.cancel();
     const chat = client.chat('Hallo!', createState(), '');
-    releaseTags(response({ models: [{ name: MODEL }] }));
+    releaseTags(response({ models: MODELS.map(name=>({name})) }));
     assert.equal((await oldImage).name, 'AbortError');
     assert.equal(await chat, 'Howdy, Partner!'); assert.equal(chatBodies.length, 1);
     assert.ok(chatBodies[0].messages.every((message: Record<string, unknown>) => !('images' in message)));
@@ -42,7 +84,7 @@ test('Switching AI off during preparation never sends a later image to inference
   const client = new OllamaClient(options);
   try {
     const request = client.describe('own-fixture', createState()).catch(error => error);
-    await seen; client.disable(); release(response({ models: [{ name: MODEL }] }));
+    await seen; client.disable(); release(response({ models: MODELS.map(name=>({name})) }));
     assert.equal((await request).name, 'AbortError'); assert.equal(calls, 0);
   } finally { client.close(); globalThis.fetch = original; }
 });
@@ -51,7 +93,7 @@ test('A failed local backend can be prepared again instead of remaining falsely 
   let versions = 0, fail = true;
   globalThis.fetch = async url => {
     if (String(url).endsWith('/api/version')) { versions++; return response({ version: 'test' }); }
-    if (String(url).endsWith('/api/tags')) return response({ models: [{ name: MODEL }] });
+    if (String(url).endsWith('/api/tags')) return response({ models: MODELS.map(name=>({name})) });
     if (fail) return response({ error: 'temporary' }, 500);
     return response({ message: { content: '{"reply":"Wieder da. Und hungrig."}' } });
   };
@@ -84,7 +126,7 @@ test('A new session can warm up after disabling an older in-flight preload witho
   const statuses: string[] = [];
   globalThis.fetch = async url => {
     if (String(url).endsWith('/api/version')) return response({ version: 'test' });
-    if (String(url).endsWith('/api/tags')) return response({ models: [{ name: MODEL }] });
+    if (String(url).endsWith('/api/tags')) return response({ models: MODELS.map(name=>({name})) });
     if (String(url).endsWith('/api/generate')) { warms++; if (warms === 1) { ready(); return oldWarm; } return response({ done: true }); }
     return response({ message: { content: '{"reply":"Ich bin wieder wach."}' } });
   };
@@ -100,7 +142,7 @@ test('Forgetting also excludes older chat and old comments from future model con
   const original = globalThis.fetch; const bodies: string[] = [];
   globalThis.fetch = async (url, init) => {
     if (String(url).endsWith('/api/version')) return response({ version: 'test' });
-    if (String(url).endsWith('/api/tags')) return response({ models: [{ name: MODEL }] });
+    if (String(url).endsWith('/api/tags')) return response({ models: MODELS.map(name=>({name})) });
     bodies.push(String(init?.body)); return response({ message: { content: '{"reply":"Das weiß ich gerade nicht mehr.","emotion":"curious","intent":"watch"}' } });
   };
   const client = new OllamaClient(options);

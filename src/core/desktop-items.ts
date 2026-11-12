@@ -1,7 +1,7 @@
 import type { Rect, World } from '../shared/types.ts';
 export function binRect(world: World, size = 1): Rect {
-  const offset = 80 * size + 31;
+  const width=32*size,height=40*size,offset = 65 * size + width/2+5*size;
   const right = world.house.x + offset;
-  const x = right + 18 < world.dock.right ? right : world.house.x - offset;
-  return { x: Math.max(3, Math.min(world.bounds.width - 35, x - 16)), y: world.house.y - 42, width: 32, height: 42 };
+  const x = right + width/2 < world.dock.right ? right : world.house.x - offset;
+  return { x: Math.max(3, Math.min(world.bounds.width-width-3, x-width/2)), y: world.house.y-height, width, height };
 }

@@ -8,13 +8,14 @@ import { makeGlyph, makeShadow } from './sprite.ts';
 import { gridTexture } from './sprite.ts';
 import { toyGrid } from '../shared/toy-art.ts';
 import { toyInfo } from '../core/toys.ts';
+import { binGrid } from '../shared/bin-art.ts';
 import type { SoundBank } from './sound.ts';
 interface Item { physics:FallingCookie;sprite:Sprite;shadow:Sprite;sent:string;availableAt:number }
 export class DesktopItems {
-  readonly cookies:Item[]=[];private messes=new Map<string,Item>();readonly bin=makeGlyph('bin');
+  readonly cookies:Item[]=[];private messes=new Map<string,Item>();readonly bin=new Sprite();private binKey='';
   private drag:{item:Item;kind:'cookie'|'mess';dx:number;dy:number;lastX:number;lastY:number;lastAt:number;vx:number;vy:number}|null=null;
   constructor(private app:Application,private bridge:DesktopBridge,private world:()=>World,private state:()=>PetState,private motion:Motion,private sounds:SoundBank,private expanded:()=>boolean,private beforeEat:()=>void){
-    this.bin.zIndex=11;this.app.stage.addChild(this.bin);
+    this.bin.zIndex=11;this.bin.anchor.set(.5,1);this.app.stage.addChild(this.bin);
     bridge.onCookie(drop=>{if(this.cookies.some(i=>i.physics.id===drop.id))return;this.cookies.push(this.make(new FallingCookie(drop),'cookie'));sounds.play('cookie');});
   }
   private make(physics:FallingCookie,kind:'cookie'|'poop'):Item{const sprite=physics.kind?new Sprite(gridTexture(toyGrid(physics.kind),`toy:${physics.kind}`)):makeGlyph(kind),shadow=makeShadow();sprite.anchor.set(.5);sprite.zIndex=13;shadow.zIndex=3;this.app.stage.addChild(sprite,shadow);return{physics,sprite,shadow,sent:'',availableAt:0};}
@@ -42,7 +43,7 @@ export class DesktopItems {
       const support=world.surfaces.find(s=>s.id===mess.surfaceId)??world.surfaces.find(s=>s.windowId===mess.windowId)??world.dock;
       const physics=new FallingCookie({...mess,x:Math.max(support.x+13,Math.min(support.right-13,mess.x)),y:support.y-11});physics.surfaceId=support.id;physics.settled=true;this.messes.set(mess.id,this.make(physics,'poop'));
     }
-    const bin=binRect(world,state.settings.houseSize);this.bin.position.set(bin.x+bin.width/2,world.house.y-15);this.bin.visible=!this.expanded()&&!state.paused;this.bin.tint=this.drag?.kind==='mess'&&contains(bin,this.drag.lastX,this.drag.lastY)?'#f7db86':'#ffffff';
+    const bin=binRect(world,state.settings.houseSize),hot=this.drag?.kind==='mess'&&contains(bin,this.drag.lastX,this.drag.lastY),binKey=`${state.settings.houseColor}:${hot}`;if(binKey!==this.binKey){this.bin.texture=gridTexture(binGrid(state.settings.houseColor,!!hot),`bin:${binKey}`);this.binKey=binKey;}this.bin.position.set(bin.x+bin.width/2,world.house.y);this.bin.width=bin.width;this.bin.height=bin.height;this.bin.visible=!this.expanded()&&!state.paused;this.bin.tint=hot?'#fff1bf':'#ffffff';
     const target=this.target;
     for(const item of [...this.cookies,...this.messes.values()]){
       const p=item.physics,isCookie=this.cookies.includes(item),support=world.surfaces.find(s=>s.id===p.surfaceId);

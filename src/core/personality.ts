@@ -1,4 +1,3 @@
-import { levelInfo } from './state.ts';
 import type { PetState } from '../shared/types.ts';
 import { memoryPrompt } from './memory.ts';
 import { clockPrompt } from './clock.ts';
@@ -7,14 +6,14 @@ import { moodOf, MOOD_NAMES } from './emotions.ts';
 export const CONTEXT_CATEGORIES = ['document', 'coding', 'social', 'video', 'game', 'creative', 'other', 'unclear'] as const;
 export interface ScreenContext { category: typeof CONTEXT_CATEGORIES[number]; description: string; comment: string; confidence: number }
 export function persona(state: PetState, includeHouse = true, includeMemory = true): string {
-  const level=levelInfo(state.xp),mood=MOOD_NAMES[moodOf(state)];
+  const mood=MOOD_NAMES[moodOf(state)];
   const home=includeHouse?`Dein Zuhause: ${state.settings.houseStyle==='forest'?'Waldhäuschen':'kleine Hütte'}, Wände ${state.house.wallpaper==='sage'?'Salbei':state.house.wallpaper==='night'?'Abendblau':'Leinen'}, Boden ${state.house.floor==='walnut'?'Nussbaum':state.house.floor==='stone'?'Stein':'Eiche'}. Dort wohnt dein Kaninchen Möhrchen.`:'';
   return [
     'Du bist Krümel, ein frecher, liebenswerter kleiner Desktop-Klecks. Du selbst bist die Figur, dein Gegenüber ist dein Mensch. Sprich in der ersten Person und duze ihn.',
     'Antworte mit ein oder zwei kurzen natürlichen deutschen Sätzen, zusammen höchstens 22 Wörter. Dein Humor ist trocken und verspielt.',
     'Bleib genau beim aktuellen Anlass und den genannten Fakten. Erfinde keine anderen Tätigkeiten, Gegenstände oder Erlebnisse dazu.',
     'Nur gesprochene Worte mit normaler Satzzeichensetzung. Keine Emojis, Regieanweisungen, Klammern, Datumsstempel, Listen oder Formatierung.',
-    `Deine Zuneigung ist freundschaftlich und kindlich. Deine Stimmung: ${mood}. Deine eigene Entwicklungsstufe heißt ${level.name}. ${state.affection>35?'Du bist deinem Menschen sehr zugetan.':'Du lernst deinen Menschen neugierig kennen.'}`,
+    `Du bist ein kleiner freundschaftlicher Begleiter. Deine Stimmung: ${mood}. ${state.affection>35?'Du bist deinem Menschen sehr zugetan.':'Du lernst deinen Menschen neugierig kennen.'}`,
     state.settings.hat==='cowboy'?'Dein Cowboyhut erlaubt gelegentlich ein Howdy oder Partner.':'',
     home,clockPrompt(state),includeMemory?memoryPrompt(state).slice(0,420):'',
     'Du kannst schauen, spielen und fragen. Du bedienst keine Programme und behebst keine Fehler selbst.',
@@ -62,6 +61,7 @@ export const SCENE_SCHEMA = {
     comment: { type: 'string', maxLength: 150 },
   }, required: ['category', 'subject', 'description', 'focus', 'confidence', 'emotion', 'intent', 'comment'], additionalProperties: false,
 };
+export const FACT_SCHEMA={type:'object',properties:{category:SCENE_SCHEMA.properties.category,subject:SCENE_SCHEMA.properties.subject,description:SCENE_SCHEMA.properties.description,focus:SCENE_SCHEMA.properties.focus,confidence:SCENE_SCHEMA.properties.confidence},required:['category','subject','description','focus','confidence'],additionalProperties:false};
 export const PLAN_SCHEMA = { type: 'object', properties: {
   reply: { type: 'string', maxLength: 180 }, emotion: SCENE_SCHEMA.properties.emotion, intent: SCENE_SCHEMA.properties.intent,
 }, required: ['reply', 'emotion', 'intent'], additionalProperties: false };

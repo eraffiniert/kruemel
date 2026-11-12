@@ -1,6 +1,7 @@
 import type { FurnitureKind, HouseState, Souvenir } from './types.ts';
 import type { PixelGrid } from './pixels.ts';
 import { furnitureInfo, ROOM_HEIGHT, ROOM_WIDTH } from '../core/house.ts';
+import { alternateFurniture } from './furniture-designs.ts';
 const INK = '#493f38', WOOD = '#aa7750', LIGHT = '#d9aa73', SHADE = '#78543f';
 function draw(width: number, height: number) {
   const grid: PixelGrid = Array.from({ length: height }, () => Array(width).fill(null));
@@ -48,7 +49,8 @@ export function roomGrid(house: HouseState, night: boolean): PixelGrid {
   }
   return grid;
 }
-export function furnitureGrid(kind: FurnitureKind, variant = 0, frameIndex = 0, night = false, hour = 12, minute = 0, style: HouseState['furnitureStyle'] = 'country'): PixelGrid {
+export function furnitureGrid(kind: FurnitureKind, variant = 0, frameIndex = 0, night = false, hour = 12, minute = 0, style: HouseState['furnitureStyle'] = 'country',design='classic'): PixelGrid {
+  if(design!=='classic'&&furnitureInfo(kind,design).design===design)return alternateFurniture(kind,design,variant,frameIndex,night,style);
   const info = furnitureInfo(kind), { grid, box, frame } = draw(info.width, info.height), w = info.width, h = info.height;
   const cloth = ['#8da9b0', '#bb8b86', '#9aac7b'][variant % 3], lightCloth = ['#bfd2ce', '#e5b7a1', '#c7d5a3'][variant % 3];
   if (kind === 'bed') {
