@@ -1,6 +1,20 @@
-# Krümel 0.9.0
+# Krümel 0.10.0
 
 Ein frecher Pixel-Klecks für deinen Mac: Er entdeckt interessante Dinge auf dem sichtbaren Desktop, schaut gezielt hin, spielt mit dir und wohnt mit seinem kleinen Hasen Möhrchen in einem einrichtbaren Haus an der Dock- oder Bildschirmkante. Für Apple-Silicon-Macs ab macOS 14.
+
+## Neu: ein gemeinsamer Alltag
+
+Die sieben Erweiterungen verbinden Bildschirmbeobachtung, Körpersprache und kleine Erinnerungen:
+
+1. **Kleine Geschichten:** Eine erkannte Fehlermeldung kann Krümel zum Detektiv machen: Er setzt seine Detektivmütze auf, schaut mit der Lupe hin, macht Notizen und beobachtet weiter. Wird im selben Programm später ein Erfolg erkannt, freut er sich und erinnert sich an euren Fortschritt. Kunst und Pflanzen können ihn zum Malen im Dachstübchen oder zum Gießen im Garten inspirieren. Es läuft höchstens eine Geschichte für bis zu drei Minuten. Direkte Interaktion hat Vorrang. Eigene KI-Vorhaben und Geschichten lassen sich getrennt ausschalten.
+2. **Körpersprache und Schabernack:** Beim Streicheln lehnt er sich in die Hand. Gelegentlich rutscht der Hut, ein Fuß quietscht und er schaut nach unten; vor einer Erkundung streckt er sich übertrieben. Die kleinen Animationsscherze sind unter **Krümels Kopf** abschaltbar. Geräusche bleiben zusätzlich separat steuerbar.
+3. **Dein freiwilliger Desktop-Parcours:** Unter **Zuhause** oder im Aktionskreis lassen sich Trampolin, Wippe und Sprungreifen platzieren. Ziehe sie auf eine Fenster- oder Dock-Kante und klicke sie an, damit Krümel sie ausprobiert. Sie folgen ihrer tragenden Kante; verschwindet das Fenster, kehren sie sicher nach unten zurück. Beim Darüberfahren erscheint oben rechts ein kleines **×** zum einzelnen Entfernen. Auch die fünf Spielzeuge haben jetzt ein eigenes Hover-×. Es werden keine Geräte automatisch aufgebaut; maximal acht werden samt Platz gespeichert.
+4. **Drei belebte Räume:** Von der Wohnstube führt die Leiter ins Dachstübchen und die Tür in den kleinen Garten. Krümel läuft zum Übergang und kommt im anderen Raum an. Jeder Raum hat eine eigene Einrichtung; alle Möbel bleiben bei 80 %. Staub im Licht, bewegte Vorhänge, Teedampf, nachgebende Sitzkissen, ein liegen gebliebenes Buch und unterschiedliche leise Schrittgeräusche ergänzen den Alltag. Nach längerer ruhiger Zeit erkundet er auch selbst einen anderen Raum. Zum Schlafen kehrt er in sein tatsächliches Bett in der Wohnstube zurück.
+5. **Möhrchen macht mit:** Beide kuscheln, spielen Fangen oder verhandeln um einen gemopsten Hausschuh, Pinsel oder besetzten Lieblingsplatz. Eine Karotte hilft beim Tauschen. Die gemeinsamen Szenen respektieren Schlaf, Einrichtung und deine direkten Aktionen.
+6. **Erlebnisalbum:** Im neuen Tab **Erlebnisse** entstehen eigene Pixelpostkarten zu Spielen, Entdeckungen, Raum- und Hasenerlebnissen sowie persönlichen Notizen. „Erzähl mal“ lässt die KI genau dieses Erlebnis aufgreifen; ohne KI spricht Krümel einen kurzen gespeicherten Satz. Ein Lieblingsbild kann an seiner Wohnstubenwand hängen. „Vergessen“ entfernt auch die zugehörige persönliche Gedächtnisnotiz und setzt den früheren Gesprächskontext zurück. Das Album bleibt auf **24 Einträge** begrenzt; ähnliche Alltagserlebnisse desselben Tages werden zusammengefasst.
+7. **Euer Humor:** Wähle trocken und warmherzig, sanft und liebevoll oder verspielt und absurd. Mit **Mehr davon** und **Zu albern** bewertest du den letzten KI-Spruch, auch direkt an seiner Sprechblase. Bei aktivem Gedächtnis bleiben diese Vorlieben nach einem Neustart erhalten. Eine neue manuelle Stilwahl setzt das bisherige Stilfeedback zurück. Das ist begrenzter gespeicherter Kontext, kein Training der Modellgewichte.
+
+Diese Abläufe verwenden weiterhin dieselben beiden lokalen Modelle mit nur **einem gleichzeitig geladenen Modell**. Animation, Raumleben, Hasenszenen und Parcours laufen ohne zusätzliche KI-Aufrufe. Album, Rückmeldungen, Notizen und Texturcache sind begrenzt. Die [Ressourcenmessungen für 0.10](../Kruemel-0.10-Ressourcen.txt) und das [Prüfprotokoll](../Kruemel-Pruefprotokoll.txt) beschreiben die tatsächlichen Tests.
 
 ## Starten und aktualisieren
 
@@ -48,7 +62,7 @@ Unter **Zuhause → Spielzeuge für den Desktop** oder im Aktionskreis findest d
 - **Plüschstern:** Landet weich und wird gekuschelt.
 - **Aufziehmaus:** Saust auf ihrer tragenden Fläche herum.
 
-Alle lassen sich greifen und mit Schwung auf eine andere Kante werfen, auch wenn Krümel sie gerade in den Händen hält. Er holt sie und spielt damit; anschließend bleiben sie für den nächsten Wurf liegen. Spielzeuge erhöhen seine Spiellaune und zählen nicht als Mahlzeit. Bis zu fünf können gleichzeitig auf dem Desktop liegen; „Spielzeuge aufräumen“ entfernt sie gemeinsam.
+Alle lassen sich greifen und mit Schwung auf eine andere Kante werfen, auch wenn Krümel sie gerade in den Händen hält. Er holt sie und spielt damit; anschließend bleiben sie für den nächsten Wurf liegen. Spielzeuge erhöhen seine Spiellaune und zählen nicht als Mahlzeit. Bis zu fünf können gleichzeitig auf dem Desktop liegen; ein Hover-× entfernt ein einzelnes Spielzeug und „Spielzeuge aufräumen“ alle gemeinsam.
 
 ## Ein Krümel, mehrere Orte
 
@@ -77,11 +91,11 @@ Die Leiste über dem Haus enthält:
 - **Rausgehen:** Holt ihn ausdrücklich wieder nach draußen.
 - **×:** Klappt die Hausansicht zu. Krümel bleibt zunächst im Haus und entscheidet später selbst, ob er noch bleiben oder herauskommen möchte.
 
-Es gibt **54 Designs in 26 Möbelarten** und Platz für **40 Gegenstände**: neben den bisherigen Möbeln unter anderem Sofa, Schreibtisch, Fernseher, Plattenspieler, Kamin, Teeset, Gitarre, Spielzeugkiste und Hasenzubehör. Alle Möbel, ihre Designs und Positionen werden lokal gespeichert. Die gemütlichen Pixelgrafiken sind eigene Zeichnungen; es werden keine Stardew-Valley-Grafiken verwendet.
+Es gibt **54 Designs in 26 Möbelarten** und Platz für **40 Gegenstände je Raum**: neben den bisherigen Möbeln unter anderem Sofa, Schreibtisch, Fernseher, Plattenspieler, Kamin, Teeset, Gitarre, Spielzeugkiste und Hasenzubehör. Alle Möbel, ihre Designs und Positionen werden lokal gespeichert. Die gemütlichen Pixelgrafiken sind eigene Zeichnungen; es werden keine Stardew-Valley-Grafiken verwendet.
 
 Beim Zuklappen läuft sein tatsächliches Raumleben weiter. Durch die Tür der kleinen Hütte sieht man ihn dezent umherlaufen oder seiner Beschäftigung nachgehen. Das schlafende Gesicht und Zs erscheinen ausschließlich, wenn er wirklich im Bett schläft.
 
-Unter **Haus & Alltag** wählst du Landhäuschen, Waldversteck oder Steinhäuschen, die Dachfarbe und eine Hausgröße von 65–150 %. Krümels Darstellungsgröße ist unabhängig davon unter **Kleiderschrank** einstellbar. Dort findest du auch den Hüttenplatz auf der Dock-Kante, Körperfarben sowie **elf Kopfbedeckungen und sieben Kleidungsoptionen**, darunter Cowboyhut, Froschhut, Regenmantel und Schlafanzug. Die Rückenansicht hat ein dezentes kleines Klecks-Popo-Detail.
+Unter **Haus & Alltag** wählst du Landhäuschen, Waldversteck oder Steinhäuschen, die Dachfarbe und eine Hausgröße von 65–150 %. Krümels Darstellungsgröße ist unabhängig davon unter **Kleiderschrank** einstellbar. Dort findest du auch den Hüttenplatz auf der Dock-Kante, Körperfarben sowie **zwölf Kopfbedeckungen und sieben Kleidungsoptionen**, darunter Cowboyhut, Froschhut, Detektivmütze, Regenmantel und Schlafanzug. Die Rückenansicht hat ein dezentes kleines Klecks-Popo-Detail.
 
 ### Möhrchen wohnt mit
 
@@ -187,6 +201,6 @@ Für KI aus dem Quellprojekt eine laufende Krümel-App zuerst schließen und ein
 
 `Starten.command` öffnet die Entwicklungsfassung mit der auf diesem Mac verfügbaren Node-Laufzeit. Entwicklungsdaten liegen in `work/kruemel-data`; die fertige App nutzt ihren macOS-Anwendungsdatenordner. `KRUEMEL_DATA_DIR` erlaubt einen isolierten Testspielstand.
 
-Die gezielten automatischen Prüfungen decken unter anderem Migration, Pflege, alle sechs Entwicklungen, Jetpack- und Fallschirmphysik, schwierige Dock-Landungen, Schwung mit echter Handverankerung, Mehrmonitor-Kanten, Kleidung, passende Kopfbedeckungen, Spielzeuge, alleinige Figurenpräsenz, Sprachbereinigung, KI-Warteschlangen und Modellwechsel, Raumleben, Möbelvarianten, Gedächtnis, Rechnerzeit und Aufnahmeabbrüche ab. Die echte Electron-Oberfläche wird zusätzlich mit kontrollierten Fenstergeometrien und ausschließlich eigenen Testfenstern durchlaufen. Native Aufnahme, App-Ausnahmen und die tatsächlichen lokalen Modelle werden geprüft, ohne fremde Bildschirminhalte aufzunehmen.
+Die **111 gezielten automatischen Prüfungen** decken unter anderem Migration, Pflege, alle sechs Entwicklungen, Jetpack- und Fallschirmphysik, schwierige Dock-Landungen, Schwung mit echter Handverankerung, Mehrmonitor-Kanten, Kleidung, passende Kopfbedeckungen, Spielzeuge, alleinige Figurenpräsenz, Sprachbereinigung, KI-Warteschlangen und Modellwechsel, Raumleben, Möbelvarianten, Gedächtnis, Rechnerzeit und Aufnahmeabbrüche ab. Hinzu kommen Parcours, Geschichten, unabhängige Räume, Hasen-Tausch und begrenztes Humorlernen. Die echte Electron-Oberfläche wird zusätzlich mit kontrollierten Fenstergeometrien und ausschließlich eigenen Testfenstern durchlaufen. Native Aufnahme, App-Ausnahmen und die tatsächlichen lokalen Modelle werden geprüft, ohne fremde Bildschirminhalte aufzunehmen.
 
 Die Quellbereiche sind `src/core` für Spielregeln, Gedächtnis und Physik, `src/services` für macOS und KI, `src/shared` für Typen und originale Pixelgrafik, `src/renderer` für die Oberfläche sowie `native/KruemelBridge.swift` für macOS-Fensterdaten und ScreenCaptureKit. Build- und Paketwerkzeuge liegen in `scripts`, gezielte Prüfungen in `tests`. Lizenzen stehen unter `assets/licenses` und in den Laufzeitverzeichnissen.

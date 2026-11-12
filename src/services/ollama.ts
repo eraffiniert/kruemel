@@ -143,7 +143,8 @@ export class OllamaClient {
       })},65_000);check();
       const facts=parseScene({...JSON.parse(result.message?.content??'{}'),emotion:'curious',intent:'watch',comment:'Ich schaue hin.'});
       if(!facts)throw new Error('Krümel konnte das Bild gerade nicht sicher einordnen.');
-      const thought=await this.textReply('Ich habe gerade Folgendes auf meinem Bildschirm: '+facts.description+'. Sichtbares Motiv: '+facts.subject+'. '+(/frage/i.test(situation)?'Stelle mir eine kurze neugierige Frage dazu.':'Was möchtest du mir dazu sagen?'),state,'',true,controller);
+      const reason=facts.confidence<.45?'Du kannst das Bildschirmmotiv gerade nicht sicher erkennen. Sage mir vorsichtig, dass du noch genauer hinschauen möchtest. Behaupte kein bestimmtes Motiv.':'Ich habe gerade Folgendes auf meinem Bildschirm: '+facts.description+'. Sichtbares Motiv: '+facts.subject+'. '+(/frage/i.test(situation)?'Stelle mir eine kurze neugierige Frage dazu.':'Was möchtest du mir dazu sagen?');
+      const thought=await this.textReply(reason,state,'',true,controller);
       check();const context={...facts,comment:thought.reply,emotion:thought.emotion,intent:thought.intent};
       const latency=Math.round(performance.now()-started);
       this.options.status({phase:'ready',available:true,message:'Lokal bereit.',lastLatencyMs:latency,lastContext:context.description,targetLabel:context.focus.label,lastSeenAt:Date.now()});
@@ -154,9 +155,9 @@ export class OllamaClient {
     await this.useModel(TEXT_MODEL,controller.signal);controller.signal.throwIfAborted();
     const result=await this.json('/api/chat',{method:'POST',signal:controller.signal,body:JSON.stringify({
       model:TEXT_MODEL,stream:false,think:false,keep_alive:KEEP_ALIVE,...(plan?{format:PLAN_SCHEMA}:{}),
-      options:{num_ctx:4096,num_predict:110,temperature:.45,repeat_penalty:1.12},
-      messages:[{role:'system',content:persona(state,false,/Erinner|Fortschritt|Beobacht/i.test(reason))+(plan?' Gib JSON mit reply, emotion und intent aus. Die Sprachregeln gelten nur für reply.':' Gib nur deinen gesprochenen Satz aus.')},
-        {role:'user',content:reason.slice(0,500)+(context?' Letzte freigegebene Bildbeobachtung als Kontext: '+context.slice(0,150):'')+' Antworte mir direkt, erzähle nicht über mich. Höchstens 22 Wörter.'}]
+      options:{num_ctx:4096,num_predict:100,temperature:.35,repeat_penalty:1.12},
+      messages:[{role:'system',content:persona(state,false,/Erinner|Fortschritt|Beobacht/i.test(reason),false,reason,/Schlaf|müde|gute Nacht|wach|begrüß|Morgen|Zeit|Uhr/i.test(reason))+(plan?' Gib JSON mit reply, emotion und intent aus. Die Sprachregeln gelten nur für reply.':' Gib nur deinen gesprochenen Satz aus.')},
+        {role:'user',content:reason.slice(0,500)+(context&&(plan||/Bild|Fenster|Beobachtung/i.test(reason))?' Letzte freigegebene Bildbeobachtung als Kontext: '+context.slice(0,150):'')+' Antworte mir direkt, erzähle nicht über mich. Höchstens 18 Wörter.'}]
     })},35_000);
     const raw=String(result.message?.content??'');let v:Record<string,unknown>={};if(plan){try{v=JSON.parse(raw);}catch{}}
     const reply=modelReplyText(raw);if(!reply)throw new Error('Krümels Gedanke ist gerade vorbeigehuscht.');
@@ -187,14 +188,16 @@ export class OllamaClient {
         if (message.role === 'you') conversation.push({ role: 'user', content: message.text });
         else if (conversation.at(-1)?.role === 'user') conversation.push({ role: 'assistant', content: cleanModelSpeech(message.text) });
       }
+      const factual=/wie heiß|welch|erinner|weißt|weiss|merke? dir|mag ich|liebe ich|mein.*projekt|meine.*vorlieb/i.test(text);
+      const visualContext=context&&(!factual||/bildschirm|fenster|siehst|sehen|geöffnet|offen|bild\b/i.test(text));
       await this.useModel(TEXT_MODEL,controller.signal);
       const result = await this.json('/api/chat', { method: 'POST', signal: controller.signal, body: JSON.stringify({
-        model: TEXT_MODEL, stream: false, think: false, keep_alive: KEEP_ALIVE, options: { num_ctx: 4096, num_predict: 95, temperature: .55, repeat_penalty: 1.12 },
-        messages: [{ role: 'system', content: `${persona(state,/haus|hütte|wohnung|möhrchen|hase|einrichtung/i.test(text))} ${context ? `Letzter freigegebener Bildschirmkontext: ${context.slice(0, 160)}.` : 'Du hast gerade keinen Bildschirmkontext. Behaupte nicht, den Bildschirm zu sehen.'}` },
+        model: TEXT_MODEL, stream: false, think: false, keep_alive: KEEP_ALIVE, options: { num_ctx: 4096, num_predict: 110, temperature: factual?.1:.55, repeat_penalty: 1.12 },
+        messages: [{ role: 'system', content: `${persona(state,/haus|hütte|wohnung|möhrchen|hase|einrichtung/i.test(text),true,factual,text)} ${visualContext ? `Letzter freigegebener Bildschirmkontext: ${context.slice(0, 160)}.` : 'Du hast gerade keinen Bildschirmkontext. Behaupte nicht, den Bildschirm zu sehen.'}` },
           ...conversation.slice(-4),
           { role: 'user', content: text.slice(0, 400) }],
       }) }, 60_000);
-      const reply = modelReplyText(String(result.message?.content ?? ''));
+      const reply = modelReplyText(String(result.message?.content ?? ''),factual?30:22);
       if (!reply) throw new Error('Krümel hat gerade einen Gedanken verloren. Versuch es noch einmal.');
       if (!this.enabled || controller.signal.aborted) throw new Error('Lokale KI ausgeschaltet.');
       this.options.status({ phase: 'ready', message: 'Lokal bereit.' });

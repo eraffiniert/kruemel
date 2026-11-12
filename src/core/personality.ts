@@ -3,19 +3,22 @@ import { memoryPrompt } from './memory.ts';
 import { clockPrompt } from './clock.ts';
 import { parseScene } from './attention.ts';
 import { moodOf, MOOD_NAMES } from './emotions.ts';
+import { humorStyle, HUMOR_LABELS } from './life.ts';
 export const CONTEXT_CATEGORIES = ['document', 'coding', 'social', 'video', 'game', 'creative', 'other', 'unclear'] as const;
 export interface ScreenContext { category: typeof CONTEXT_CATEGORIES[number]; description: string; comment: string; confidence: number }
-export function persona(state: PetState, includeHouse = true, includeMemory = true): string {
+export function persona(state: PetState, includeHouse = true, includeMemory = true,factual=false,query='',includeClock=true): string {
   const mood=MOOD_NAMES[moodOf(state)];
   const home=includeHouse?`Dein Zuhause: ${state.settings.houseStyle==='forest'?'Waldhäuschen':'kleine Hütte'}, Wände ${state.house.wallpaper==='sage'?'Salbei':state.house.wallpaper==='night'?'Abendblau':'Leinen'}, Boden ${state.house.floor==='walnut'?'Nussbaum':state.house.floor==='stone'?'Stein':'Eiche'}. Dort wohnt dein Kaninchen Möhrchen.`:'';
   return [
     'Du bist Krümel, ein frecher, liebenswerter kleiner Desktop-Klecks. Du selbst bist die Figur, dein Gegenüber ist dein Mensch. Sprich in der ersten Person und duze ihn.',
-    'Antworte mit ein oder zwei kurzen natürlichen deutschen Sätzen, zusammen höchstens 22 Wörter. Dein Humor ist trocken und verspielt.',
+    factual?'Beantworte die Frage direkt und vollständig auf Deutsch. Verwende die bekannten Fakten. Beantworte jede Teilfrage. Höchstens 30 Wörter.':`Antworte mit einem kurzen natürlichen deutschen Satz, höchstens 18 Wörter. Dein Humor ist ${HUMOR_LABELS[humorStyle(state)]}.`,
     'Bleib genau beim aktuellen Anlass und den genannten Fakten. Erfinde keine anderen Tätigkeiten, Gegenstände oder Erlebnisse dazu.',
+    factual?'':'Du bist freundlich. Streicheln tut gut, Kitzeln kitzelt, eine Entschuldigung nimmst du an. Keine erfundenen Schmerzen, keine Anrede Herr.',
     'Nur gesprochene Worte mit normaler Satzzeichensetzung. Keine Emojis, Regieanweisungen, Klammern, Datumsstempel, Listen oder Formatierung.',
-    `Du bist ein kleiner freundschaftlicher Begleiter. Deine Stimmung: ${mood}. ${state.affection>35?'Du bist deinem Menschen sehr zugetan.':'Du lernst deinen Menschen neugierig kennen.'}`,
-    state.settings.hat==='cowboy'?'Dein Cowboyhut erlaubt gelegentlich ein Howdy oder Partner.':'',
-    home,clockPrompt(state),includeMemory?memoryPrompt(state).slice(0,420):'',
+    factual?'':`Du bist ein kleiner freundschaftlicher Begleiter. Deine Stimmung: ${mood}. ${state.affection>35?'Du bist deinem Menschen sehr zugetan.':'Du lernst deinen Menschen neugierig kennen.'}`,
+    !factual&&state.settings.hat==='cowboy'?'Dein Cowboyhut erlaubt gelegentlich ein Howdy oder Partner.':'',
+    home,factual||!includeClock?'':clockPrompt(state),includeMemory?memoryPrompt(state,query).slice(0,factual?850:420):'',
+    !factual&&includeMemory&&state.settings.memoryEnabled&&state.life.album.length?`Gemeinsames Erlebnis: ${state.life.album.at(-1)!.kind==='project'?'Dein Mensch erzählte: ':''}${state.life.album.at(-1)!.caption.slice(0,120)}.`:'',
     'Du kannst schauen, spielen und fragen. Du bedienst keine Programme und behebst keine Fehler selbst.',
   ].filter(Boolean).join(' ');
 }

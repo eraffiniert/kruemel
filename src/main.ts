@@ -13,7 +13,7 @@ import { MODEL_LABEL, OllamaClient } from './services/ollama.ts';
 import { Awareness, type Target } from './services/awareness.ts';
 import { clockStatus, greetAfterWake, keepAwake, reconcileClock } from './core/clock.ts';
 import { forgetMemory, remember } from './core/memory.ts';
-import { sanitizeHouse } from './core/house.ts';
+import { sanitizeHouse, ZONE_NAMES } from './core/house.ts';
 import { cookiePosition } from './core/cookie.ts';
 import { canMakeMischief, moodOf } from './core/emotions.ts';
 import { careForRabbit } from './core/rabbit.ts';
@@ -21,6 +21,9 @@ import { binRect } from './core/desktop-items.ts';
 import { SpeechRouter } from './core/speech.ts';
 import { isToyKind, toyInfo } from './core/toys.ts';
 import { avatarDestination } from './core/avatar.ts';
+import { albumEntry, humorFeedback } from './core/life.ts';
+import { PROPS, PROP_LIMIT, dropProp, restoreProps, placedProp } from './core/playground.ts';
+import type { PlaygroundProp } from './shared/types.ts';
 import type { AvatarPresence } from './shared/types.ts';
 import type { Activity, AIStatus, Attention, CookieDrop, GameResult, HitReport, NativeFrame, PetCommand, PetState, Rect, Settings, World } from './shared/types.ts';
 
@@ -78,7 +81,16 @@ function updateAI(patch: Partial<AIStatus>) {
   aiStatus = { ...aiStatus, ...patch, screenAllowed: state.settings.screenEnabled && !!nativeFrame?.permissions.capture };
   broadcast('pet:ai', aiStatus);
 }
-function sendState() { const routed=speechRouter.route(state);state=routed.state;broadcast('pet:state', state);if(routed.request)awareness.personalize(routed.request); }
+let milestoneState:PetState|null=null;
+function sendState() {
+  const old=milestoneState;
+  if(old){
+    if(state.games>old.games)state=albumEntry(state,state.jumpHighScore>old.jumpHighScore?'jump':'game','Gemeinsam gespielt',`Ein gemeinsames Spiel geschafft. Rekorde: Fänger ${state.highScore}, Wolkenhüpfer ${state.jumpHighScore}.`);
+    if(JSON.stringify(state.house)!==JSON.stringify(old.house))state=albumEntry(state,'home','Unser Zuhause wächst','Zusammen das Haus neu eingerichtet.');
+    if(state.rabbit.fed>old.rabbit.fed&&state.rabbit.fed%5===0)state=albumEntry(state,'rabbit','Ein kleines Hasenfest','Möhrchen wird liebevoll versorgt und fühlt sich zu Hause.');
+  }
+  milestoneState=state;const routed=speechRouter.route(state);state=routed.state;broadcast('pet:state', state);if(routed.request)awareness.personalize(routed.request);
+}
 function currentClock() { return clockStatus(state.settings, state.clock.awakeUntil, Date.now(), nativeTheme.shouldUseDarkColors); }
 function commit(next: PetState) { state = next; sendState(); save(); }
 function setAttention(value: Attention | null) { attention = value; broadcast('pet:attention', value); }
@@ -231,7 +243,7 @@ function command(action: PetCommand) {
   if (action === 'hang') overlay?.webContents.send('pet:intent', 'hang');
   if (action === 'rabbit-feed' || action === 'rabbit-play') overlay?.webContents.send('pet:intent', action);
   if (action === 'recall') overlay?.webContents.send('pet:recall');
-  const intents: Partial<Record<PetCommand, string>> = { play: 'hop', explore: 'explore', trick: 'trick', sleep: 'home', home: 'home', wake: 'wake' };
+  const intents: Partial<Record<PetCommand, string>> = { pet: 'affection', play: 'hop', explore: 'explore', trick: 'trick', sleep: 'home', home: 'home', wake: 'wake' };
   if (intents[action]) overlay?.webContents.send('pet:intent', intents[action]);
   if (state.paused || suspended || locked) overlay?.hide(); else if (overlay && !overlay.isVisible()) overlay.showInactive();
   sendState(); updateWorld(); tray?.setContextMenu(Menu.buildFromTemplate(menuTemplate())); save();
@@ -239,6 +251,7 @@ function command(action: PetCommand) {
 async function changeSettings(value: unknown): Promise<Settings> {
   const previous = state.settings;
   state = { ...state, settings: sanitizeSettings(value, previous) };
+  if(previous.humorStyle!==state.settings.humorStyle)state={...state,life:{...state.life,humor:{dry:0,gentle:0,absurd:0,seen:[]}}};
   if (previous.aiEnabled && !state.settings.aiEnabled) { awareness.cancelAll(); ai.disable(); awareness.invalidate(); }
   if (previous.screenEnabled && !state.settings.screenEnabled || previous.allowedApps.some(bundle => !state.settings.allowedApps.includes(bundle))) { awareness.invalidate(); updateAI({ lastContext: '', targetLabel: '', lastSeenAt: 0 }); }
   if (previous.screenMode !== state.settings.screenMode || previous.excludedApps.join() !== state.settings.excludedApps.join()) { awareness.cancelAll(); awareness.invalidate(); if (state.reaction?.kind === 'ai') state = { ...state, reaction: null }; updateAI({ lastContext: '', targetLabel: '', lastSeenAt: 0 }); }
@@ -258,6 +271,43 @@ function welcomeBack() {
 }
 const COMMANDS = new Set<PetCommand>(['pet', 'feed', 'play', 'sleep', 'wake', 'focus', 'recall', 'pause', 'resume', 'home', 'explore', 'trick', 'wish', 'later', 'clear-chat', 'open-house', 'close-house', 'stay-awake', 'hang', 'tease', 'tickle', 'comfort', 'apologize', 'rabbit-feed', 'rabbit-play']);
 function attachIPC() {
+  ipcMain.handle('pet:add-prop',(event,kind:unknown)=>{
+    if(!trusted(event.sender)||!PROPS.some(p=>p.kind===kind)||state.playground.length>=PROP_LIMIT)return;
+    const width=PROPS.find(p=>p.kind===kind)!.width,points=Array.from({length:31},(_,i)=>world.dock.x+width/2+12+i*(world.dock.right-world.dock.x-width-24)/30),score=(x:number)=>Math.min(Math.abs(x-world.house.x)-100*state.settings.houseSize-width/2,...state.playground.map(p=>{const a=placedProp(p,world);return a.surfaceId===world.dock.id?Math.abs(x-a.x)-(a.rect.width+width)/2-18:10000;})),x=points.sort((a,b)=>score(b)-score(a))[0];
+    if(score(x)<-8){updateAI({message:'Auf der Dock-Kante wird es eng. Zieh erst ein Spielgerät auf eine Fensterkante.'});return;}
+    const prop=dropProp({id:randomUUID(),kind:kind as PlaygroundProp['kind'],x:0,offset:.4,surfaceId:'dock'},x,world.dock.y,world);
+    state={...state,playground:[...state.playground,prop]};sendState();save();
+  });
+  ipcMain.on('pet:move-prop',(event,value:unknown)=>{
+    if(event.sender!==overlay?.webContents||!value||typeof value!=='object')return;const p=restoreProps([value])[0],old=p&&state.playground.find(t=>t.id===p.id);if(!p||!old||p.kind!==old.kind||!world.surfaces.some(s=>s.id===p.surfaceId))return;
+    state={...state,playground:state.playground.map(t=>t.id===p.id?p:t)};sendState();save();
+  });
+  ipcMain.on('pet:remove-prop',(event,id:unknown)=>{if(!trusted(event.sender)||typeof id!=='string')return;state={...state,playground:state.playground.filter(p=>p.id!==id)};sendState();save();});
+  ipcMain.on('pet:remove-toy',(event,id:unknown)=>{if(!trusted(event.sender)||typeof id!=='string'||!cookies.get(id)?.kind)return;cookies.delete(id);toyPlayed.delete(id);overlay?.webContents.send('pet:intent',`cookie-expired:${id}`);});
+  ipcMain.handle('pet:humor-feedback',(event,v:unknown)=>{if(!trusted(event.sender)||!v||typeof v!=='object')return;const p=v as {id:number;kind:'more'|'silly'};if(!['more','silly'].includes(p.kind))return;state=humorFeedback(state,p.id,p.kind);sendState();save();});
+  ipcMain.handle('pet:frame-memory',(event,id:unknown)=>{if(!trusted(event.sender)||!(id===null||typeof id==='string'&&state.life.album.some(a=>a.id===id)))return;state={...state,life:{...state.life,framed:id as string|null}};sendState();save();});
+  ipcMain.handle('pet:forget-album',(event,id:unknown)=>{if(!trusted(event.sender)||typeof id!=='string')return;const entry=state.life.album.find(a=>a.id===id);if(!entry)return;awareness.cancelAll();awareness.invalidate();if(entry.memoryId)state=forgetMemory(state,entry.memoryId);state={...state,memory:{...state.memory,contextSince:Date.now()},life:{...state.life,album:state.life.album.filter(a=>a.id!==id),framed:state.life.framed===id?null:state.life.framed}};sendState();save();});
+  ipcMain.handle('pet:recall-album',async(event,id:unknown)=>{if(!trusted(event.sender)||typeof id!=='string'||!state.settings.memoryEnabled)return'';const entry=state.life.album.find(a=>a.id===id);if(!entry)return'';if(awareness.active&&awareness.active!=='vision')throw new Error('Ein kleiner Gedanke läuft noch. Versuch es gleich noch einmal.');return await awareness.remark('Erinnere dich an euer gemeinsames Erlebnis und sprich deinen Menschen liebevoll und konkret darauf an. Gespeicherte Tatsache: '+entry.caption,'Weißt du noch? '+entry.caption,'chat',{context:false})??'';});
+  const lastEvents=new Map<string,number>();
+  ipcMain.on('pet:life-event',(event,value:unknown)=>{
+    if(event.sender!==overlay?.webContents||!value||typeof value!=='object'||state.paused||state.focused||locked||suspended)return;
+    const v=value as {kind:string;detail:string},now=Date.now(),key=`${v.kind}:${String(v.detail).slice(0,64)}`;
+    if(now-(lastEvents.get(key)??0)<30_000)return;
+    if(v.kind==='visit'&&['home','attic','garden'].includes(v.detail)&&activity.insideHouse&&activity.roomZone===v.detail&&state.settings.memoryEnabled){
+      const zone=v.detail as keyof typeof ZONE_NAMES,text=`Unser erster gemeinsamer Besuch: ${ZONE_NAMES[zone]}.`;
+      if(!state.life.routines[zone]){const memory=remember(state.memory,'shared',text,now),id=memory.records.find(r=>r.text===text)?.id;state=albumEntry({...state,memory},'home','Ein neuer Lieblingsplatz',text,now,id);}
+      state={...state,life:{...state.life,routines:{...state.life.routines,[zone]:now}}};lastEvents.set(key,now);sendState();save();return;
+    }
+    const rabbitScenes:Record<string,string>={cuddle:'Du und Möhrchen kuschelt gerade friedlich nebeneinander.',slippers:'Möhrchen hat deinen Hausschuh weggeschoben. Du holst ihn zurück.',seat:'Möhrchen sitzt auf deinem Lieblingsplatz. Du lockst ihn freundlich mit einer Karotte.',brush:'Möhrchen hat deinen Pinsel gemopst. Du tauschst mit ihm eine Karotte gegen den Pinsel.',chase:'Du und Möhrchen spielen gerade eine kleine freundliche Verfolgungsjagd.'};
+    const rabbitMemories:Record<string,string>={cuddle:'Krümel und Möhrchen haben eine gemeinsame Kuschelpause gemacht.',slippers:'Möhrchen hat Krümels Hausschuh versteckt. Krümel hat ihn zurückgeholt.',seat:'Möhrchen hat Krümels Lieblingsplatz besetzt und ihn gegen eine Karotte getauscht.',brush:'Krümel hat Möhrchen eine Karotte für seinen gemopsten Pinsel angeboten.',chase:'Krümel und Möhrchen haben zusammen eine kleine Verfolgungsjagd gespielt.'};
+    let reason='',fallback='';
+    if(v.kind==='parcours'&&state.playground.some(p=>p.id===v.detail)&&!activity.insideHouse){state=albumEntry({...state,joy:Math.min(100,state.joy+2),life:{...state.life,playgroundRuns:state.life.playgroundRuns+1}},'parcours','Kleine Füße, große Sprünge','Den selbst gebauten Desktop-Parcours ausprobiert.');reason='Du hast gerade ein Spielgerät im Desktop-Parcours geschafft. Freue dich kurz über deinen Sprung.';fallback='Diese Landung war natürlich exakt so geplant.';}
+    else if(v.kind==='rabbit'&&activity.insideHouse&&rabbitScenes[v.detail]){state=albumEntry(state,'rabbit','Möhrchen hat einen Plan',rabbitMemories[v.detail]);reason=rabbitScenes[v.detail];fallback=v.detail==='cuddle'?'Hier ist noch Platz für zwei kleine Ohren.':'Möhrchen, ich habe Fragen. Und eine Karotte.';}
+    else if(v.kind==='room-story'&&activity.insideHouse&&['artist','botanist'].includes(v.detail)){reason=v.detail==='artist'?'Du hast nach einer Bildentdeckung gerade an deiner Staffelei gemalt. Erzähle mir kurz davon.':'Du hast nach einer Pflanzenentdeckung gerade deine eigene Pflanze gegossen.';fallback='Ich habe die Inspiration mal nach Hause getragen.';state=albumEntry(state,'discovery','Eine Idee zieht ein',v.detail==='artist'?'Eine Bildentdeckung wird zur kleinen Zeichnung.':'Nach einer Pflanzenentdeckung den eigenen grünen Mitbewohner gepflegt.');}
+    else return;
+    lastEvents.set(key,now);if(lastEvents.size>32)lastEvents.delete(lastEvents.keys().next().value!);
+    sendState();save();if(!state.reaction&&now-state.lastSpokeAt>=state.settings.commentInterval*1000)void awareness.remark(reason,fallback,'autonomy');
+  });
   ipcMain.handle('pet:get-state', event => trusted(event.sender) ? state : null);
   ipcMain.handle('pet:get-world', event => trusted(event.sender) ? world : null);
   ipcMain.handle('pet:get-ai', event => trusted(event.sender) ? aiStatus : null);
@@ -278,7 +328,7 @@ function attachIPC() {
     const candidate = value as Activity;
     if (typeof candidate.mode !== 'string' || !Number.isFinite(candidate.x) || !Number.isFinite(candidate.y) || typeof candidate.insideHouse !== 'boolean') return;
     activity = candidate; home?.webContents.send('pet:activity', activity);
-    state.room = { inside: candidate.insideHouse, x: Number.isFinite(candidate.roomX) ? Math.max(15, Math.min(177, candidate.roomX!)) : state.room.x,
+    state.room = { inside: candidate.insideHouse, zone:['home','attic','garden'].includes(String(candidate.roomZone))?candidate.roomZone:'home',x: Number.isFinite(candidate.roomX) ? Math.max(15, Math.min(177, candidate.roomX!)) : state.room.x,
       action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch'].includes(String(candidate.roomAction)) ? candidate.roomAction! : 'wander' };
   });
   ipcMain.on('pet:move-cookie', (event, value: unknown) => {
@@ -311,7 +361,7 @@ function attachIPC() {
     updateAI({ phase: state.settings.aiEnabled ? 'ready' : 'off', lastContext: '', targetLabel: '', message: id === undefined ? 'Erinnerungen vergessen. Neue Erlebnisse beginnen hier.' : 'Diese Erinnerung habe ich vergessen.' });
     sendState(); save();
   });
-  ipcMain.on('pet:home', (event, tab: unknown) => { if (trusted(event.sender)) showHome(typeof tab === 'string' && ['home', 'game', 'wardrobe', 'house', 'mind'].includes(tab) ? tab : 'home'); });
+  ipcMain.on('pet:home', (event, tab: unknown) => { if (trusted(event.sender)) showHome(typeof tab === 'string' && ['home', 'game', 'wardrobe', 'house', 'mind','album'].includes(tab) ? tab : 'home'); });
   ipcMain.on('pet:menu', event => { if (trusted(event.sender) && overlay) Menu.buildFromTemplate(menuTemplate()).popup({ window: overlay }); });
   ipcMain.on('pet:quit', event => { if (trusted(event.sender)) app.quit(); });
   ipcMain.handle('pet:permission', async (event, kind: unknown) => {

@@ -9,6 +9,7 @@ import { moodOf, MOOD_NAMES } from '../core/emotions.ts';
 import { SoundBank } from './sound.ts';
 import { avatarIsAt } from '../core/avatar.ts';
 import { TOYS } from '../core/toys.ts';
+import { LivingUI } from './living-ui.ts';
 import { cleanSpeech } from '../core/speech.ts';
 import type { Activity, AIStatus, Attention, ClockStatus, HatName, PaletteName, PetCommand, PetState, Pose, Settings, World } from '../shared/types.ts';
 import { makeGlyph, makeShadow, PixelHouse, PixelPet } from './sprite.ts';
@@ -48,15 +49,16 @@ previewApp.canvas.addEventListener('click',()=>{if(currentTab==='wardrobe'){prev
 bridge.onAvatar(next=>{avatar=next;previewPet.visible=currentTab==='wardrobe'&&avatarIsAt(next,'wardrobe')&&!state.paused;previewApp.render();});
 const arcade = new Arcade(bridge, () => state, notice);
 function notice(message:string){clearTimeout(noticeTimer);$('notice').textContent=message;$('notice').hidden=false;noticeTimer=setTimeout(()=>{$('notice').hidden=true;},7000);}
+const livingUI=new LivingUI(bridge,()=>state,value=>void settings(value),notice);
 bridge.onIntent(intent=>{if(currentTab==='wardrobe'&&intent==='trick'){previewTrick='dance';previewTrickUntil=clock+2.5;}});
 async function settings(value: Partial<Settings>) { try { await bridge.setSettings(value); } catch { notice('Die Änderung konnte gerade nicht gespeichert werden.'); } }
 function setTab(tab: string) {
-  if (!['home', 'game', 'wardrobe', 'house', 'mind'].includes(tab)) return;
+  if (!['home', 'game', 'wardrobe', 'house', 'mind','album'].includes(tab)) return;
   if (!arcade.ready) { pendingTab = tab; return; }
   if(currentTab==='wardrobe'&&tab!=='wardrobe'){previewPet.visible=false;previewShadow.visible=false;previewApp.render();bridge.unmountAvatar('wardrobe',previewRect());}
   currentTab = tab;
   document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(button => { const selected = button.dataset.tab === tab; button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1; });
-  for (const id of ['home', 'game', 'wardrobe', 'house', 'mind']) $(`panel-${id}`).hidden = id !== tab;
+  for (const id of ['home', 'game', 'wardrobe', 'house', 'mind','album']) $(`panel-${id}`).hidden = id !== tab;
   if (tab === 'home' || tab === 'wardrobe') { layoutPreview(); previewApp.ticker.start(); } else previewApp.ticker.stop();
   arcade.setVisible(tab === 'game');
   if (tab === 'mind') void refreshApps();
@@ -69,7 +71,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-open]').forEach(button => bu
 document.querySelector('.tabs')!.addEventListener('keydown', event => {
   const key = (event as KeyboardEvent).key;
   if (!['ArrowLeft', 'ArrowRight'].includes(key)) return;
-  event.preventDefault(); const tabs = ['home', 'game', 'wardrobe', 'house', 'mind'];
+  event.preventDefault(); const tabs = ['home', 'game', 'wardrobe', 'house', 'mind','album'];
   setTab(tabs[(tabs.indexOf(currentTab) + (key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]); $(`tab-${currentTab}`).focus();
 });
 bridge.onTab(setTab);
@@ -176,7 +178,7 @@ function renderState(next: PetState) {
   $('app-policy').textContent='Apps ausnehmen: Häkchen decken ihre sichtbaren Fenster ab.';
   $<HTMLInputElement>('sounds').checked=next.settings.sounds; if(document.activeElement!==$('sound-volume'))$<HTMLInputElement>('sound-volume').value=String(Math.round(next.settings.soundVolume*100)); $('sound-volume-value').textContent=`${Math.round(next.settings.soundVolume*100)} %`;
   if(previous.settings.screenMode!==next.settings.screenMode || previous.settings.excludedApps.join()!==next.settings.excludedApps.join())void refreshApps();
-  renderWardrobe(); renderHistory(); renderActivity(activity); renderAI(aiStatus); renderMemory(); renderHouse(); renderClock(currentClock);
+  renderWardrobe(); renderHistory(); renderActivity(activity); renderAI(aiStatus); renderMemory(); renderHouse(); renderClock(currentClock);livingUI.render(state);
   $('dock-setup').hidden = world.dock.kind === 'dock' || next.settings.dockSetupDismissed;
   if (previous.settings.size !== next.settings.size || previous.settings.houseSize !== next.settings.houseSize || previous.settings.housePosition !== next.settings.housePosition || previous.settings.windows !== next.settings.windows || levelInfo(previous.xp).level !== level.level) layoutPreview();
 }

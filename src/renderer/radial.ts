@@ -1,5 +1,6 @@
 import type { DesktopBridge, Rect } from '../shared/types.ts';
 import { TOYS } from '../core/toys.ts';
+import { PROPS } from '../core/playground.ts';
 import { actionLayout } from '../core/actions.ts';
 export class PetActions {
   private root=document.createElement('div');private hoveredAt=0;private awayAt=0;private toyPage=false;
@@ -13,7 +14,7 @@ export class PetActions {
   }
   private render(){
     this.root.replaceChildren();
-    const choices=this.toyPage?TOYS.map(toy=>({label:toy.name,run:()=>this.bridge.throwToy(toy.kind)})):[
+    const choices=this.toyPage?[...TOYS.map(toy=>({label:toy.name,run:()=>this.bridge.throwToy(toy.kind)})),...PROPS.map(p=>({label:p.name,run:()=>{void this.bridge.addProp(p.kind);}}))]:[
       {label:'Streicheln',run:()=>this.bridge.command('pet')},{label:'Kitzeln',run:()=>this.bridge.command('tickle')},
       {label:'Frech pieksen',run:()=>this.bridge.command('tease')},{label:'Trösten',run:()=>this.bridge.command('comfort')},
       {label:'Versöhnen',run:()=>this.bridge.command('apologize')},{label:'Spielzeug',run:()=>{this.toyPage=true;this.render();}},

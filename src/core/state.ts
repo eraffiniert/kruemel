@@ -5,6 +5,8 @@ import { keepAwake } from './clock.ts';
 import { affect, advanceSocial, emptySocial, moodOf, MOOD_NAMES } from './emotions.ts';
 import { advanceRabbit, careForRabbit, createRabbit } from './rabbit.ts';
 import { cleanSpeech } from './speech.ts';
+import { createLife, restoreLife } from './life.ts';
+import { restoreProps } from './playground.ts';
 
 const HOUR = 3_600_000;
 const clamp = (value: number, max = 100, min = 0) => Math.min(max, Math.max(min, value));
@@ -15,6 +17,7 @@ export const DEFAULT_SETTINGS: Settings = {
   aiEnabled: false, screenEnabled: false, allowedApps: [], screenMode: 'desktop', excludedApps: [], outfit: 'none', sounds: false, soundVolume: .25,
   memoryEnabled: true, aiAgency: true, visionInterval: 25, commentInterval: 90, visionQuality: 'fast',
   dayNight: true, sleepTime: 23 * 60, wakeTime: 7 * 60,
+  physicalHumor:true,stories:true,humorStyle:'dry',
 };
 export const STAGES = [
   { name: 'Knirps', at: 1, description: 'Klein, neugierig und voller ziemlich großer Ideen.' },
@@ -42,6 +45,7 @@ export function createState(now = Date.now()): PetState {
     settings: { ...DEFAULT_SETTINGS, allowedApps: [], excludedApps: [] }, history: [], reaction: null,
     social: emptySocial(), rabbit: createRabbit(), messes: [], jumpHighScore: 0,
     memory: emptyMemory(), house: defaultHouse(), room: { inside: false, x: 83, action: 'wander' },
+    life:createLife(),playground:[],
     clock: { awakeUntil: 0, nightSleeping: false, lastGreetingAt: 0 },
   };
 }
@@ -52,13 +56,15 @@ export function sanitizeSettings(value: unknown, base: Settings = DEFAULT_SETTIN
   const data = value as Record<string, unknown>;
   const enums = {
     palette: ['biscuit', 'mint', 'peach', 'lavender', 'midnight'],
-    hat: ['leaf', 'cowboy', 'beanie', 'crown', 'none', 'wizard', 'beret', 'headphones', 'flower', 'cap', 'frog'], outfit: ['none', 'scarf', 'overalls', 'raincoat', 'pajamas', 'cape', 'sweater'], screenMode: ['desktop', 'selected'], houseColor: ['terracotta', 'sage', 'blue'],
+    hat: ['leaf', 'cowboy', 'beanie', 'crown', 'none', 'wizard', 'beret', 'headphones', 'flower', 'cap', 'frog','detective'], outfit: ['none', 'scarf', 'overalls', 'raincoat', 'pajamas', 'cape', 'sweater'], screenMode: ['desktop', 'selected'], houseColor: ['terracotta', 'sage', 'blue'],
     talkativeness: ['quiet', 'normal', 'chatty', 'custom'],
     houseStyle: ['cottage', 'forest', 'stone'], visionQuality: ['fast', 'balanced', 'detailed'],
+    humorStyle:['dry','gentle','absurd'],
   };
   for (const [key, values] of Object.entries(enums)) if (typeof data[key] === 'string' && values.includes(data[key] as string)) Object.assign(next, { [key]: data[key] });
   for (const key of ['roam', 'windows', 'showEdges', 'dockSetupDismissed', 'aiEnabled', 'screenEnabled', 'memoryEnabled', 'aiAgency', 'dayNight', 'sounds'] as const) if (typeof data[key] === 'boolean') next[key] = data[key];
   if (typeof data.soundVolume === 'number' && Number.isFinite(data.soundVolume)) next.soundVolume = clamp(data.soundVolume, 1);
+  for(const key of ['physicalHumor','stories']as const)if(typeof data[key]==='boolean')next[key]=data[key];
   if (typeof data.size === 'number' && Number.isFinite(data.size)) next.size = clamp(data.size, 1.3, .75);
   if (typeof data.housePosition === 'number' && Number.isFinite(data.housePosition)) next.housePosition = clamp(data.housePosition, .94, .06);
   for (const [key, min, max] of [['houseSize', .65, 1.5], ['visionInterval', 8, 120], ['commentInterval', 15, 900], ['sleepTime', 0, 1439], ['wakeTime', 0, 1439]] as const) {
@@ -87,6 +93,7 @@ export function restoreState(value: unknown, now = Date.now()): PetState {
     state.settings.commentInterval = state.settings.talkativeness === 'quiet' ? 900 : state.settings.talkativeness === 'chatty' ? 30 : 90;
   }
   state.house = sanitizeHouse(saved.house); state.memory = restoreMemory(saved.memory, now);
+  state.life=restoreLife(saved.life,now);state.playground=restoreProps(saved.playground);
   if (saved.social && typeof saved.social === 'object') {
     const social = saved.social as Record<string, unknown>;
     for (const key of ['unpettedMs', 'annoyance', 'comfort', 'lastTeasedAt', 'lastMischiefAt', 'teaseStreak'] as const) if (typeof social[key] === 'number' && Number.isFinite(social[key])) state.social[key] = clamp(social[key] as number, key === 'annoyance' || key === 'comfort' ? 100 : key === 'unpettedMs' ? 86_400_000 : key === 'teaseStreak' ? 20 : now);
@@ -102,6 +109,7 @@ export function restoreState(value: unknown, now = Date.now()): PetState {
     state.room = { inside: room.inside === true, x: typeof room.x === 'number' && Number.isFinite(room.x) ? Math.max(15, Math.min(177, room.x)) : 100,
       action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch'].includes(String(room.action)) ? room.action as PetState['room']['action'] : 'wander' };
   }
+  if(saved.room&&typeof saved.room==='object'){const r=saved.room as Record<string,unknown>;if(['home','attic','garden'].includes(String(r.zone)))state.room.zone=r.zone as 'home'|'attic'|'garden';}
   if (saved.clock && typeof saved.clock === 'object') {
     const clock = saved.clock as Record<string, unknown>;
     state.clock = { awakeUntil: typeof clock.awakeUntil === 'number' && Number.isFinite(clock.awakeUntil) ? Math.min(now + 3_600_000, clock.awakeUntil) : 0,

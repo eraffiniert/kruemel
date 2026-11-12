@@ -12,9 +12,12 @@ import { binGrid } from '../shared/bin-art.ts';
 import type { SoundBank } from './sound.ts';
 interface Item { physics:FallingCookie;sprite:Sprite;shadow:Sprite;sent:string;availableAt:number }
 export class DesktopItems {
+  private close=document.createElement('button');private pointer={x:-100,y:-100};private hovered:Item|null=null;
   readonly cookies:Item[]=[];private messes=new Map<string,Item>();readonly bin=new Sprite();private binKey='';
   private drag:{item:Item;kind:'cookie'|'mess';dx:number;dy:number;lastX:number;lastY:number;lastAt:number;vx:number;vy:number}|null=null;
   constructor(private app:Application,private bridge:DesktopBridge,private world:()=>World,private state:()=>PetState,private motion:Motion,private sounds:SoundBank,private expanded:()=>boolean,private beforeEat:()=>void){
+    this.close.className='desktop-remove';this.close.hidden=true;this.close.textContent='×';document.body.appendChild(this.close);window.addEventListener('pointermove',e=>{this.pointer={x:e.clientX,y:e.clientY};});
+    this.close.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});this.close.addEventListener('click',()=>{if(this.hovered)this.bridge.removeToy(this.hovered.physics.id);this.close.hidden=true;this.hovered=null;this.beforeEat();});
     this.bin.zIndex=11;this.bin.anchor.set(.5,1);this.app.stage.addChild(this.bin);
     bridge.onCookie(drop=>{if(this.cookies.some(i=>i.physics.id===drop.id))return;this.cookies.push(this.make(new FallingCookie(drop),'cookie'));sounds.play('cookie');});
   }
@@ -27,7 +30,7 @@ export class DesktopItems {
   get gazeTarget(){return this.cookies.find(i=>i.physics.held||i.physics.eating>0)??this.target??this.cookies.find(i=>!i.physics.settled);}
   snapshots(){return [...this.cookies.map(i=>({kind:i.physics.kind??'cookie',id:i.physics.id,x:i.physics.x,y:i.physics.y,drawX:i.sprite.x,drawY:i.sprite.y,held:i.physics.held,surface:i.physics.surfaceId})),...Array.from(this.messes.values(),i=>({kind:'mess',id:i.physics.id,x:i.physics.x,y:i.physics.y,held:i.physics.held,surface:i.physics.surfaceId}))];}
   private rect(item:Item):Rect{return{x:item.sprite.x-18,y:item.sprite.y-18,width:36,height:36};}
-  regions(){return [...this.cookies.map(i=>this.rect(i)),...Array.from(this.messes.values(),i=>this.rect(i)),...(!this.expanded()?[binRect(this.world(),this.state().settings.houseSize)]:[])];}
+  regions(){return [...this.cookies.map(i=>this.rect(i)),...Array.from(this.messes.values(),i=>this.rect(i)),...(this.close.hidden?[]:[this.close.getBoundingClientRect().toJSON()]),...(!this.expanded()?[binRect(this.world(),this.state().settings.houseSize)]:[])];}
   hit(x:number,y:number){return[...this.messes.values(),...this.cookies].some(i=>contains(this.rect(i),x,y));}
   down(x:number,y:number){const item=[...this.messes.values(),...this.cookies].find(i=>contains(this.rect(i),x,y));if(!item)return false;const kind=this.cookies.includes(item)?'cookie':'mess',at={x:item.sprite.x,y:item.sprite.y};this.drag={item,kind,dx:x-at.x,dy:y-at.y,lastX:x,lastY:y,lastAt:performance.now(),vx:0,vy:0};item.physics.grab();item.physics.dragTo(at.x,at.y);this.motion.travelGoal=null;this.reportPositions();return true;}
   move(x:number,y:number){if(!this.drag)return;const d=this.drag,at=performance.now(),dt=Math.max(.016,(at-d.lastAt)/1000);d.vx=(x-d.lastX)/dt;d.vy=(y-d.lastY)/dt;d.lastX=x;d.lastY=y;d.lastAt=at;d.item.physics.dragTo(Math.max(12,Math.min(this.world().bounds.width-12,x-d.dx)),Math.max(12,Math.min(this.world().bounds.height-12,y-d.dy)));}
@@ -37,6 +40,10 @@ export class DesktopItems {
   private destroy(item:Item){item.sprite.destroy();item.shadow.destroy();}
   reportPositions(){for(const item of this.cookies){const p=item.physics,value={id:p.id,x:p.x,y:p.y,surfaceId:p.surfaceId,held:p.held},key=JSON.stringify(value);if(item.sent!==key){item.sent=key;this.bridge.moveCookie(value);}}}
   update(dt:number,paused:boolean,clock:number){
+    const closeRect=this.close.getBoundingClientRect(),overClose=!this.close.hidden&&contains({x:closeRect.x-5,y:closeRect.y-5,width:closeRect.width+10,height:closeRect.height+10},this.pointer.x,this.pointer.y),hover=!paused&&!this.drag&&!this.expanded()?this.cookies.find(i=>i.physics.kind&&!i.physics.held&&contains(this.rect(i),this.pointer.x,this.pointer.y))??(overClose?this.hovered:null):null;
+    const was=this.close.hidden;this.hovered=hover&&this.cookies.includes(hover)?hover:null;this.close.hidden=!this.hovered;
+    if(this.hovered){const r=this.rect(this.hovered);this.close.style.left=`${r.x+r.width-5}px`;this.close.style.top=`${Math.max(4,r.y-8)}px`;this.close.setAttribute('aria-label',`${toyInfo(this.hovered.physics.kind!).name} entfernen`);this.close.dataset.toy=this.hovered.physics.id;}
+    if(was!==this.close.hidden)this.beforeEat();
     const state=this.state(),world=this.world(),alive=new Set(state.messes.map(m=>m.id));
     for(const[id,item]of this.messes)if(!alive.has(id)){this.destroy(item);this.messes.delete(id);}
     for(const mess of state.messes)if(!this.messes.has(mess.id)){

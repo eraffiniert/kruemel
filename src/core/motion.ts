@@ -121,6 +121,11 @@ export class Motion {
     if (!this.support || ['jump', 'fall', 'held', 'climb'].includes(this.mode)) return;
     this.jumpTo(this.support.id, this.x);
   }
+  bounce(height=120,targetX=this.x,landingId=this.supportId){
+    const surface=this.support;if(!surface||!['idle','walk','land','trick'].includes(this.mode))return false;
+    const target=this.world.surfaces.find(s=>s.id===landingId)??surface,rise=clamp(height,40,135),vy=-Math.sqrt(2*GRAVITY*rise),time=-vy/GRAVITY+Math.sqrt(2*Math.max(0,rise+target.y-this.y)/GRAVITY),x=this.fitX(target,targetX);
+    this.targetSurface=target.id;this.targetX=x;this.vx=clamp((x-this.x)/time,-230,230);this.vy=vy;this.mode='jump';this.pose='jump';this.supportId=null;this.elapsed=0;this.departing=null;this.jetGoal=null;this.travelGoal=null;this.homeGoal=false;this.peakY=this.y;this.flight='none';return true;
+  }
   walkTo(x: number) {
     if (!this.support) return;
     this.targetX = this.fitX(this.support, x);

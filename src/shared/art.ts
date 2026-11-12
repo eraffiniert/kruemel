@@ -14,6 +14,7 @@ export const PALETTES: Record<PaletteName, { label: string; body: string; light:
   midnight: { label: 'Sternenstaub', body: '#8998b6', light: '#b7c2d6', shade: '#687a96', deep: '#53647e', blush: '#ce9fa8', accent: '#f0d694' },
 };
 export const HATS: { id: HatName; label: string; description: string }[] = [
+  {id:'detective',label:'Detektivmütze',description:'Für sehr kleine und äußerst wichtige Ermittlungen.'},
   { id: 'leaf', label: 'Blättchen', description: 'Die originale Klecksfrisur.' },
   { id: 'cowboy', label: 'Cowboyhut', description: 'Howdy, Partner. Ein Fenster wartet.' },
   { id: 'beanie', label: 'Bommelmütze', description: 'Für besonders gemütliche Abenteuer.' },

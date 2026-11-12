@@ -7,7 +7,7 @@ export function contains(rect: Rect, x: number, y: number): boolean {
 export function validHitReport(value: unknown, bounds: Rect, interior = false): value is HitReport {
   if (!value || typeof value !== 'object') return false;
   const data = value as Record<string, unknown>;
-  return typeof data.dragging === 'boolean' && Array.isArray(data.regions) && data.regions.length <= 14 && data.regions.every(region => {
+  return typeof data.dragging === 'boolean' && Array.isArray(data.regions) && data.regions.length <= 48 && data.regions.every(region => {
     if (!region || typeof region !== 'object') return false;
     return ['x', 'y', 'width', 'height'].every(key => typeof region[key] === 'number' && Number.isFinite(region[key]))
       && region.width > 0 && region.width <= (interior ? 1120 : 560) && region.height > 0 && region.height <= (interior ? 700 : 320)

@@ -8,25 +8,25 @@ export function cleanSpeech(text: string): string {
     .replace(/(^|\s)[+-](?=\s)/g,'$1').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ')
     .replace(/\s+([,.!?;:])/g,'$1').replace(/[,;:](?:\s*[,;:])+/g,',').trim().slice(0,240);
 }
-export function cleanModelSpeech(text:string):string{
+export function cleanModelSpeech(text:string,maxWords=22):string{
   const clean=cleanSpeech(text);if(!clean)return'';
   const sentences=Array.from(new Intl.Segmenter('de',{granularity:'sentence'}).segment(clean)).map(s=>s.segment.trim());
-  const together=sentences.slice(0,2).join(' '),sentence=together.split(/\s+/).length<=22?together:sentences[0]??clean;
-  const words=sentence.split(/\s+/);return words.length<=22?sentence:words.slice(0,20).join(' ').replace(/[,;:]$/,'')+'…';
+  const together=sentences.slice(0,2).join(' '),sentence=together.split(/\s+/).length<=maxWords?together:sentences[0]??clean;
+  const words=sentence.split(/\s+/);return words.length<=maxWords?sentence:words.slice(0,maxWords-2).join(' ').replace(/[,;:]$/,'')+'…';
 }
-export function modelReplyText(raw:string):string{
+export function modelReplyText(raw:string,maxWords=22):string{
   const text=raw.replace(/^```(?:json)?\s*|\s*```$/g,'').trim();
   if(text.startsWith('{')){
-    try{const value=JSON.parse(text);return typeof value.reply==='string'?cleanModelSpeech(value.reply):'';}catch{
+    try{const value=JSON.parse(text);return typeof value.reply==='string'?cleanModelSpeech(value.reply,maxWords):'';}catch{
       // A token limit may cut off a structured answer. Recover only the text
       // field, never show its JSON wrapper or a model's unfinished plan.
       const match=/"reply"\s*:\s*"/.exec(text);if(!match)return'';
       const rest=text.slice(match.index+match[0].length);let value='',escaped=false;
       for(const char of rest){if(!escaped&&char==='"')break;if(!escaped&&char==='\\'){escaped=true;continue;}value+=escaped&&char==='n'?' ':char;escaped=false;}
-      return cleanModelSpeech(value);
+      return cleanModelSpeech(value,maxWords);
     }
   }
-  return cleanModelSpeech(text.replace(/^(?:Krümel|Antwort)\s*:\s*/i,''));
+  return cleanModelSpeech(text.replace(/^(?:Krümel|Antwort)\s*:\s*/i,''),maxWords);
 }
 export function speechFacts(r:NonNullable<PetState['reaction']>,state:PetState):string{
   const event=r.event??r.kind;

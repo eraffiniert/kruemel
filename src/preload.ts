@@ -5,6 +5,10 @@ function listen<T>(channel: string, callback: (value: T) => void) {
   ipcRenderer.on(channel, listener); return () => ipcRenderer.removeListener(channel, listener);
 }
 const bridge: DesktopBridge = {
+  addProp:kind=>ipcRenderer.invoke('pet:add-prop',kind),moveProp:prop=>ipcRenderer.send('pet:move-prop',prop),removeProp:id=>ipcRenderer.send('pet:remove-prop',id),removeToy:id=>ipcRenderer.send('pet:remove-toy',id),
+  lifeEvent:(kind,detail)=>ipcRenderer.send('pet:life-event',{kind,detail}),humorFeedback:(id,kind)=>ipcRenderer.invoke('pet:humor-feedback',{id,kind}),frameMemory:id=>ipcRenderer.invoke('pet:frame-memory',id),
+  forgetAlbum:id=>ipcRenderer.invoke('pet:forget-album',id),
+  recallAlbum:id=>ipcRenderer.invoke('pet:recall-album',id),
   getState: () => ipcRenderer.invoke('pet:get-state'), getWorld: () => ipcRenderer.invoke('pet:get-world'), getAIStatus: () => ipcRenderer.invoke('pet:get-ai'),
   getApps: () => ipcRenderer.invoke('pet:get-apps'), getActivity: () => ipcRenderer.invoke('pet:get-activity'),
   getAttention: () => ipcRenderer.invoke('pet:get-attention'), getHouseView: () => ipcRenderer.invoke('pet:get-house-view'), getClock: () => ipcRenderer.invoke('pet:get-clock'),

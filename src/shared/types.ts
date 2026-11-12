@@ -2,7 +2,7 @@ export type ReactionKind = 'hello' | 'pet' | 'feed' | 'play' | 'sleep' | 'wake' 
 export type PetCommand = 'pet' | 'feed' | 'play' | 'sleep' | 'wake' | 'focus' | 'recall' | 'pause' | 'resume' | 'home' | 'explore' | 'trick' | 'wish' | 'later' | 'clear-chat' | 'open-house' | 'close-house' | 'stay-awake' | 'tease' | 'tickle' | 'comfort' | 'apologize' | 'hang' | 'rabbit-feed' | 'rabbit-play';
 export type Pose = 'idle' | 'walk' | 'run' | 'happy' | 'eat' | 'sleep' | 'held' | 'sulk' | 'jump' | 'fall' | 'land' | 'wave' | 'dance' | 'stretch' | 'roll' | 'sneeze' | 'look' | 'think' | 'yawn' | 'proud' | 'climb' | 'sit' | 'perch' | 'hang' | 'glide' | 'read' | 'sad' | 'annoyed' | 'love' | 'drink' | 'type' | 'guitar' | 'paint';
 export type PaletteName = 'biscuit' | 'mint' | 'peach' | 'lavender' | 'midnight';
-export type HatName = 'leaf' | 'cowboy' | 'beanie' | 'crown' | 'none' | 'wizard' | 'beret' | 'headphones' | 'flower' | 'cap' | 'frog';
+export type HatName = 'leaf' | 'cowboy' | 'beanie' | 'crown' | 'none' | 'wizard' | 'beret' | 'headphones' | 'flower' | 'cap' | 'frog' | 'detective';
 export type OutfitName = 'none' | 'scarf' | 'overalls' | 'raincoat' | 'pajamas' | 'cape' | 'sweater';
 export type MoodName = 'curious' | 'happy' | 'playful' | 'loving' | 'sad' | 'annoyed' | 'withdrawn' | 'tired';
 export interface SocialState { unpettedMs: number; annoyance: number; comfort: number; lastTeasedAt: number; lastMischiefAt: number; teaseStreak: number }
@@ -27,11 +27,18 @@ export type Souvenir = 'cat' | 'flower' | 'star' | 'code';
 export interface MemoryState { records: MemoryRecord[]; interests: Partial<Record<Subject, number>>; souvenirs: Souvenir[]; contextSince: number }
 export type FurnitureKind = 'bed' | 'table' | 'chair' | 'bookshelf' | 'plant' | 'lamp' | 'rug' | 'picture' | 'aquarium' | 'cookie-jar' | 'mushroom' | 'clock' | 'sofa' | 'desk' | 'computer' | 'tv' | 'record-player' | 'fireplace' | 'tea-set' | 'wardrobe' | 'carrot-bowl' | 'water-bowl' | 'rabbit-bed' | 'tunnel' | 'guitar' | 'toybox';
 export interface Furnishing { id: string; kind: FurnitureKind; x: number; y: number; variant: number; design?:string }
-export interface HouseState { wallpaper: 'linen' | 'sage' | 'night'; floor: 'oak' | 'walnut' | 'stone'; furniture: Furnishing[]; furnitureScale?: number; furnitureStyle?: 'country' | 'scandi' | 'arcade' | 'forest'; lights?: 'auto' | 'on' | 'off'; layoutVersion?: number }
+export interface HouseState { wallpaper: 'linen' | 'sage' | 'night'; floor: 'oak' | 'walnut' | 'stone'; furniture: Furnishing[]; rooms?:Partial<Record<'attic'|'garden',Furnishing[]>>; furnitureScale?: number; furnitureStyle?: 'country' | 'scandi' | 'arcade' | 'forest'; lights?: 'auto' | 'on' | 'off'; layoutVersion?: number }
 export type RoomAction = 'wander' | 'bed' | 'read' | 'admire' | 'water' | 'sit' | 'drink' | 'feed-fish' | 'type' | 'watch-tv' | 'listen' | 'warm' | 'guitar' | 'rabbit-feed' | 'rabbit-play' | 'paint' | 'play-toy' | 'stretch';
-export interface RoomState { inside: boolean; x: number; action: RoomAction }
+export interface RoomState { inside: boolean; x: number; action: RoomAction; zone?:HouseZone }
 export interface ClockStatus { time: string; phase: 'morning' | 'day' | 'evening' | 'night'; night: boolean; sleeping: boolean; awakeUntil: number; zone: string; dark?: boolean }
 export type ToyKind = 'ball' | 'frisbee' | 'plane' | 'plush' | 'mouse';
+export type HumorStyle = 'dry' | 'gentle' | 'absurd';
+export type HouseZone = 'home' | 'attic' | 'garden';
+export type PropKind = 'trampoline' | 'seesaw' | 'hoop';
+export interface PlaygroundProp { id:string; kind:PropKind; x:number; surfaceId:string; windowId?:number; offset:number }
+export type AlbumKind = 'welcome' | 'game' | 'jump' | 'home' | 'project' | 'discovery' | 'progress' | 'rabbit' | 'parcours';
+export interface AlbumEntry { id:string; kind:AlbumKind; title:string; caption:string; at:number; count:number; memoryId?:string }
+export interface LifeState { album:AlbumEntry[]; humor:{dry:number;gentle:number;absurd:number;seen:number[]}; framed:string|null; routines:Record<string,number>; playgroundRuns:number }
 export interface CookieDrop { id: string; x: number; y: number; at: number; surfaceId?: string | null; kind?: ToyKind }
 export interface CookiePosition { id: string; x: number; y: number; surfaceId: string | null; held: boolean }
 export interface Mess { id: string; x: number; y: number; surfaceId: string; windowId?: number; at: number }
@@ -44,6 +51,7 @@ export interface Settings {
   sounds: boolean; soundVolume: number;
   memoryEnabled: boolean; aiAgency: boolean; visionInterval: number; commentInterval: number; visionQuality: 'fast' | 'balanced' | 'detailed';
   dayNight: boolean; sleepTime: number; wakeTime: number;
+  physicalHumor:boolean; stories:boolean; humorStyle:HumorStyle;
 }
 export interface Message { role: 'pet' | 'you'; text: string; at: number; source: 'local' | 'model' }
 export interface PetState {
@@ -53,6 +61,7 @@ export interface PetState {
   lastSpokeAt: number; lastWishAt: number; lastXp: Record<string, number>;
   settings: Settings; history: Message[];
   memory: MemoryState; house: HouseState; room: RoomState; social: SocialState; rabbit: RabbitState; messes: Mess[]; jumpHighScore: number;
+  life:LifeState; playground:PlaygroundProp[];
   clock: { awakeUntil: number; nightSleeping: boolean; lastGreetingAt: number };
   reaction: { kind: ReactionKind; text: string; until: number; id: number; wish?: Need; source: 'local' | 'model'; event?:string; detail?:string } | null;
 }
@@ -73,7 +82,7 @@ export interface World {
 }
 export interface HitReport { regions: Rect[]; dragging: boolean }
 export interface PetRegion extends Rect { held: boolean }
-export interface Activity { mode: string; pose: Pose; surfaceId: string | null; x: number; y: number; insideHouse: boolean; roomX?: number; roomAction?: RoomAction; view?: LookDirection; attentionLabel?: string; cookie?: string; windowId?: number; mood?: MoodName }
+export interface Activity { mode: string; pose: Pose; surfaceId: string | null; x: number; y: number; insideHouse: boolean; roomX?: number; roomAction?: RoomAction; roomZone?:HouseZone; view?: LookDirection; attentionLabel?: string; cookie?: string; windowId?: number; mood?: MoodName }
 export interface AIStatus {
   phase: 'off' | 'starting' | 'ready' | 'thinking' | 'downloading' | 'error';
   message: string; progress: number; model: string; available: boolean; screenAllowed: boolean;
@@ -86,6 +95,10 @@ export interface GameResult { id: string; score: number; origin?: Rect }
 export type AvatarPlace = 'desktop' | 'game' | 'wardrobe';
 export interface AvatarPresence { place: AvatarPlace; phase: 'desktop' | 'departing' | 'mounted' | 'returning'; token: string; point?: {x:number;y:number}; savedGameId?:string }
 export interface DesktopBridge {
+  addProp(kind:PropKind):Promise<void>; moveProp(prop:PlaygroundProp):void; removeProp(id:string):void; removeToy(id:string):void;
+  lifeEvent(kind:string,detail?:string):void; humorFeedback(id:number,kind:'more'|'silly'):Promise<void>; frameMemory(id:string|null):Promise<void>;
+  forgetAlbum(id:string):Promise<void>;
+  recallAlbum(id:string):Promise<string>;
   getState(): Promise<PetState>; getWorld(): Promise<World>; getAIStatus(): Promise<AIStatus>;
   getApps(): Promise<{ name: string; bundle: string }[]>; getActivity(): Promise<Activity>;
   getAttention(): Promise<Attention | null>; getHouseView(): Promise<boolean>; getClock(): Promise<ClockStatus>;

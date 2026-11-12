@@ -33,6 +33,10 @@ export function fitHeadwear(grid:PixelGrid,hat:HatName,bodyColors:string[],pose:
     for(const side of[-1,1]){const x=center+side*half;box(x-1,brim-1,3,9,ink);box(x-2,brim+5,5,7,ink);box(x-1,brim+6,3,4,'#a7beb6');box(x,brim+7,1,3,'#d2d9bd');}
   }else if(hat==='flower'){
     band(span,'#789562','#587f57');for(const x of[-7,0,7]){const y=brim+(Math.abs(x)>4?0:-2);box(center+x-2,y-2,5,3,'#dba69e');box(center+x-1,y-3,3,5,'#e6b6a3');box(center+x,y-1,1,1,'#f4d987');}
+  }else if(hat==='detective'){
+    dome([8,14,span,span+2,span+2,span+2],'#b8956b','#8d7055');band(span+5,'#d3b181','#947657');
+    for(let x=-7;x<9;x+=4)box(center+x,brim-4,1,4,'#826e57');box(center-1,brim-8,2,8,'#ddc49b');
+    box(center-3,brim-9,6,2,ink);box(center-2,brim-9,4,1,'#c6a276');
   }else if(hat==='cap'){
     dome([8,12,16,span,span+1,span+1],'#698f91','#4e777d');band(span,'#789da1','#496e75');
     box(center+4,brim+1,span/2+4,2,ink);box(center+5,brim+1,span/2+2,1,'#8eafb1');box(center-2,brim-4,4,3,'#f1d18a');

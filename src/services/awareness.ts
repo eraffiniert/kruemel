@@ -6,6 +6,7 @@ import { observeScene, rememberUser } from '../core/memory.ts';
 import { currentNeed, localReply, say } from '../core/state.ts';
 import type { Activity, AIStatus, Attention, NativeFrame, PetState, ReactionKind, Rect, ScreenScene, World, Need } from '../shared/types.ts';
 import type { OllamaClient } from './ollama.ts';
+import { StoryDirector } from '../core/stories.ts';
 
 export type Target = NativeFrame['windows'][number] & { displayId?: number; contextKey?: string };
 export interface AwarenessHost {
@@ -17,6 +18,7 @@ export interface AwarenessHost {
   trace?(event: string): void;
 }
 export class Awareness {
+  private stories=new StoryDirector();
   private busy: 'vision' | 'remark' | 'chat' | null = null;
   private generation = 0; private nextLook = 0; private lastWindow = 0; private lastAttempt = 0; private lastAgency = 0;
   private lastScene: { value: ScreenScene; windowId: number; bundle: string; at: number; fingerprint: string; cropped: boolean } | null = null;
@@ -48,9 +50,9 @@ export class Awareness {
     this.host.attention({ at: now, until: now + 35_000, phase: 'noticed', windowId: target.id, window: rect, point: { x: rect.x + rect.width / 2, y: rect.y + rect.height * .45 }, label: target.app, subject: 'other', emotion: 'curious', intent: 'watch', fromModel: false });
     this.nextLook = now + 1600; this.host.status({ nextLookAt: this.nextLook });
   }
-  invalidate() { this.cancelVision(); this.lastScene = null; this.lastWindow = 0; this.noticeKey = ''; this.firstScreenComment = true; this.host.attention(null); this.nextLook = 0; this.lastAttempt = Date.now(); }
+  invalidate() { this.stories.cancel();this.host.intent('story:stop');this.cancelVision(); this.lastScene = null; this.lastWindow = 0; this.noticeKey = ''; this.firstScreenComment = true; this.host.attention(null); this.nextLook = 0; this.lastAttempt = Date.now(); }
   cancelVision() { if (this.busy === 'vision') { this.host.trace?.('cancel.vision'); this.generation++; this.ai.cancel(); this.busy = null; } }
-  cancelAll() { this.host.trace?.('cancel.all'); this.generation++; this.ai.cancel(); this.busy = null; this.pending = null; this.speechQueue=[]; }
+  cancelAll() { this.stories.cancel();this.host.intent('story:stop');this.host.trace?.('cancel.all'); this.generation++; this.ai.cancel(); this.busy = null; this.pending = null; this.speechQueue=[]; }
   personalize(reaction:NonNullable<PetState['reaction']>){
     this.speechQueue=this.speechQueue.filter(r=>r.kind!==reaction.kind);this.speechQueue.push(reaction);this.speechQueue=this.speechQueue.slice(-5);
     if(this.busy==='vision')this.cancelVision();if(!this.busy)void this.nextSpeech();
@@ -58,7 +60,9 @@ export class Awareness {
   private async nextSpeech(){const r=this.speechQueue.shift();if(!r)return;await this.remark(speechFacts(r,this.host.state()), '',r.kind,{wish:r.wish});}
   tick(now = Date.now()) {
     const state = this.host.state(), flags = this.host.flags();
-    if (!state.settings.aiEnabled || state.paused || state.focused || flags.locked || flags.suspended) return;
+    if (!state.settings.aiEnabled || state.paused || state.focused || flags.locked || flags.suspended) {if(this.stories.current){this.stories.cancel();this.host.intent('story:stop');}return;}
+    if(state.settings.stories&&state.settings.aiAgency&&!flags.occupied&&!state.sleeping)for(const intent of this.stories.tick(now))this.host.intent(intent);
+    else if(this.stories.current){this.stories.cancel();this.host.intent('story:stop');}
     this.notice(this.host.target(false), now);
     if(this.speechQueue.length&&!this.busy){void this.nextSpeech();return;}
     if (this.pending && !this.busy) { const item = this.pending; this.pending = null; if (item.until > now) void this.remark(item.reason, item.fallback, item.kind); return; }
@@ -126,16 +130,16 @@ export class Awareness {
       this.host.commit(observed.state);
       this.lastScene = { value: context, windowId: target.id, bundle: target.bundle, at: Date.now(), fingerprint: result.fingerprint, cropped: !!region };
       this.host.attention(attended);
+      const storyActions=this.stories.observe(context,memoryBundle,attended.windowId,this.host.state(),Date.now(),manual);for(const intent of storyActions)this.host.intent(intent);
       const state = this.host.state(), canSpeak = manual || !state.reaction && (this.firstScreenComment && Date.now() - state.lastSpokeAt > 8000 || Date.now() - state.lastSpokeAt >= state.settings.commentInterval * 1000);
-      if (context.confidence >= .5 && state.settings.aiAgency && !state.focused && !state.sleeping && Date.now() - this.lastAgency > 12_000) {
+      if (!this.stories.current&&!storyActions.length&&context.confidence >= .5 && state.settings.aiAgency && !state.focused && !state.sleeping && Date.now() - this.lastAgency > 12_000) {
         this.host.intent(`ai:${context.intent}`); this.lastAgency = Date.now();
       }
       if (canSpeak) {
         let text = context.comment;
         if (observed.transition) { const thought = await this.ai.remark(observed.transition, this.host.state(), this.context()); text = thought.reply; }
         if (ticket !== this.generation || !this.canSee(target, manual) || !privacyMatches()) return;
-        if (context.confidence < .45) text = 'Da bin ich mir noch nicht sicher. Ich schaue lieber etwas genauer hin.';
-        if (text) { this.host.commit(say(this.host.state(), 'ai', text, Date.now(), { source: context.confidence < .45 ? 'local' : 'model' })); this.firstScreenComment = false; }
+        if (text) { this.host.commit(say(this.host.state(), 'ai', text, Date.now(), { source: 'model' })); this.firstScreenComment = false; }
       }
     } catch (error) {
       this.host.trace?.(`scan.error:${error instanceof Error ? error.message : 'unknown'}`);
@@ -153,20 +157,21 @@ export class Awareness {
     }
     return attention;
   }
-  async remark(reason: string, fallback: string, kind: ReactionKind = 'autonomy', options:{wish?:Need}={}) {
+  async remark(reason: string, fallback: string, kind: ReactionKind = 'autonomy', options:{wish?:Need;context?:boolean}={}) {
     const state = this.host.state(), flags = this.host.flags();
     if (state.paused || flags.locked || flags.suspended) return;
-    if (!state.settings.aiEnabled) { this.host.commit(say(state, kind, fallback)); return; }
+    if (!state.settings.aiEnabled) { this.host.commit(say(state, kind, fallback)); return fallback; }
     if (this.busy === 'chat') { this.pending = { reason, fallback, kind, until: Date.now() + 10_000 }; return; }
     if (this.busy === 'vision') this.cancelVision();
     if (this.busy) { this.pending = { reason, fallback, kind, until: Date.now() + 10_000 }; return; }
     const ticket = ++this.generation; this.busy = 'remark'; this.lastAttempt = Date.now();
     try {
-      const thought = await this.ai.remark(reason, state, this.context(),kind==='autonomy');
+      const thought = await this.ai.remark(reason, state, options.context===false?'':this.context(),kind==='autonomy');
       const latest = this.host.state(), currentFlags = this.host.flags();
       if (ticket !== this.generation || !latest.settings.aiEnabled || latest.paused || currentFlags.locked || currentFlags.suspended || latest.sleeping && kind === 'autonomy') return;
       this.host.commit(say(latest, kind, thought.reply, Date.now(), { source: 'model',wish:options.wish }));
-      if (latest.settings.aiAgency && !latest.focused && !latest.sleeping && kind === 'autonomy') this.host.intent(`ai:${thought.intent}`);
+      if (!this.stories.current&&latest.settings.aiAgency && !latest.focused && !latest.sleeping && kind === 'autonomy') this.host.intent(`ai:${thought.intent}`);
+      return thought.reply;
     } catch (error) {
       if (ticket === this.generation && this.host.state().settings.aiEnabled && !(error instanceof Error && error.name === 'AbortError')) this.host.status({phase:'error',message:'Krümels lokaler KI-Kopf braucht gerade einen Moment. Du kannst ihn unter Krümels Kopf neu starten.'});
     } finally { if (ticket === this.generation) this.busy = null; }

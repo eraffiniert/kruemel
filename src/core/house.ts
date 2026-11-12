@@ -1,4 +1,11 @@
-import type { FurnitureKind, Furnishing, HouseState, RoomAction } from '../shared/types.ts';
+import type { FurnitureKind, Furnishing, HouseState, RoomAction, HouseZone } from '../shared/types.ts';
+export const ZONE_NAMES:Record<HouseZone,string>={home:'Wohnstube',attic:'Dachstübchen',garden:'Kleiner Garten'};
+export function defaultZone(zone:HouseZone):Furnishing[]{
+ if(zone==='home')return defaultHouse().furniture;
+ if(zone==='attic')return[{id:'attic-desk',kind:'desk',design:'easel',x:145,y:98,variant:0},{id:'attic-shelf',kind:'bookshelf',design:'low',x:40,y:83,variant:1},{id:'attic-rug',kind:'rug',design:'round',x:95,y:102,variant:0},{id:'attic-lamp',kind:'lamp',design:'lantern',x:113,y:85,variant:0}];
+ return[{id:'garden-plant',kind:'plant',design:'bonsai',x:148,y:98,variant:0},{id:'garden-chair',kind:'chair',design:'rocker',x:49,y:98,variant:0},{id:'garden-picnic',kind:'tea-set',design:'picnic',x:93,y:102,variant:0},{id:'garden-bowl',kind:'carrot-bowl',x:169,y:104,variant:0}];
+}
+export function zoneHouse(house:HouseState,zone:HouseZone):HouseState{return zone==='home'?house:{...house,furniture:house.rooms?.[zone]??defaultZone(zone)};}
 
 export const ROOM_WIDTH = 192, ROOM_HEIGHT = 112, ROOM_FLOOR = 100, MAX_FURNITURE = 40;
 export const FURNITURE_SCALE=.8;
@@ -68,6 +75,9 @@ export function sanitizeHouse(value: unknown, base: HouseState = defaultHouse())
     });
     if (!next.furniture.some(item => item.kind === 'bed')) { const bed = { ...defaultHouse().furniture[0] }; let suffix = 0; while (used.has(bed.id)) bed.id = `bed-required-${++suffix}`; next.furniture = [bed, ...next.furniture.slice(0, MAX_FURNITURE - 1)]; }
   }
+  const rooms:NonNullable<HouseState['rooms']>={};
+  for(const zone of ['attic','garden']as const){const candidate=data.rooms&&typeof data.rooms==='object'?(data.rooms as Record<string,unknown>)[zone]:base.rooms?.[zone];if(Array.isArray(candidate)){const sanitized=sanitizeHouse({layoutVersion:2,furniture:candidate},{...defaultHouse(),rooms:undefined});rooms[zone]=sanitized.furniture.filter(f=>f.kind!=='bed'||candidate.some(raw=>raw&&raw.kind==='bed'&&raw.id===f.id));}}
+  if(Object.keys(rooms).length)next.rooms=rooms;
   next.layoutVersion = 2; return next;
 }
 export const ROOM_INTERACTIONS: Partial<Record<FurnitureKind, RoomAction>> = { bookshelf: 'read', plant: 'water', picture: 'admire', clock: 'admire', chair: 'sit', sofa: 'sit', mushroom: 'sit', aquarium: 'feed-fish', table: 'drink', 'tea-set': 'drink', desk: 'type', computer: 'type', tv: 'watch-tv', 'record-player': 'listen', fireplace: 'warm', guitar: 'guitar', 'carrot-bowl': 'rabbit-feed', 'water-bowl': 'rabbit-feed', 'rabbit-bed': 'rabbit-play', tunnel: 'rabbit-play', toybox: 'rabbit-play', wardrobe: 'admire' };
@@ -80,7 +90,7 @@ export class RoomLife {
   interact(item: Furnishing) { this.targetItem = item.id; this.action = furnitureAction(item) ?? 'admire'; this.target = Math.max(15, Math.min(ROOM_WIDTH - 15, item.x + (item.kind === 'bookshelf' ? 15 : ['sit','stretch'].includes(this.action) ? 0 : -12))); this.elapsed = this.arrived = 0; }
   get moving() { return Math.abs(this.target - this.x) > .3; }
   get resting() { return this.action === 'bed' && !this.moving; }
-  tick(dt: number, house: HouseState, asleep: boolean, paused: boolean) {
+  tick(dt: number, house: HouseState, asleep: boolean, paused: boolean,autonomous=true) {
     if (paused) return; dt = Math.max(0, Math.min(.1, dt)); this.age += dt; this.elapsed += dt;
     const bed = house.furniture.find(item => item.kind === 'bed')!;
     if (asleep) { this.target = Math.max(15, Math.min(ROOM_WIDTH - 15, bed.x - 8 * (house.furnitureScale ?? .8))); this.action = 'bed'; this.targetItem = bed.id; }
@@ -88,7 +98,7 @@ export class RoomLife {
     if (this.targetItem && !house.furniture.some(item => item.id === this.targetItem)) this.walkTo(this.x);
     if (this.moving) { const d = this.target - this.x; this.facing = d > 0 ? 1 : -1; this.x += Math.sign(d) * Math.min(Math.abs(d), dt * 24); this.arrived = 0; return; }
     this.arrived += dt;
-    if (!asleep && this.arrived > 5 + this.random() * 4) {
+    if (!asleep && autonomous && this.arrived > 5 + this.random() * 4) {
       this.elapsed = this.arrived = 0;
       const items = house.furniture.filter(item => furnitureAction(item));
       const item = items[Math.floor(this.random() * items.length)];
