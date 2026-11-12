@@ -2,6 +2,8 @@ import type { Message, Need, PetCommand, PetState, ReactionKind, Settings } from
 import { defaultHouse, sanitizeHouse } from './house.ts';
 import { emptyMemory, restoreMemory } from './memory.ts';
 import { keepAwake } from './clock.ts';
+import { affect, advanceSocial, emptySocial, moodOf, MOOD_NAMES } from './emotions.ts';
+import { advanceRabbit, careForRabbit, createRabbit } from './rabbit.ts';
 
 const HOUR = 3_600_000;
 const clamp = (value: number, max = 100, min = 0) => Math.min(max, Math.max(min, value));
@@ -9,12 +11,12 @@ export const DEFAULT_SETTINGS: Settings = {
   palette: 'biscuit', hat: 'leaf', size: 1, houseColor: 'terracotta', housePosition: .78, houseSize: 1, houseStyle: 'cottage',
   talkativeness: 'normal', roam: true, windows: true, showEdges: false,
   dockSetupDismissed: false,
-  aiEnabled: false, screenEnabled: false, allowedApps: [],
+  aiEnabled: false, screenEnabled: false, allowedApps: [], screenMode: 'desktop', excludedApps: [], outfit: 'none', sounds: false, soundVolume: .25,
   memoryEnabled: true, aiAgency: true, visionInterval: 25, commentInterval: 90, visionQuality: 'fast',
   dayNight: true, sleepTime: 23 * 60, wakeTime: 7 * 60,
 };
 export const STAGES = [
-  { name: 'Knirps', at: 1, description: 'Klein, neugierig und ungefähr zu 80 % Keks.' },
+  { name: 'Knirps', at: 1, description: 'Klein, neugierig und voller ziemlich großer Ideen.' },
   { name: 'Streuner', at: 5, description: 'Längere Beine. Größere Pläne. Gleicher Appetit.' },
   { name: 'Gefährte', at: 12, description: 'Ein ziemlich erwachsener Klecks. Meistens.' },
 ] as const;
@@ -30,33 +32,36 @@ export function petScale(state: PetState): number {
 }
 export function createState(now = Date.now()): PetState {
   return {
-    version: 3, fullness: 78, energy: 85, joy: 72, affection: 0, meals: 0, games: 0,
+    version: 4, fullness: 78, energy: 85, joy: 72, affection: 0, meals: 0, games: 0,
     highScore: 0, xp: 0, totalActiveMs: 0, sleeping: false, focused: false, paused: false,
     createdAt: now, updatedAt: now, lastSpokeAt: 0, lastWishAt: 0, lastXp: {},
-    settings: { ...DEFAULT_SETTINGS, allowedApps: [] }, history: [], reaction: null,
+    settings: { ...DEFAULT_SETTINGS, allowedApps: [], excludedApps: [] }, history: [], reaction: null,
+    social: emptySocial(), rabbit: createRabbit(), messes: [], jumpHighScore: 0,
     memory: emptyMemory(), house: defaultHouse(), room: { inside: false, x: 83, action: 'wander' },
     clock: { awakeUntil: 0, nightSleeping: false, lastGreetingAt: 0 },
   };
 }
 
 export function sanitizeSettings(value: unknown, base: Settings = DEFAULT_SETTINGS): Settings {
-  const next = { ...base, allowedApps: [...base.allowedApps] };
+  const next = { ...base, allowedApps: [...base.allowedApps], excludedApps: [...base.excludedApps] };
   if (!value || typeof value !== 'object') return next;
   const data = value as Record<string, unknown>;
   const enums = {
     palette: ['biscuit', 'mint', 'peach', 'lavender', 'midnight'],
-    hat: ['leaf', 'cowboy', 'beanie', 'crown', 'none'], houseColor: ['terracotta', 'sage', 'blue'],
+    hat: ['leaf', 'cowboy', 'beanie', 'crown', 'none', 'wizard', 'beret', 'headphones', 'flower', 'cap', 'frog'], outfit: ['none', 'scarf', 'overalls', 'raincoat', 'pajamas', 'cape', 'sweater'], screenMode: ['desktop', 'selected'], houseColor: ['terracotta', 'sage', 'blue'],
     talkativeness: ['quiet', 'normal', 'chatty', 'custom'],
     houseStyle: ['cottage', 'forest', 'stone'], visionQuality: ['fast', 'balanced', 'detailed'],
   };
   for (const [key, values] of Object.entries(enums)) if (typeof data[key] === 'string' && values.includes(data[key] as string)) Object.assign(next, { [key]: data[key] });
-  for (const key of ['roam', 'windows', 'showEdges', 'dockSetupDismissed', 'aiEnabled', 'screenEnabled', 'memoryEnabled', 'aiAgency', 'dayNight'] as const) if (typeof data[key] === 'boolean') next[key] = data[key];
+  for (const key of ['roam', 'windows', 'showEdges', 'dockSetupDismissed', 'aiEnabled', 'screenEnabled', 'memoryEnabled', 'aiAgency', 'dayNight', 'sounds'] as const) if (typeof data[key] === 'boolean') next[key] = data[key];
+  if (typeof data.soundVolume === 'number' && Number.isFinite(data.soundVolume)) next.soundVolume = clamp(data.soundVolume, 1);
   if (typeof data.size === 'number' && Number.isFinite(data.size)) next.size = clamp(data.size, 1.3, .75);
   if (typeof data.housePosition === 'number' && Number.isFinite(data.housePosition)) next.housePosition = clamp(data.housePosition, .94, .06);
   for (const [key, min, max] of [['houseSize', .65, 1.5], ['visionInterval', 8, 120], ['commentInterval', 15, 900], ['sleepTime', 0, 1439], ['wakeTime', 0, 1439]] as const) {
     if (typeof data[key] === 'number' && Number.isFinite(data[key])) next[key] = key === 'houseSize' ? clamp(data[key] as number, max, min) : Math.round(clamp(data[key] as number, max, min));
   }
   if (Array.isArray(data.allowedApps)) next.allowedApps = [...new Set(data.allowedApps.filter((item): item is string => typeof item === 'string' && /^[\w.-]{2,160}$/.test(item)))].slice(0, 30);
+  if (Array.isArray(data.excludedApps)) next.excludedApps = [...new Set(data.excludedApps.filter((item): item is string => typeof item === 'string' && /^[\w.-]{2,160}$/.test(item)))].slice(0, 100);
   if (!next.aiEnabled) next.screenEnabled = false;
   return next;
 }
@@ -66,9 +71,9 @@ export function restoreState(value: unknown, now = Date.now()): PetState {
   const state = createState(now);
   if (!value || typeof value !== 'object') return state;
   const saved = value as Record<string, unknown>;
-  if (![1, 2, 3].includes(Number(saved.version))) return state;
+  if (![1, 2, 3, 4].includes(Number(saved.version))) return state;
   for (const key of ['fullness', 'energy', 'joy', 'affection'] as const) if (typeof saved[key] === 'number' && Number.isFinite(saved[key])) state[key] = clamp(saved[key]);
-  for (const key of ['meals', 'games', 'highScore', 'xp', 'totalActiveMs'] as const) if (typeof saved[key] === 'number' && Number.isFinite(saved[key])) state[key] = Math.floor(clamp(saved[key], 1e10));
+  for (const key of ['meals', 'games', 'highScore', 'jumpHighScore', 'xp', 'totalActiveMs'] as const) if (typeof saved[key] === 'number' && Number.isFinite(saved[key])) state[key] = Math.floor(clamp(saved[key], 1e10));
   for (const key of ['sleeping', 'focused'] as const) if (typeof saved[key] === 'boolean') state[key] = saved[key];
   for (const key of ['createdAt', 'lastSpokeAt', 'lastWishAt'] as const) if (typeof saved[key] === 'number' && Number.isFinite(saved[key])) state[key] = clamp(saved[key], now);
   state.settings = sanitizeSettings(saved.settings);
@@ -76,10 +81,20 @@ export function restoreState(value: unknown, now = Date.now()): PetState {
     state.settings.commentInterval = state.settings.talkativeness === 'quiet' ? 900 : state.settings.talkativeness === 'chatty' ? 30 : 90;
   }
   state.house = sanitizeHouse(saved.house); state.memory = restoreMemory(saved.memory, now);
+  if (saved.social && typeof saved.social === 'object') {
+    const social = saved.social as Record<string, unknown>;
+    for (const key of ['unpettedMs', 'annoyance', 'comfort', 'lastTeasedAt', 'lastMischiefAt', 'teaseStreak'] as const) if (typeof social[key] === 'number' && Number.isFinite(social[key])) state.social[key] = clamp(social[key] as number, key === 'annoyance' || key === 'comfort' ? 100 : key === 'unpettedMs' ? 86_400_000 : key === 'teaseStreak' ? 20 : now);
+  }
+  if (saved.rabbit && typeof saved.rabbit === 'object') {
+    const rabbit = saved.rabbit as Record<string, unknown>;
+    for (const key of ['hunger', 'joy', 'bond', 'fed', 'played', 'lastCareAt'] as const) if (typeof rabbit[key] === 'number' && Number.isFinite(rabbit[key])) state.rabbit[key] = clamp(rabbit[key] as number, key === 'lastCareAt' ? now : key === 'fed' || key === 'played' ? 100000 : 100);
+    for (const key of ['lastFedAt','lastPlayedAt'] as const) if (typeof rabbit[key] === 'number' && Number.isFinite(rabbit[key])) state.rabbit[key] = clamp(rabbit[key] as number,now);
+  }
+  if (Array.isArray(saved.messes)) state.messes = saved.messes.filter(m => m && typeof m.id === 'string' && /^[\w-]{1,64}$/.test(m.id) && typeof m.surfaceId === 'string' && [m.x, m.y, m.at].every(Number.isFinite)).slice(0, 1).map(m => ({ id: m.id, x: clamp(m.x, 100000), y: clamp(m.y, 100000), at: Math.min(now, m.at), surfaceId: m.surfaceId.slice(0, 80), ...(Number.isSafeInteger(m.windowId) ? { windowId: m.windowId } : {}) }));
   if (saved.room && typeof saved.room === 'object') {
     const room = saved.room as Record<string, unknown>;
-    state.room = { inside: room.inside === true, x: typeof room.x === 'number' && Number.isFinite(room.x) ? Math.max(15, Math.min(129, room.x)) : 83,
-      action: ['wander', 'bed', 'read', 'admire', 'water'].includes(String(room.action)) ? room.action as PetState['room']['action'] : 'wander' };
+    state.room = { inside: room.inside === true, x: typeof room.x === 'number' && Number.isFinite(room.x) ? Math.max(15, Math.min(177, room.x)) : 100,
+      action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play'].includes(String(room.action)) ? room.action as PetState['room']['action'] : 'wander' };
   }
   if (saved.clock && typeof saved.clock === 'object') {
     const clock = saved.clock as Record<string, unknown>;
@@ -101,6 +116,7 @@ export function advanceState(state: PetState, now: number, resting = state.sleep
     ...state, fullness: clamp(state.fullness - elapsed * (resting ? 2 : 7)),
     energy: clamp(state.energy + elapsed * (resting ? 36 : -6)),
     joy: clamp(state.joy - elapsed * (resting ? 1 : 5)), totalActiveMs: state.totalActiveMs + ms,
+    social: advanceSocial(state.social, ms, !state.sleeping), rabbit: advanceRabbit(state.rabbit, ms * (resting ? .3 : 1)),
     updatedAt: now, reaction: state.reaction && state.reaction.until > now ? state.reaction : null,
   };
   if (!resting && Math.floor(next.totalActiveMs / 900_000) > Math.floor(state.totalActiveMs / 900_000)) next = awardXp(next, 'passive', 3, now, 800_000);
@@ -161,20 +177,23 @@ export function applyCommand(state: PetState, command: PetCommand, now = Date.no
   let next = advanceState(state, now);
   switch (command) {
     case 'pet':
+      next = affect(next, 'pet', now);
       next = { ...next, joy: clamp(next.joy + 2), affection: clamp(next.affection + .5) };
       if (!state.lastSpokeAt || now - state.lastSpokeAt > 10_000) next = say(next, 'pet', next.sleeping ? 'Mmmh. Fünf Minuten noch.' : choose(['Ja. Genau da.', 'Ich schnurre nur aus Höflichkeit.', 'Okay. Du darfst bleiben.', 'Mein Kopf hat deine Hand vermisst.', 'Mehr davon. Für die Wissenschaft.'], now / 1000), now, { duration: 3000, remember: false });
       return awardXp(next, 'pet', 3, now, 90_000);
     case 'feed':
+      next = affect(next, 'feed', now);
       next = { ...next, sleeping: false, fullness: clamp(next.fullness + 18), joy: clamp(next.joy + 4), meals: next.meals + 1 };
       next = say(next, 'feed', choose(['Das war der Vorsnack, oder?', 'Krümel für Krümel. Für mich.', 'Akzeptabel. Mehr davon.', 'Fünf Sterne. Einen davon habe ich aufgegessen.', 'Mein Bauch applaudiert leise.', 'Ich kaue nach einem streng geheimen Verfahren.'], state.meals), now);
       return awardXp(next, 'feed', 6, now, 180_000);
     case 'play':
+      next = affect(next, 'play', now);
       next = { ...next, sleeping: false, joy: clamp(next.joy + 6), energy: clamp(next.energy - 1) };
       next = say(next, 'play', choose(['Achtung. Klecks im Anflug!', 'Neuer Rekord: sehr niedlich.', 'Das nennt man kontrolliertes Chaos.', 'Ich habe Hummeln in den Pixeln.'], now / 1000), now);
       return awardXp(next, 'play', 3, now, 120_000);
-    case 'sleep': return say({ ...next, sleeping: true }, 'sleep', 'Ich geh in meine Hütte. Bitte die Kekse nicht wecken.', now, { duration: 4500 });
+    case 'sleep': return say({ ...next, sleeping: true }, 'sleep', 'Ich geh in meine Hütte. Bitte meine Träume nicht wecken.', now, { duration: 4500 });
     case 'home': return say(next, 'hello', 'Einmal kurz nach dem Rechten kuscheln.', now);
-    case 'wake': return say(keepAwake(next, 3_600_000, now), 'wake', choose(['Ich habe nur die Augen geprüft.', 'Bin wach. Bin schön. Bin hungrig.', 'Ich habe von einem sehr großen Keks geträumt.'], now / 1000), now);
+    case 'wake': return say(keepAwake(next, 3_600_000, now), 'wake', choose(['Ich habe nur die Augen geprüft.', 'Bin wach. Bin schön. Habe Pläne.', 'Ich habe im Traum ein Fenster erobert.'], now / 1000), now);
     case 'focus': return say({ ...next, focused: !next.focused }, 'focus', !next.focused ? 'Du machst. Ich halte leise Wache.' : 'Feierabend für meine Zurückhaltung.', now);
     case 'pause': return { ...next, paused: true, reaction: null };
     case 'resume': return { ...next, paused: false, updatedAt: now };
@@ -184,15 +203,26 @@ export function applyCommand(state: PetState, command: PetCommand, now = Date.no
     case 'wish': return requestWish(next, now);
     case 'later': return say({ ...next, lastWishAt: now }, 'hello', 'Alles gut. Ich beschäftige mich klecksständig.', now, { duration: 3500 });
     case 'clear-chat': return { ...next, history: [], reaction: null };
-    case 'stay-awake': return say(keepAwake(next, 3_600_000, now), 'hello', 'Nachtschicht mit dir. Ich stelle schon mal die Keksdose bereit.', now);
+    case 'stay-awake': return say(keepAwake(next, 3_600_000, now), 'hello', 'Nachtschicht mit dir. Ich übernehme die wichtige Gesellschaft.', now);
+    case 'tease': case 'tickle':
+      next = affect(next, command, now);
+      return say(next, 'tease', next.social.annoyance >= 70 ? 'So. Meine Würde und ich ziehen uns kurz zurück.' : next.social.annoyance >= 40 ? choose(['Du sammelst gerade Minuspunkte, du Frechdachs.', 'Noch einmal und ich werde sehr demonstrativ winzig.', 'Meine Geduld hat übrigens keine unendlichen Pixel.'], next.social.teaseStreak) : command === 'tickle' ? 'Hihi! Meine Pixel sind kitzelig!' : 'He! Den Pieks habe ich aufgeschrieben.', now, { duration: 4000 });
+    case 'comfort': case 'apologize':
+      return say(affect(next, command, now), 'comfort', command === 'apologize' ? 'Na gut. Frieden. Aber mit feierlichem Kopftätscheln.' : 'Okay. Hier ist es doch ziemlich schön bei dir.', now);
+    case 'hang': return say(next, 'play', 'Armtraining. Sehr wichtig für einen Klecks.', now);
+    case 'rabbit-feed': case 'rabbit-play': {
+      const rabbit = careForRabbit(next.rabbit, command === 'rabbit-feed' ? 'feed' : 'play', now);
+      return say({ ...affect(next, 'play', now), rabbit }, 'rabbit', command === 'rabbit-feed' ? 'Möhrchen, dein Salatmenü wartet!' : 'Möhrchen und ich sind ein ausgesprochen flauschiges Team.', now);
+    }
     case 'open-house': return keepAwake(next, 900_000, now);
     case 'close-house': return next;
   }
 }
 
-export function finishGame(state: PetState, score: number, now = Date.now()): PetState {
-  let next = { ...advanceState(state, now), sleeping: false, games: state.games + 1, highScore: Math.max(state.highScore, score), joy: clamp(state.joy + 18), energy: clamp(state.energy - 4) };
-  next = say(next, 'play', score > state.highScore ? `${score} Kekspunkte! Neuer Rekord. Ich bin offiziell beeindruckend.` : `${score} Kekspunkte! Sehr ordentlich. Ich nehme die essbaren.`, now);
+export function finishGame(state: PetState, score: number, now = Date.now(), kind: 'catch' | 'jump' = 'catch'): PetState {
+  const record = kind === 'jump' ? state.jumpHighScore : state.highScore;
+  let next = { ...affect(advanceState(state, now), 'play', now), sleeping: false, games: state.games + 1, highScore: kind === 'catch' ? Math.max(state.highScore, score) : state.highScore, jumpHighScore: kind === 'jump' ? Math.max(state.jumpHighScore, score) : state.jumpHighScore, joy: clamp(state.joy + 18), energy: clamp(state.energy - 4) };
+  next = say(next, 'play', score > record ? `${score} Punkte! Neuer Rekord. Ich bin offiziell beeindruckend.` : `${score} Punkte! Unsere Teamarbeit kann sich sehen lassen.`, now);
   return awardXp(next, 'game', Math.min(24, 8 + Math.floor(score / 4)), now, 25_000);
 }
 export function localReply(state: PetState, input: string, now = Date.now()): PetState {
@@ -212,6 +242,7 @@ export function stateLabel(state: PetState): string {
   if (state.paused) return 'Kleine Auszeit';
   if (state.sleeping) return 'Auf dem Weg ins Traumland';
   if (state.focused) return 'Hält leise Wache';
+  if (['sad', 'annoyed', 'withdrawn', 'loving'].includes(moodOf(state))) return MOOD_NAMES[moodOf(state)];
   if (state.fullness < 25) return 'Denkt an Snacks';
   if (state.energy < 25) return 'Ziemlich verschlafen';
   if (state.joy < 25) return 'Hat Lust auf Gesellschaft';

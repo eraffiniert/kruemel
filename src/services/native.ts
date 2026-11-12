@@ -41,7 +41,7 @@ export class NativeBridge extends EventEmitter {
     if (!this.child || this.child.killed || !this.child.stdin.writable) return Promise.reject(new Error('Der macOS-Helfer läuft nicht.'));
     const id = randomUUID();
     return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => { this.pending.delete(id); reject(new Error('Die macOS-Anfrage hat zu lange gebraucht.')); }, command === 'capture' ? 20_000 : 5000);
+      const timeout = setTimeout(() => { this.pending.delete(id); reject(new Error('Die macOS-Anfrage hat zu lange gebraucht.')); }, command === 'capture' || command === 'capture-display' ? 20_000 : 5000);
       this.pending.set(id, { resolve, reject, timeout });
       this.child!.stdin.write(`${JSON.stringify({ ...parameters, id, command })}\n`);
     });

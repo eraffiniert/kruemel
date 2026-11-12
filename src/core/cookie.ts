@@ -1,22 +1,43 @@
 import type { CookieDrop, Surface } from '../shared/types.ts';
 
+/** A draggable one-way-platform body. Its centre stays 11 px above its ledge. */
 export class FallingCookie {
-  readonly id: string; x: number; y: number; vy = 0; bounces = 0; settled = false; eating = 0; done = false;
+  readonly id: string; x: number; y: number; vx = 0; vy = 0; bounces = 0; settled = false; eating = 0; done = false; held = false; surfaceId: string | null = null;
+  private previous: Surface | null = null;
   constructor(drop: CookieDrop) { this.id = drop.id; this.x = drop.x; this.y = drop.y; }
-  tick(dt: number, dock: Surface, eating: boolean, paused = false): boolean {
-    if (paused || this.done) return false;
-    dt = Math.max(0, Math.min(.1, dt)); this.x = Math.max(dock.x + 13, Math.min(dock.right - 13, this.x));
-    const floor = dock.y - 11;
-    if (!this.settled) {
-      this.y += this.vy * dt + 460 * dt * dt; this.vy += 920 * dt;
-      if (this.y >= floor && this.vy > 0) {
-        this.y = floor; this.bounces++;
-        if (this.bounces >= 3 || this.vy < 65) { this.settled = true; this.vy = 0; } else this.vy *= -.28;
+  grab() { this.held = true; this.settled = false; this.eating = 0; this.surfaceId = null; this.previous = null; this.vx = this.vy = 0; }
+  dragTo(x: number, y: number) { this.x = x; this.y = y; }
+  release(vx = 0, vy = 0) { this.held = false; this.vx = Math.max(-750, Math.min(750, vx)); this.vy = Math.max(-700, Math.min(700, vy)); this.bounces = 0; }
+  tick(dt: number, dock: Surface, eating: boolean, paused = false, surfaces: Surface[] = [dock], boundsWidth = dock.right): boolean {
+    if (paused || this.done || this.held) return false;
+    dt = Math.max(0, Math.min(.1, dt));
+    if (this.settled) {
+      const support = surfaces.find(s => s.id === this.surfaceId);
+      if (!support) { this.settled = false; this.surfaceId = null; this.previous = null; this.vy = 0; }
+      else {
+        if (this.previous) this.x += support.x - this.previous.x;
+        this.x = Math.max(support.x + 12, Math.min(support.right - 12, this.x)); this.y = support.y - 11; this.previous = { ...support };
+        if (eating) { this.eating += dt; if (this.eating >= 1.6) { this.done = true; return true; } }
+        else this.eating = 0;
+        return false;
       }
-    } else {
-      this.y = floor;
-      if (eating) { this.eating += dt; if (this.eating >= 1.6) { this.done = true; return true; } }
     }
+    let left = dt;
+    while (left > 0 && !this.settled) {
+      const step = Math.min(left, 1 / 120), before = this.y;
+      this.x += this.vx * step; this.y += this.vy * step + 460 * step * step; this.vy += 920 * step;
+      if (this.x < 12 || this.x > boundsWidth - 12) { this.x = Math.max(12, Math.min(boundsWidth - 12, this.x)); this.vx *= -.55; }
+      if (this.vy >= 0) {
+        const support = surfaces.filter(s => this.x >= s.x + 11 && this.x <= s.right - 11 && before + 11 <= s.y + .01 && this.y + 11 >= s.y).sort((a, b) => a.y - b.y)[0];
+        if (support) {
+          this.y = support.y - 11; this.bounces++; this.vx *= .45;
+          if (this.bounces >= 3 || this.vy < 65) { this.settled = true; this.vx = this.vy = 0; this.surfaceId = support.id; this.previous = { ...support }; }
+          else this.vy *= -.28;
+        }
+      }
+      left -= step;
+    }
+    if (this.y > dock.y + 100) { this.x = Math.max(dock.x + 13, Math.min(dock.right - 13, this.x)); this.y = dock.y - 60; this.vy = 0; }
     return false;
   }
 }

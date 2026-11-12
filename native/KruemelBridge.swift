@@ -88,6 +88,7 @@ func snapshot(force: Bool = false) {
 @available(macOS 14.0, *)
 func capture(_ command: [String: Any], id: String) async {
     guard CGPreflightScreenCaptureAccess() else { emit(["type": "response", "id": id, "error": "permission"]); return }
+    guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier != "com.apple.loginwindow" else { emit(["type": "response", "id": id, "error": "locked"]); return }
     do {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         let windowId = command["windowId"] as? UInt32 ?? 0
@@ -120,6 +121,110 @@ func capture(_ command: [String: Any], id: String) async {
         emit(["type": "response", "id": id, "image": jpeg.base64EncodedString(), "fingerprint": Data(gray).base64EncodedString(), "windowId": windowId, "bundle": window.owningApplication?.bundleIdentifier ?? "", "width": image.width, "height": image.height])
     } catch { emit(["type": "response", "id": id, "error": "capture-failed", "message": error.localizedDescription]) }
 }
+@available(macOS 14.0, *)
+func visibleMasks(_ windows: [SCWindow], blocked: Set<String>, extra: Set<UInt32>, ownPids: Set<Int32>, scope: [Int32]?) -> [CGRect] {
+    func subtract(_ r: CGRect, _ cover: CGRect) -> [CGRect] {
+        let i = r.intersection(cover)
+        if i.isNull { return [r] }
+        return [CGRect(x:r.minX,y:r.minY,width:r.width,height:i.minY-r.minY), CGRect(x:r.minX,y:i.maxY,width:r.width,height:r.maxY-i.maxY), CGRect(x:r.minX,y:i.minY,width:i.minX-r.minX,height:i.height), CGRect(x:i.maxX,y:i.minY,width:r.maxX-i.maxX,height:i.height)].filter { $0.width > 0 && $0.height > 0 }
+    }
+    let byId = Dictionary(windows.map { ($0.windowID, $0) }, uniquingKeysWith: { first, _ in first })
+    let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String:Any]] ?? []
+    var front = [CGRect](), masks = [CGRect](), seen = Set<UInt32>()
+    for row in rows {
+        guard let id = (row[kCGWindowNumber as String] as? NSNumber)?.uint32Value, let window = byId[id] else { continue }
+        seen.insert(id)
+        let pid = window.owningApplication?.processID ?? -1
+        let hidden = blocked.contains(window.owningApplication?.bundleIdentifier ?? "") || extra.contains(id)
+        if hidden {
+            var parts = [window.frame]
+            for cover in front { parts = parts.flatMap { subtract($0,cover) }; if parts.isEmpty { break } }
+            masks.append(contentsOf:parts)
+        }
+        // Ignore our transparent full-display pet panel as an occluder. Normal
+        // opaque application windows hide the excluded windows behind them.
+        let layer = row[kCGWindowLayer as String] as? Int ?? -1
+        let alpha = row[kCGWindowAlpha as String] as? Double ?? 1
+        if !ownPids.contains(pid) && alpha > 0.95 && (layer == 0 || scope?.contains(pid) == true) { front.append(window.frame) }
+    }
+    // Keep a conservative mask if a window vanished between the two metadata
+    // snapshots; excluded applications are already removed by ScreenCaptureKit.
+    masks.append(contentsOf: windows.filter { !seen.contains($0.windowID) && (blocked.contains($0.owningApplication?.bundleIdentifier ?? "") || extra.contains($0.windowID)) }.map { $0.frame })
+    return masks
+}
+@available(macOS 14.0, *)
+func captureDisplay(_ command: [String: Any], id: String) async {
+    guard CGPreflightScreenCaptureAccess() else { emit(["type": "response", "id": id, "error": "permission"]); return }
+    guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier != "com.apple.loginwindow" else { emit(["type": "response", "id": id, "error": "locked"]); return }
+    do {
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        let displayId = command["displayId"] as? UInt32 ?? CGMainDisplayID()
+        guard let display = content.displays.first(where: { $0.displayID == displayId }) else { emit(["type": "response", "id": id, "error": "display-unavailable"]); return }
+        var blocked = Set(command["excludeBundles"] as? [String] ?? [])
+        for app in content.applications where app.bundleIdentifier.range(of: "dashlane|1password|bitwarden|keychain|systempreferences|loginwindow", options: [.regularExpression, .caseInsensitive]) != nil { blocked.insert(app.bundleIdentifier) }
+        let ownPids = Set((command["excludePids"] as? [NSNumber] ?? []).map { $0.int32Value })
+        // An optional restriction is used by the own-fixture native tests. It
+        // can only remove more applications from a capture, never grant access.
+        let includePids = (command["includePids"] as? [NSNumber])?.map { $0.int32Value }
+        let excludedApps = content.applications.filter { blocked.contains($0.bundleIdentifier) || ownPids.contains($0.processID) || (includePids != nil && !includePids!.contains($0.processID)) }
+        let filter = SCContentFilter(display: display, excludingApplications: excludedApps, exceptingWindows: [])
+        var bounds = display.frame
+        if let b = command["bounds"] as? [String: Double], let x = b["x"], let y = b["y"], let w = b["width"], let h = b["height"], [x,y,w,h].allSatisfy({ $0.isFinite }), w > 1, h > 1 {
+            bounds = CGRect(x: x, y: y, width: w, height: h).intersection(display.frame)
+        }
+        guard !bounds.isNull, bounds.width > 1, bounds.height > 1 else { emit(["type": "response", "id": id, "error": "invalid-bounds"]); return }
+        var region = CGRect(x: 0, y: 0, width: 1, height: 1)
+        if let r = command["region"] as? [String: Double], let x = r["x"], let y = r["y"], let w = r["width"], let h = r["height"], [x,y,w,h].allSatisfy({ $0.isFinite }), x >= 0, y >= 0, w >= 0.015, h >= 0.015, x + w <= 1.001, y + h <= 1.001 {
+            region = CGRect(x: x, y: y, width: min(w, 1-x), height: min(h, 1-y))
+        }
+        let selected = CGRect(x: bounds.minX + bounds.width * region.minX, y: bounds.minY + bounds.height * region.minY, width: bounds.width * region.width, height: bounds.height * region.height)
+        let maxEdge = min(1024.0, max(384.0, command["maxEdge"] as? Double ?? 640))
+        let ratio = min(2, maxEdge / max(selected.width, selected.height), 2048 / max(display.frame.width, display.frame.height))
+        let config = SCStreamConfiguration()
+        config.width = max(64, Int(display.frame.width * ratio)); config.height = max(64, Int(display.frame.height * ratio))
+        config.showsCursor = false; config.capturesAudio = false
+        let original = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+        guard let ctx = CGContext(data: nil, width: original.width, height: original.height, bitsPerComponent: 8, bytesPerRow: original.width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { throw NSError(domain: "bitmap", code: 1) }
+        let sx = Double(original.width) / display.frame.width, sy = Double(original.height) / display.frame.height
+        let ownedWindows = content.windows.filter { includePids?.contains($0.owningApplication?.processID ?? -1) == true && !blocked.contains($0.owningApplication?.bundleIdentifier ?? "") }
+        if includePids != nil {
+            // Test restrictions cover even wallpaper outside the owned fixture
+            // windows, in addition to excluding all other application pixels.
+            ctx.setFillColor(CGColor(red: 0.12, green: 0.14, blue: 0.15, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: original.width, height: original.height))
+            if !ownedWindows.isEmpty {
+                ctx.saveGState()
+                ctx.addRects(ownedWindows.map { w in let r = w.frame; return CGRect(x: (r.minX - display.frame.minX) * sx, y: Double(original.height) - (r.maxY - display.frame.minY) * sy, width: r.width * sx, height: r.height * sy) })
+                ctx.clip(); ctx.draw(original, in: CGRect(x: 0, y: 0, width: original.width, height: original.height)); ctx.restoreGState()
+            }
+        } else { ctx.draw(original, in: CGRect(x: 0, y: 0, width: original.width, height: original.height)) }
+        let extraMasks = Set((command["redactWindowIds"] as? [NSNumber] ?? []).map { $0.uint32Value })
+        let hiddenWindows = content.windows.filter { blocked.contains($0.owningApplication?.bundleIdentifier ?? "") || extraMasks.contains($0.windowID) }
+        let masks = visibleMasks(content.windows, blocked: blocked, extra: extraMasks, ownPids: ownPids, scope: includePids)
+        // Exclusion can reveal windows underneath. Cover the excluded frames
+        // as well, so neither their pixels nor previously hidden content leak.
+        ctx.setFillColor(CGColor(red: 0.12, green: 0.14, blue: 0.15, alpha: 1))
+        for mask in masks {
+            let r = mask.intersection(display.frame)
+            if !r.isNull { ctx.fill(CGRect(x: (r.minX - display.frame.minX) * sx, y: Double(original.height) - (r.maxY - display.frame.minY) * sy, width: r.width * sx, height: r.height * sy).insetBy(dx: -2, dy: -2)) }
+        }
+        guard let masked = ctx.makeImage() else { throw NSError(domain: "mask", code: 1) }
+        let rect = CGRect(x: (selected.minX - display.frame.minX) * sx, y: (selected.minY - display.frame.minY) * sy, width: selected.width * sx, height: selected.height * sy).integral.intersection(CGRect(x: 0, y: 0, width: masked.width, height: masked.height))
+        guard let image = masked.cropping(to: rect), let jpeg = NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: 0.7]) else { throw NSError(domain: "encode", code: 1) }
+        var gray = [UInt8](repeating: 0, count: 256)
+        gray.withUnsafeMutableBytes { bytes in if let small = CGContext(data: bytes.baseAddress, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 16, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) { small.draw(image, in: CGRect(x: 0, y: 0, width: 16, height: 16)) } }
+        let covered = masks.map { $0.intersection(selected) }.filter { !$0.isNull && $0.width > 0 && $0.height > 0 }
+        let edges = Array(Set(covered.flatMap { [$0.minX, $0.maxX] })).sorted()
+        var area = 0.0
+        if edges.count > 1 { for i in 0..<(edges.count - 1) {
+            let x = (edges[i] + edges[i + 1]) / 2
+            let spans = covered.filter { $0.minX <= x && $0.maxX >= x }.map { ($0.minY, $0.maxY) }.sorted { $0.0 < $1.0 }
+            var end = -Double.infinity, height = 0.0
+            for (start, bottom) in spans { height += max(0, bottom - max(start, end)); end = max(end, bottom) }
+            area += (edges[i + 1] - edges[i]) * height
+        } }
+        emit(["type": "response", "id": id, "image": jpeg.base64EncodedString(), "fingerprint": Data(gray).base64EncodedString(), "bundle": "desktop", "displayId": displayId, "width": image.width, "height": image.height, "redactedWindows": hiddenWindows.count, "maskedFraction": includePids != nil && ownedWindows.isEmpty ? 1 : min(1, area / (selected.width * selected.height))])
+    } catch { emit(["type": "response", "id": id, "error": "capture-failed", "message": error.localizedDescription]) }
+}
 func handle(_ command: [String: Any]) {
     let id = command["id"] as? String ?? ""
     switch command["command"] as? String {
@@ -132,6 +237,9 @@ func handle(_ command: [String: Any]) {
         emit(["type": "response", "id": id, "granted": granted]); snapshot(force: true)
     case "capture":
         if #available(macOS 14.0, *) { Task { await capture(command, id: id) } }
+        else { emit(["type": "response", "id": id, "error": "macos-version"] ) }
+    case "capture-display":
+        if #available(macOS 14.0, *) { Task { await captureDisplay(command, id: id) } }
         else { emit(["type": "response", "id": id, "error": "macos-version"] ) }
     case "refresh": snapshot(force: true); emit(["type": "response", "id": id, "ok": true])
     default: emit(["type": "response", "id": id, "error": "unknown-command"])

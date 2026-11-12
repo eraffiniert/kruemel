@@ -15,26 +15,40 @@ export function roomGrid(house: HouseState, night: boolean): PixelGrid {
   const wallShade = house.wallpaper === 'sage' ? '#a8ba8c' : house.wallpaper === 'night' ? '#8b9bb5' : '#dcc494';
   const floor = house.floor === 'walnut' ? '#a87959' : house.floor === 'stone' ? '#a6aca3' : '#d4a16b';
   const floorLine = house.floor === 'stone' ? '#7f8d86' : '#b27d51';
-  // A roof cut open to expose rafters, resting on a solid visible foundation.
   for (let y = 2; y < 20; y++) { const inset = Math.max(1, 19 - y); box(inset, y, ROOM_WIDTH - inset * 2, 1, y % 4 === 0 ? '#9e6553' : '#bf8062'); }
-  box(0, 19, ROOM_WIDTH, 77, INK); box(3, 22, 138, 69, wall);
-  for (let x = 10; x < 137; x += 11) { box(x, 24, 1, 37, wallShade); for (let y = 28; y < 57; y += 13) { box(x + 4, y, 2, 2, '#fff0cc'); box(x + 5, y - 1, 1, 1, wallShade); } }
-  box(3, 61, 138, 31, floor);
-  for (let y = 66; y < 91; y += 7) { box(3, y, 138, 1, floorLine); for (let x = (y % 2 ? 6 : 20); x < 138; x += 30) box(x, y - 6, 1, 6, floorLine); }
-  box(3, 60, 138, 3, WOOD); box(3, 60, 138, 1, SHADE); box(4, 63, 136, 1, LIGHT);
-  box(0, 19, 5, 75, INK); box(2, 22, 2, 69, WOOD); box(139, 19, 5, 75, INK); box(140, 22, 2, 69, WOOD);
-  box(0, 19, 144, 5, INK); box(3, 20, 138, 2, LIGHT); box(69, 6, 6, 16, INK); box(71, 7, 2, 13, LIGHT);
-  frame(101, 29, 29, 26, LIGHT); frame(104, 31, 23, 20, night ? '#43516f' : '#abd4cf');
-  if (night) { box(118, 33, 4, 4, '#f5deb0'); box(120, 32, 3, 4, '#43516f'); box(108, 36, 1, 1, '#f8ecc8'); box(118, 44, 1, 1, '#f8ecc8'); }
-  else { box(118, 34, 5, 5, '#f4d48b'); box(105, 44, 21, 5, '#8eae84'); box(111, 42, 6, 3, '#a5bf91'); }
-  box(114, 31, 2, 21, WOOD); box(103, 40, 25, 2, WOOD); box(101, 52, 30, 3, SHADE); box(102, 52, 29, 1, LIGHT);
-  for (const x of [99, 128]) { box(x, 28, 5, 25, '#b77c79'); box(x + 1, 29, 1, 21, '#d69a89'); box(x, 45, 5, 2, '#e3bf8c'); }
-  // Small doorway at floor level, visually grounding the outside/inside path.
-  frame(75, 56, 17, 7, '#765742'); box(78, 58, 11, 3, '#4d443b');
-  box(0, 91, 144, 5, INK); box(2, 91, 140, 2, LIGHT); box(3, 94, 138, 1, '#826348');
+  box(0, 19, ROOM_WIDTH, ROOM_HEIGHT - 19, INK); box(3, 22, ROOM_WIDTH - 6, ROOM_HEIGHT - 27, wall);
+  for (let x = 10; x < ROOM_WIDTH - 7; x += 11) { box(x, 24, 1, 49, wallShade); for (let y = 28; y < 69; y += 13) { box(x + 4, y, 2, 2, '#fff0cc'); box(x + 5, y - 1, 1, 1, wallShade); } }
+  box(3, 74, ROOM_WIDTH - 6, ROOM_HEIGHT - 79, floor);
+  for (let y = 80; y < ROOM_HEIGHT - 5; y += 7) { box(3, y, ROOM_WIDTH - 6, 1, floorLine); for (let x = y % 2 ? 6 : 20; x < ROOM_WIDTH - 7; x += 30) box(x, y - 6, 1, 6, floorLine); }
+  box(3, 73, ROOM_WIDTH - 6, 3, WOOD); box(3, 73, ROOM_WIDTH - 6, 1, SHADE); box(4, 76, ROOM_WIDTH - 8, 1, LIGHT);
+  for (const x of [0, ROOM_WIDTH - 5]) { box(x, 19, 5, ROOM_HEIGHT - 21, INK); box(x + 2, 22, 2, ROOM_HEIGHT - 27, WOOD); }
+  box(0, 19, ROOM_WIDTH, 5, INK); box(3, 20, ROOM_WIDTH - 6, 2, LIGHT); box(ROOM_WIDTH / 2 - 3, 6, 6, 16, INK); box(ROOM_WIDTH / 2 - 1, 7, 2, 13, LIGHT);
+  const wx = ROOM_WIDTH - 47;
+  frame(wx, 31, 29, 30, LIGHT); frame(wx + 3, 33, 23, 24, night ? '#344361' : '#abd4cf');
+  if (night) { box(wx + 17, 35, 4, 4, '#f5deb0'); box(wx + 19, 34, 3, 4, '#344361'); box(wx + 7, 39, 1, 1, '#f8ecc8'); box(wx + 17, 50, 1, 1, '#f8ecc8'); }
+  else { box(wx + 17, 36, 5, 5, '#f4d48b'); box(wx + 4, 50, 21, 6, '#8eae84'); box(wx + 10, 48, 6, 3, '#a5bf91'); }
+  box(wx + 13, 33, 2, 25, WOOD); box(wx + 2, 45, 25, 2, WOOD); box(wx, 58, 30, 3, SHADE); box(wx + 1, 58, 29, 1, LIGHT);
+  for (const x of [wx - 2, wx + 27]) { box(x, 30, 5, 29, '#b77c79'); box(x + 1, 31, 1, 25, '#d69a89'); box(x, 50, 5, 2, '#e3bf8c'); }
+  frame(ROOM_WIDTH / 2 - 10, 68, 20, 8, '#765742'); box(ROOM_WIDTH / 2 - 7, 70, 14, 4, '#4d443b');
+  box(0, ROOM_HEIGHT - 5, ROOM_WIDTH, 5, INK); box(2, ROOM_HEIGHT - 5, ROOM_WIDTH - 4, 2, LIGHT); box(3, ROOM_HEIGHT - 2, ROOM_WIDTH - 6, 1, '#826348');
+  if (night) {
+    const tint = (color: string, warm = false) => { const rgb = [1,3,5].map(i => parseInt(color.slice(i,i+2),16)); return '#' + rgb.map((v,i) => Math.round(v * (warm ? .85 : .62) + [21,25,38][i] * (warm ? .15 : .38)).toString(16).padStart(2,'0')).join(''); };
+    grid.forEach((row,y) => row.forEach((c,x) => { if (c && !['#f5deb0','#f8ecc8'].includes(c)) grid[y][x] = tint(c); }));
+    if (house.lights !== 'off') for (const lamp of house.furniture.filter(f => f.kind === 'lamp' || f.kind === 'fireplace')) {
+      const scale = house.furnitureScale ?? .8, top = lamp.y - (lamp.kind === 'lamp' ? 25 : 15) * scale;
+      for (let y = Math.floor(top); y < ROOM_HEIGHT - 5; y++) {
+        const half = 7 + (y - top) * .55;
+        for (let x = Math.floor(lamp.x - half); x < lamp.x + half; x++) if (grid[y]?.[x]) {
+          const c = grid[y][x]!, rgb = [1,3,5].map(i => parseInt(c.slice(i,i+2),16));
+          const strength = .14 * Math.max(0, 1 - Math.abs(x - lamp.x) / (half + 1));
+          grid[y][x] = '#' + rgb.map((v,i) => Math.round(v * (1-strength) + [255,214,145][i] * strength).toString(16).padStart(2,'0')).join('');
+        }
+      }
+    }
+  }
   return grid;
 }
-export function furnitureGrid(kind: FurnitureKind, variant = 0, frameIndex = 0, night = false, hour = 12, minute = 0): PixelGrid {
+export function furnitureGrid(kind: FurnitureKind, variant = 0, frameIndex = 0, night = false, hour = 12, minute = 0, style: HouseState['furnitureStyle'] = 'country'): PixelGrid {
   const info = furnitureInfo(kind), { grid, box, frame } = draw(info.width, info.height), w = info.width, h = info.height;
   const cloth = ['#8da9b0', '#bb8b86', '#9aac7b'][variant % 3], lightCloth = ['#bfd2ce', '#e5b7a1', '#c7d5a3'][variant % 3];
   if (kind === 'bed') {
@@ -89,7 +103,47 @@ export function furnitureGrid(kind: FurnitureKind, variant = 0, frameIndex = 0, 
     for (let i = 0; i <= 3; i++) box(Math.round(8 + Math.sin(a) * i), Math.round(8 - Math.cos(a) * i), 1, 1, INK);
     for (let i = 0; i <= 5; i++) box(Math.round(8 + Math.sin(b) * i), Math.round(8 - Math.cos(b) * i), 1, 1, INK);
     box(8, 18, 1, 4, SHADE); box(7, 21, 3, 2, LIGHT);
+  } else if (kind === 'sofa') {
+    frame(2, 2, w - 4, 18, cloth); box(4, 4, w - 8, 7, lightCloth); frame(0, 9, 6, 12, cloth); frame(w - 6, 9, 6, 12, cloth); box(7, 13, w - 14, 7, cloth); box(18, 12, 1, 8, SHADE); box(4, 21, 4, 3, SHADE); box(w - 8, 21, 4, 3, SHADE);
+  } else if (kind === 'desk' || kind === 'computer') {
+    frame(0, h - 12, w, 5, WOOD); box(2, h - 7, 3, 7, SHADE); box(w - 5, h - 7, 3, 7, SHADE);
+    frame(5, 1, w - 10, h - 15, '#759ba1'); box(7, 3, w - 14, h - 19, '#334e59'); box(8, 5, 7, 1, '#b8d3a6'); box(8, 8, 11, 1, '#dfba7b'); box(12, h - 13, 3, 2, SHADE); box(8, h - 9, w - 16, 2, lightCloth);
+  } else if (kind === 'tv') {
+    frame(1, 5, w - 2, 18, WOOD); frame(4, 8, w - 10, 12, '#8ba4a1'); box(5, 9, w - 12, 10, frameIndex % 2 ? '#9aaf8f' : '#8da9b4'); box(7 + frameIndex * 2, 12, 6, 5, '#d8c48e'); box(w - 5, 10, 2, 2, '#d2bb8b'); box(w - 5, 16, 2, 2, '#d2bb8b'); box(5, 23, 3, 5, SHADE); box(w - 8, 23, 3, 5, SHADE); box(10, 1, 1, 5, INK); box(11, 3, 5, 1, INK);
+  } else if (kind === 'record-player') {
+    frame(1, 8, w - 2, 16, WOOD); frame(1, 0, w - 2, 8, lightCloth); box(5, 10, 14, 6, '#394541'); box(8, 9, 8, 8, '#394541'); box(11, 11, 3, 3, cloth); box(20, 10, 2, 9, '#d9c39b'); box(4, 24, 3, 4, SHADE); box(w - 7, 24, 3, 4, SHADE); box(5, 19, 5, 2, SHADE);
+  } else if (kind === 'fireplace') {
+    frame(2, 6, w - 4, h - 7, '#a59885'); box(0, 4, w, 4, WOOD); frame(6, 13, w - 12, h - 15, '#493f3d'); box(9, h - 7, 12, 2, '#795d45'); if (night) { box(12, h - 13, 7, 7, '#d58d4f'); box(14 + frameIndex % 2, h - 17, 3, 9, '#f3ca71'); box(16, h - 11, 2, 5, '#ffe6a2'); } box(2, h - 2, w - 4, 2, SHADE);
+  } else if (kind === 'tea-set') {
+    frame(0, h - 12, w, 5, WOOD); box(3, h - 7, 3, 7, SHADE); box(w - 6, h - 7, 3, 7, SHADE); frame(3, 3, 10, 7, lightCloth); box(5, 1, 5, 2, cloth); box(13, 4, 3, 3, cloth); frame(18, 6, 5, 4, '#f1dfbb'); if (frameIndex % 2) box(19, 2, 1, 2, '#cdd4bd');
+  } else if (kind === 'wardrobe') {
+    frame(1, 0, w - 2, h - 2, WOOD); frame(3, 3, w / 2 - 4, h - 8, LIGHT); frame(w / 2, 3, w / 2 - 3, h - 8, LIGHT); box(w / 2 - 3, 20, 1, 3, INK); box(w / 2 + 2, 20, 1, 3, INK); box(3, h - 3, 4, 3, SHADE); box(w - 7, h - 3, 4, 3, SHADE);
+  } else if (kind === 'carrot-bowl' || kind === 'water-bowl') {
+    frame(1, h - 6, w - 2, 5, cloth); box(3, h - 4, w - 6, 2, lightCloth); box(3, h - 7, w - 6, 2, kind === 'water-bowl' ? '#8ebec8' : '#8f7752');
+    if (kind === 'carrot-bowl') { box(5, 3, 3, 6, '#d79b5e'); box(8, 4, 3, 4, '#e7b270'); box(6, 1, 1, 3, '#71935e'); box(9, 2, 1, 3, '#71935e'); }
+  } else if (kind === 'rabbit-bed') {
+    frame(1, 6, w - 2, h - 7, '#b2966c'); box(3, 4, w - 6, 6, lightCloth); box(5, 5, w - 10, 2, cloth); for (let x = 3; x < w - 3; x += 4) box(x, 11, 1, 3, '#dfbf86');
+  } else if (kind === 'tunnel') {
+    frame(2, 4, w - 4, h - 5, cloth); box(6, 1, w - 12, 4, lightCloth); box(3, 8, 8, h - 10, '#504d45'); box(5, 6, 4, 3, '#504d45'); box(12, 4, 1, h - 5, lightCloth); box(21, 4, 1, h - 5, lightCloth);
+  } else if (kind === 'guitar') {
+    box(8, 1, 3, 20, SHADE); box(7, 0, 5, 6, WOOD); frame(4, 17, 10, 10, '#c8985c'); frame(2, 23, 14, 10, '#d9ae6e'); box(7, 21, 5, 5, '#66513f'); box(9, 5, 1, 26, '#e8cf99');
+  } else if (kind === 'toybox') {
+    frame(1, 8, w - 2, 14, WOOD); box(3, 10, w - 6, 9, cloth); box(5, 2, 7, 8, '#b3bfa0'); box(15, 4, 7, 6, '#c18c7c'); box(19, 1, 3, 4, '#c18c7c'); box(7, 15, 13, 2, lightCloth);
   }
+  if (style && style !== 'country') {
+    const colors: Record<string,string> = style === 'scandi' ? { [WOOD]: '#c5bba4', [LIGHT]: '#eee7ce', [SHADE]: '#8a8c7d' } : style === 'arcade' ? { [WOOD]: '#6d7095', [LIGHT]: '#b4a2c4', [SHADE]: '#494f72' } : { [WOOD]: '#7c9368', [LIGHT]: '#bdc394', [SHADE]: '#516f54' };
+    grid.forEach((row,y) => row.forEach((c,x) => { if (c && colors[c]) grid[y][x] = colors[c]; }));
+    if (style === 'arcade' && !['picture','clock','plant','water-bowl','carrot-bowl'].includes(kind)) { box(3, h - 7, Math.max(2, w - 6), 1, '#d6aa9e'); box(3, h - 5, Math.max(2, w - 6), 1, '#9bbfba'); }
+  }
+  return grid;
+}
+export function rabbitGrid(frameIndex = 0, action: 'idle' | 'hop' | 'eat' | 'sleep' | 'play' = 'idle'): PixelGrid {
+  const { grid, box } = draw(20, 16), white = '#eee5ce', shade = '#cabda6';
+  box(5, 7, 12, 7, INK); box(6, 7, 10, 6, white); box(3, 9, 4, 4, white); box(15, 8, 3, 5, white);
+  if (action === 'sleep') { box(5, 6, 9, 3, white); box(14, 10, 3, 1, INK); }
+  else { const wiggle = action === 'hop' || action === 'play' ? frameIndex % 2 : 0; box(7, 1 + wiggle, 3, 7, INK); box(8, 2 + wiggle, 1, 5, '#d9a8a1'); box(12, 0, 3, 8, INK); box(13, 1, 1, 5, '#d9a8a1'); box(14, 9, 2, 2, INK); box(14, 9, 1, 1, '#fff8e8'); }
+  box(7, 13, 8, 2, shade); box(4, 14, 4, 2, shade); box(13, 14, 4, 2, shade); box(17, 11, 2, 1, '#c58f87');
+  if (action === 'eat') { box(17, 12, 2, 3, '#dfa26a'); box(18, 10, 1, 2, '#7f9d6b'); if (frameIndex % 2) box(16, 12, 1, 1, '#c58f87'); }
   return grid;
 }
 export function souvenirGrid(kind: Souvenir): PixelGrid {

@@ -1,8 +1,9 @@
 import { pixelGrid, PALETTE, type PixelGrid } from './pixels.ts';
-import type { HatName, PaletteName, Pose, Settings } from './types.ts';
+import type { HatName, MoodName, OutfitName, PaletteName, Pose, Settings } from './types.ts';
+import { FOOT_BASELINE, HANG_HAND_ROW } from './metrics.ts';
+export { FOOT_BASELINE } from './metrics.ts';
 
 export const CHARACTER_SIZE = 48;
-export const FOOT_BASELINE = 36;
 export const HOUSE_WIDTH = 64, HOUSE_HEIGHT = 56;
 export const PALETTES: Record<PaletteName, { label: string; body: string; light: string; shade: string; deep: string; blush: string; accent: string }> = {
   biscuit: { label: 'Vanillekeks', body: '#fff2ce', light: '#fffbe8', shade: '#ebc88b', deep: '#d69e6d', blush: '#ec9b88', accent: '#a5cfa5' },
@@ -13,12 +14,19 @@ export const PALETTES: Record<PaletteName, { label: string; body: string; light:
 };
 export const HATS: { id: HatName; label: string; description: string }[] = [
   { id: 'leaf', label: 'Blättchen', description: 'Die originale Klecksfrisur.' },
-  { id: 'cowboy', label: 'Cowboyhut', description: 'Howdy, Partner. Wo sind die Kekse?' },
+  { id: 'cowboy', label: 'Cowboyhut', description: 'Howdy, Partner. Ein Fenster wartet.' },
   { id: 'beanie', label: 'Bommelmütze', description: 'Für besonders gemütliche Abenteuer.' },
   { id: 'crown', label: 'Krümelkrone', description: 'Regiert über genau eine Hundehütte.' },
   { id: 'none', label: 'Oben ohne', description: 'Einfach Klecks sein.' },
+  { id: 'wizard', label: 'Zauberhut', description: 'Kann angeblich Fenster verhexen.' },
+  { id: 'beret', label: 'Baskenmütze', description: 'Hat heute künstlerische Absichten.' },
+  { id: 'headphones', label: 'Kopfhörer', description: 'Hört sehr wichtige Klecksmusik.' },
+  { id: 'flower', label: 'Blumenkranz', description: 'Ein wandelnder kleiner Frühling.' },
+  { id: 'cap', label: 'Arcade-Cap', description: 'Bereit für den nächsten Highscore.' },
+  { id: 'frog', label: 'Froschhut', description: 'Quak. Mehr muss man dazu nicht sagen.' },
 ];
-export interface Appearance { palette: PaletteName; hat: HatName; stage: number }
+export const OUTFITS: { id: OutfitName; label: string }[] = [{ id: 'none', label: 'Pur Klecks' }, { id: 'scarf', label: 'Kuschelschal' }, { id: 'overalls', label: 'Latzhose' }, { id: 'raincoat', label: 'Regenmantel' }, { id: 'pajamas', label: 'Sternenpyjama' }, { id: 'cape', label: 'Abenteuercape' }, { id: 'sweater', label: 'Ringelpulli' }];
+export interface Appearance { palette: PaletteName; hat: HatName; stage: number; outfit?: OutfitName; mood?: MoodName }
 const empty = (width: number, height: number): PixelGrid => Array.from({ length: height }, () => Array<string | null>(width).fill(null));
 function painter(grid: PixelGrid) {
   return (x: number, y: number, width: number, height: number, color: string | null) => {
@@ -28,7 +36,7 @@ function painter(grid: PixelGrid) {
 export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appearance = { palette: 'biscuit', hat: 'leaf', stage: 0 }): PixelGrid {
   const mapped: Pose = pose === 'run' ? 'walk' : ['climb', 'think', 'proud', 'look', 'wave', 'stretch', 'dance'].includes(pose) ? 'idle'
     : ['fall', 'held'].includes(pose) ? 'held' : ['yawn', 'sneeze'].includes(pose) ? 'happy'
-    : ['land', 'sit', 'roll', 'perch'].includes(pose) ? 'eat' : pose;
+    : ['land', 'sit', 'roll', 'perch'].includes(pose) ? 'eat' : pose === 'sad' || pose === 'annoyed' ? 'sulk' : pose === 'love' ? 'happy' : ['hang', 'read', 'drink', 'type', 'guitar'].includes(pose) ? 'idle' : pose;
   const squish = ['land', 'sit', 'roll', 'perch'].includes(pose) || pose === 'eat' && frame % 2 === 0;
   const source = pixelGrid(mapped, squish ? 0 : frame % 4);
   const src = painter(source), p = PALETTE;
@@ -77,6 +85,36 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
     if (pose === 'fall') { box(39, 14, 2, 4, '#9dc5d1'); box(40, 15, 2, 2, '#9dc5d1'); }
   }
   if (pose === 'think') { box(30, 27, 5, 3, ink); box(30, 27, 3, 2, colors.body); }
+  if (pose === 'hang') {
+    box(9, HANG_HAND_ROW, 5, 3, ink); box(35, HANG_HAND_ROW, 5, 3, ink); box(10, HANG_HAND_ROW, 3, 2, colors.body); box(36, HANG_HAND_ROW, 3, 2, colors.body);
+    box(11, 6, 3, 18, ink); box(36, 6, 3, 18, ink); box(12, 6, 1, 17, colors.body); box(37, 6, 1, 17, colors.body);
+    if (frame % 2) { box(19, 33, 3, 3, colors.deep); box(27, 34, 4, 2, colors.deep); }
+  }
+  const outfit = appearance.outfit ?? 'none', clothingY = squish ? 32 : 29;
+  if (outfit !== 'none') {
+    const fabric = outfit === 'raincoat' ? '#d7b958' : outfit === 'overalls' ? '#779ca4' : outfit === 'pajamas' ? '#9c94bb' : outfit === 'sweater' ? '#b98578' : '#8caa90';
+    box(14, clothingY, 20, Math.max(1, 35 - clothingY), fabric);
+    if (outfit === 'scarf') { box(12, clothingY, 24, 2, '#b98578'); box(28, clothingY + 1, 4, 4, '#d3aa87'); }
+    if (outfit === 'overalls') { box(17, clothingY - 2, 3, 4, fabric); box(28, clothingY - 2, 3, 4, fabric); box(18, clothingY, 1, 1, '#e9ce88'); box(29, clothingY, 1, 1, '#e9ce88'); }
+    if (outfit === 'pajamas') for (const x of [17, 24, 30]) box(x, clothingY + 1, 1, 1, '#f5d38c');
+    if (outfit === 'sweater') box(14, clothingY + 2, 20, 1, '#e0b994');
+    if (outfit === 'cape') { box(10, clothingY - 2, 4, 6, '#9989ab'); box(34, clothingY - 2, 4, 6, '#786f96'); }
+    if (outfit === 'raincoat') { box(24, clothingY, 1, 5, '#ae914a'); box(25, clothingY + 1, 1, 1, ink); }
+  }
+  if (pose === 'sad' || appearance.mood === 'sad') {
+    box(17, 22, 5, 6, ink); box(27, 22, 5, 6, ink); box(18, 22, 2, 2, '#fffdf5'); box(28, 22, 2, 2, '#fffdf5');
+    box(17, 27, 5, 1, '#a5cad6'); box(27, 27, 5, 1, '#a5cad6'); box(23, 30, 3, 1, ink); box(22, 31, 1, 1, ink); box(26, 31, 1, 1, ink);
+  } else if (pose === 'annoyed' || appearance.mood === 'annoyed' || appearance.mood === 'withdrawn') {
+    box(16, 22, 6, 1, ink); box(17, 23, 6, 1, ink); box(27, 23, 6, 1, ink); box(28, 22, 6, 1, ink); box(23, 30, 5, 1, ink);
+  }
+  if (pose === 'read') {
+    // The book is held BELOW the mouth. It cannot look like glasses anymore.
+    box(14, 30, 21, 6, '#647da2'); box(15, 30, 9, 4, '#fff7df'); box(25, 30, 9, 4, '#e9dab6'); box(24, 30, 1, 5, '#756f86');
+    box(17, 31, 5, 1, '#978974'); box(27, 31 + frame % 2, 5, 1, '#978974'); box(16, 33, 6, 1, '#c6b99b'); box(14, 35, 21, 1, '#495d81'); box(12, 31, 3, 3, ink); box(13, 31, 2, 2, colors.body); box(34, 31, 3, 3, ink); box(34, 31, 2, 2,colors.body);
+  }
+  if (pose === 'drink') { box(29, 28, 7, 6, '#abc8c2'); box(35, 29, 3, 3, ink); box(30, 27, 5, 1, '#604c3e'); if (frame % 2) box(31, 24, 1, 2, '#d3dbce'); }
+  if (pose === 'type') { box(12, 31, 24, 4, '#778b91'); for (let x = 15; x < 34; x += 4) box(x, 32, 2, 1, '#d1d4be'); box(frame % 2 ? 17 : 25, 30, 5, 2, colors.body); }
+  if (pose === 'guitar') { box(29, 23, 2, 10, '#80654c'); box(23, 29, 10, 6, '#c49356'); box(26, 30, 3, 3, '#564a3d'); box(24, 31 + frame % 2, 10, 1, '#ecd49f'); }
   if (pose === 'sneeze') {
     box(26, 27, 8, 3, ink); box(27, 27, 6, 2, colors.body);
     if (frame % 3 === 1) { box(39, 24, 3, 2, '#c2d3ce'); box(43, 21, 2, 2, '#c2d3ce'); box(43, 28, 3, 2, '#c2d3ce'); }
@@ -99,6 +137,19 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
     box(16, brim - 11, 3, 6, ink); box(23, brim - 13, 3, 8, ink); box(30, brim - 11, 3, 6, ink);
     box(17, brim - 10, 1, 5, '#e4bd62'); box(24, brim - 12, 1, 7, '#e4bd62'); box(31, brim - 10, 1, 5, '#e4bd62');
     box(18, brim - 3, 2, 2, '#da9283'); box(24, brim - 3, 2, 2, '#87b6a8'); box(29, brim - 3, 2, 2, '#da9283');
+  } else if (appearance.hat === 'wizard') {
+    for (let y = 0; y < 13; y++) { const half = 1 + Math.floor(y / 2); box(24 - half, brim - 13 + y, half * 2, 1, '#7d80ac'); }
+    box(12, brim, 25, 2, ink); box(13, brim, 23, 1, '#a2a1c6'); box(23, brim - 7, 3, 1, '#f2d27c'); box(24, brim - 8, 1, 3, '#f2d27c');
+  } else if (appearance.hat === 'beret') {
+    box(16, brim - 5, 19, 5, ink); box(14, brim - 4, 23, 3, '#a96e6b'); box(18, brim - 5, 15, 2, '#c38a7d'); box(27, brim - 7, 2, 2, ink);
+  } else if (appearance.hat === 'headphones') {
+    box(13, brim - 6, 22, 2, ink); box(12, brim - 4, 3, 13, '#6f8898'); box(34, brim - 4, 3, 13, '#6f8898'); box(11, brim + 3, 6, 7, ink); box(32, brim + 3, 6, 7, ink); box(12, brim + 4, 4, 4, '#a7beb6'); box(33, brim + 4, 4, 4, '#a7beb6');
+  } else if (appearance.hat === 'flower') {
+    box(14, brim - 1, 21, 2, '#789562'); for (const x of [15, 23, 31]) { box(x - 1, brim - 4, 5, 3, '#dba69e'); box(x, brim - 5, 3, 5, '#e6b6a3'); box(x + 1, brim - 3, 1, 1, '#f4d987'); }
+  } else if (appearance.hat === 'cap') {
+    box(17, brim - 7, 16, 7, '#698f91'); box(14, brim - 3, 3, 4, '#698f91'); box(14, brim, 25, 2, ink); box(22, brim - 5, 4, 3, '#f1d18a');
+  } else if (appearance.hat === 'frog') {
+    box(14, brim - 5, 21, 7, '#81a671'); box(15, brim - 8, 6, 5, '#81a671'); box(28, brim - 8, 6, 5, '#81a671'); box(17, brim - 7, 2, 2, ink); box(30, brim - 7, 2, 2, ink); box(20, brim - 1, 9, 1, '#466648');
   }
   if (pose === 'perch') {
     const left = frame % 2 ? 0 : 2;

@@ -31,8 +31,8 @@ export function windowSurfaces(windows: NativeFrame['windows'], viewport: Rect, 
   }
   return surfaces;
 }
-export function createWorld(viewport: Rect, workArea: Rect, scaleFactor: number, native: NativeFrame | null, options: { bodyHeight: number; footHalfWidth: number; windows: boolean; housePosition: number; houseSize?: number }): World {
-  const frame = native?.dock?.frame;
+export function createWorld(viewport: Rect, workArea: Rect, scaleFactor: number, native: NativeFrame | null, options: { bodyHeight: number; footHalfWidth: number; windows: boolean; housePosition: number; houseSize?: number; dockAnchor?: Rect | null }): World {
+  const frame = options.dockAnchor ?? native?.dock?.frame;
   const exact = native?.dock && ['accessibility', 'window'].includes(native.dock.source) && native.dock.orientation === 'bottom';
   const validDock = exact && frame && frame.width >= 200 && frame.height < 250;
   const rawY = native?.dock?.orientation === 'bottom' && frame ? frame.y : workArea.y + workArea.height;
@@ -51,5 +51,34 @@ export function createWorld(viewport: Rect, workArea: Rect, scaleFactor: number,
     dock, house: { x: houseX, y: dock.y, surfaceId: dock.id, scale: options.houseSize ?? 1 }, dockSource: native?.dock?.source ?? 'reserved',
     permissions: native?.permissions ?? { accessibility: false, capture: false }, nativeAvailable: !!native?.screens.length,
     timestamp: Date.now(),
+    windows: native?.windows.map(w => ({ ...w, frame: { ...w.frame, x: w.frame.x - viewport.x, y: w.frame.y - viewport.y } })) ?? [],
+    hangEdges: options.windows && native ? windowUndersides(native.windows, viewport, options.bodyHeight, options.footHalfWidth) : [],
   };
+}
+export function windowUndersides(windows: NativeFrame['windows'], viewport: Rect, bodyHeight: number, halfWidth: number): Surface[] {
+  const result: Surface[] = [];
+  windows.forEach((window,index) => {
+    const r=window.frame,bottom=r.y+r.height,y=bottom-viewport.y;
+    if(y<10||y+bodyHeight>viewport.height-4)return;
+    let spans:[number,number][]=[[Math.max(viewport.x,r.x),Math.min(viewport.x+viewport.width,r.x+r.width)]];
+    for(let i=0;i<index;i++){const front=windows[i].frame;if(front.y<bottom+bodyHeight&&front.y+front.height>bottom-2)spans=subtractIntervals(spans,front.x,front.x+front.width);}
+    spans.forEach(([left,right],segment)=>{if(right-left>halfWidth*2+12)result.push({id:`under:${window.id}:${segment}`,kind:'edge',x:left-viewport.x,right:right-viewport.x,y,windowId:window.id,app:window.app,frame:{...r,x:r.x-viewport.x,y:r.y-viewport.y}});});
+  });return result;
+}
+
+/** The Dock's AX bounding box expands under the pointer. Its home attachment
+ * must remain on the unzoomed rail, until display/work-area/orientation changes. */
+export class DockAnchor {
+  private key = ''; private anchor: Rect | null = null;
+  frame(native: NativeFrame | null, viewport: Rect, workArea: Rect): Rect | null {
+    const dock = native?.dock;
+    if (!dock || dock.orientation !== 'bottom' || !['accessibility', 'window'].includes(dock.source)) { this.key = ''; this.anchor = null; return null; }
+    const key = `${viewport.x}:${viewport.y}:${viewport.width}:${viewport.height}:${workArea.x}:${workArea.y}:${workArea.width}:${workArea.height}:${dock.orientation}:${dock.source}`;
+    if (key !== this.key) {
+      const reserved = viewport.y + viewport.height - workArea.y - workArea.height;
+      this.anchor = { ...dock.frame, y: reserved > 12 ? workArea.y + workArea.height : dock.frame.y };
+      this.key = key;
+    }
+    return this.anchor;
+  }
 }

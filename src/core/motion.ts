@@ -1,8 +1,9 @@
 import type { Pose, Surface, World } from '../shared/types.ts';
+import { FOOT_BASELINE, HANG_HAND_ROW } from '../shared/metrics.ts';
 
 export interface Body { height: number; footHalfWidth: number }
 export interface MotionFlags { sleeping: boolean; focused: boolean; paused: boolean; roam: boolean; busy: boolean; keepInside?: boolean }
-export type MotionMode = 'idle' | 'walk' | 'jump' | 'fall' | 'land' | 'held' | 'climb' | 'entering' | 'inside' | 'leaving' | 'trick';
+export type MotionMode = 'idle' | 'walk' | 'jump' | 'fall' | 'land' | 'held' | 'climb' | 'entering' | 'inside' | 'leaving' | 'trick' | 'hang';
 const GRAVITY = 980;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
@@ -20,6 +21,10 @@ export class Motion {
   private houseDecisionDelay = 45;
   private departing: { id: string; y: number; windowId?: number } | null = null;
   private climb: { id: string; fromX: number; fromY: number; side: number; duration: number } | null = null;
+  private hangGoal: { windowId: number; ratio: number } | null = null;
+  get hangingWindowId() { return this.hangGoal?.windowId; }
+  private windowFrame(id: number) { return this.world.windows?.find(w => w.id === id)?.frame ?? this.world.surfaces.find(s => s.windowId === id)?.frame; }
+  private get handOffset() { return this.body.height * (FOOT_BASELINE - HANG_HAND_ROW) / FOOT_BASELINE; }
   world: World; body: Body; private random: () => number;
   constructor(world: World, body: Body, random: () => number = Math.random) { this.world = world; this.body = body; this.random = random; this.recall(); }
   get support(): Surface | undefined { return this.world.surfaces.find(surface => surface.id === this.supportId); }
@@ -61,17 +66,18 @@ export class Motion {
   recall() {
     this.supportId = this.world.dock.id; this.x = this.fitX(this.world.dock, this.world.house.x - 112);
     this.y = this.world.dock.y; this.vx = this.vy = 0; this.mode = 'idle'; this.pose = 'idle';
-    this.targetX = this.x; this.homeGoal = false; this.targetSurface = null; this.elapsed = 0; this.climb = null; this.departing = null; this.travelGoal = null;
+    this.targetX = this.x; this.homeGoal = false; this.targetSurface = null; this.elapsed = 0; this.climb = null; this.departing = null; this.travelGoal = null; this.hangGoal = null;
   }
   hold() {
     if (this.mode === 'inside') this.leaveHouse();
-    this.mode = 'held'; this.pose = 'held'; this.supportId = null; this.vx = this.vy = 0; this.homeGoal = false; this.climb = null; this.travelGoal = null;
+    this.mode = 'held'; this.pose = 'held'; this.supportId = null; this.vx = this.vy = 0; this.homeGoal = false; this.climb = null; this.travelGoal = null; this.hangGoal = null;
   }
   dragTo(x: number, y: number) {
     this.x = clamp(x, this.body.footHalfWidth + 2, this.world.bounds.width - this.body.footHalfWidth - 2);
     this.y = clamp(y, this.body.height + 2, this.world.bounds.height - 2);
   }
   release(throwVelocity = 0) {
+    this.hangGoal = null;
     this.mode = 'fall'; this.pose = 'fall'; this.supportId = null;
     this.vx = clamp(throwVelocity * .3, -170, 170); this.vy = 15; this.elapsed = 0;
   }
@@ -124,10 +130,12 @@ export class Motion {
     if (!candidates.length) { this.hop(); return; }
     const target = candidates[Math.floor(this.random() * candidates.length)];
     this.homeGoal = false;
+    if (target.windowId && this.random() < .18 && this.hangFrom(target.windowId)) return;
     if (this.random() < .25 && this.climbTo(target.id)) return;
     this.jumpTo(target.id, target.x + (target.right - target.x) * (.25 + this.random() * .5));
   }
   goHome() {
+    if (this.mode === 'hang') this.release();
     this.travelGoal = null;
     this.homeGoal = true;
     if (this.mode === 'inside' || this.mode === 'entering' || this.mode === 'held' || !this.support) return;
@@ -148,6 +156,7 @@ export class Motion {
     else if (this.mode === 'walk') { this.mode = 'idle'; this.targetX = this.x; }
   }
   travelTo(id: string, x: number, speed = 58) {
+    if (this.mode === 'hang') this.release();
     const surface = this.world.surfaces.find(item => item.id === id); if (!surface || this.mode === 'held') return;
     const target = this.fitX(surface, x);
     this.travelSpeed = Math.max(40, Math.min(180, speed));
@@ -160,6 +169,19 @@ export class Motion {
     }
   }
   restoreInside() { this.x = this.world.house.x; this.y = this.world.house.y; this.supportId = this.world.house.surfaceId; this.mode = 'inside'; this.pose = 'sleep'; this.insideDuration = 0; this.houseDecisionDelay = 30 + this.random() * 60; }
+  hangFrom(windowId?: number): boolean {
+    if (!this.support || ['held', 'inside', 'entering', 'climb'].includes(this.mode)) return false;
+    const candidates = (this.world.hangEdges ? this.world.hangEdges.map(e => ({id:e.windowId!,frame:e.frame!,left:e.x,right:e.right})) : (this.world.windows ?? this.world.surfaces.filter(s => s.windowId && s.frame).map(s => ({ id: s.windowId!, frame: s.frame! }))).map(w=>({...w,left:w.frame.x,right:w.frame.x+w.frame.width}))).filter(w => (!windowId || w.id === windowId) && w.frame.y + w.frame.height + this.handOffset < this.world.dock.y - 10);
+    const target = candidates.sort((a, b) => Math.abs(a.frame.x + a.frame.width / 2 - this.x) - Math.abs(b.frame.x + b.frame.width / 2 - this.x))[0];
+    if (!target) return false;
+    const x = clamp(this.x, Math.max(this.body.footHalfWidth+2,target.left + 22), Math.min(this.world.bounds.width-this.body.footHalfWidth-2,target.right - 22)), y = target.frame.y + target.frame.height + this.handOffset;
+    const apex = Math.max(this.body.height + 3, Math.min(this.y, y) - 60), vy = -Math.sqrt(2 * GRAVITY * Math.max(12, this.y - apex));
+    const time = -vy / GRAVITY + Math.sqrt(2 * Math.max(0, y - apex) / GRAVITY);
+    this.departing = { id: this.support.id, y: this.y, windowId: this.support.windowId };
+    this.hangGoal = { windowId: target.id, ratio: (x - target.frame.x) / target.frame.width };
+    this.homeGoal = false; this.travelGoal = null; this.supportId = null; this.vx = (x - this.x) / time; this.vy = vy; this.mode = 'jump'; this.pose = 'jump'; this.elapsed = 0;
+    return true;
+  }
   trick(pose?: Pose) {
     if (!this.support || this.mode === 'inside') return;
     const choices: Pose[] = ['dance', 'roll', 'sneeze', 'stretch', 'wave', 'proud', 'yawn', 'look', 'sit', 'think'];
@@ -168,6 +190,7 @@ export class Motion {
     this.mode = 'trick'; this.elapsed = 0; this.pose = this.trickPose;
   }
   private land(surface: Surface, x: number) {
+    this.hangGoal = null;
     this.x = this.fitX(surface, x); this.y = surface.y; this.supportId = surface.id;
     this.vx = this.vy = 0; this.mode = 'land'; this.pose = 'land'; this.elapsed = 0;
     this.targetSurface = null; this.sinceDecision = 0; this.decisionDelay = 2 + this.random() * 4;
@@ -176,8 +199,16 @@ export class Motion {
     const oldX = this.x, oldY = this.y, oldVy = this.vy;
     const newY = oldY + oldVy * dt + .5 * GRAVITY * dt * dt;
     const newVy = oldVy + GRAVITY * dt;
+    if (this.hangGoal && newVy >= 0) {
+      const r = this.windowFrame(this.hangGoal.windowId), targetY = r ? r.y + r.height + this.handOffset : 0;
+      if (!r) this.hangGoal = null;
+      else if (oldY <= targetY && newY >= targetY && oldX >= r.x + 15 && oldX <= r.x + r.width - 15) {
+        this.mode = 'hang'; this.pose = 'hang'; this.x = r.x + r.width * this.hangGoal.ratio; this.y = targetY; this.vx = this.vy = 0; this.elapsed = 0; return;
+      }
+    }
     let landing: { surface: Surface; time: number; x: number } | null = null;
     if (newVy >= 0) for (const surface of this.world.surfaces) {
+      if (this.hangGoal && surface.windowId === this.hangGoal.windowId) continue;
       if (this.departing && (surface.id === this.departing.id || this.departing.windowId !== undefined && surface.windowId === this.departing.windowId)) continue;
       if (oldY > surface.y + .01 || newY < surface.y) continue;
       const discriminant = oldVy * oldVy + 2 * GRAVITY * (surface.y - oldY);
@@ -204,6 +235,13 @@ export class Motion {
     if (this.previousSleeping && !flags.sleeping && !flags.keepInside) this.wake();
     this.previousSleeping = flags.sleeping;
     if (this.mode === 'held') { this.pose = 'held'; return; }
+    if (this.mode === 'hang') {
+      const r = this.hangGoal && this.windowFrame(this.hangGoal.windowId);
+      const gripX=r&&r.x+r.width*this.hangGoal!.ratio;
+      const visible=!this.world.hangEdges||this.world.hangEdges.some(e=>e.windowId===this.hangGoal?.windowId&&gripX!>=e.x+12&&gripX!<=e.right-12);
+      if (!r || !visible || flags.sleeping || this.elapsed > 7) { this.release(); return; }
+      this.x = r.x + r.width * this.hangGoal!.ratio; this.y = r.y + r.height + this.handOffset; this.pose = 'hang'; return;
+    }
     if (this.mode === 'inside') {
       this.pose = flags.sleeping ? 'sleep' : 'look'; this.x = this.world.house.x; this.y = this.world.house.y;
       this.insideDuration += dt;

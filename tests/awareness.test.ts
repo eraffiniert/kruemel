@@ -6,7 +6,7 @@ import { createState } from '../src/core/state.ts';
 import type { Attention, ScreenScene, World } from '../src/shared/types.ts';
 
 function fixture() {
-  let state = createState(Date.now() - 100_000); state.settings = { ...state.settings, aiEnabled: true, screenEnabled: true, allowedApps: ['test.editor'], dayNight: false };
+  let state = createState(Date.now() - 100_000); state.settings = { ...state.settings, aiEnabled: true, screenEnabled: true, screenMode: 'selected', allowedApps: ['test.editor'], dayNight: false };
   let flags = { locked: false, suspended: false, permission: true }, captures = 0, descriptions = 0, remarks = 0, current: { id: number; pid: number; bundle: string; app: string; frame: { x: number; y: number; width: number; height: number } } | null;
   const target = { id: 7, pid: 100, bundle: 'test.editor', app: 'Editor', frame: { x: 200, y: 150, width: 600, height: 500 } }; current = target;
   const observed: (Attention | null)[] = [];
@@ -44,4 +44,14 @@ test('Unchanged windows reuse visual context while allowing fresh model comments
 test('A selected crop cannot poison the next full-window cache comparison', async () => {
   const f = fixture(); await f.awareness.scan(true, { x: .2, y: .1, width: .3, height: .4 });
   await f.awareness.scan(); assert.equal(f.counts.descriptions, 2);
+});
+
+test('A manual look after changing privacy settings survives the next notice of the same window', async () => {
+  const f = fixture(); let release!: (value: { image: string; fingerprint: string; bundle: string }) => void;
+  f.capture = () => new Promise(resolve => { release = resolve; });
+  f.awareness.invalidate(); const request = f.awareness.scan(true); await Promise.resolve();
+  f.awareness.notice(f.target);
+  release({ image: 'OWN TEST FIXTURE', fingerprint: 'x', bundle: 'test.editor' }); await request;
+  assert.equal(f.counts.descriptions, 1);
+  assert.equal(f.observed.at(-1)?.fromModel, true);
 });

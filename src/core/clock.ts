@@ -1,13 +1,13 @@
 import type { ClockStatus, PetState, Settings } from '../shared/types.ts';
 
 /** Calendar hours deliberately use the computer's local clock, including DST. */
-export function clockStatus(settings: Settings, awakeUntil = 0, now = Date.now()): ClockStatus {
+export function clockStatus(settings: Settings, awakeUntil = 0, now = Date.now(), systemDark = false): ClockStatus {
   const date = new Date(now), minute = date.getHours() * 60 + date.getMinutes();
   const start = settings.sleepTime, end = settings.wakeTime;
   const night = start !== end && (start > end ? minute >= start || minute < end : minute >= start && minute < end);
   const hour = date.getHours();
   return { time: `${String(hour).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`,
-    phase: night ? 'night' : hour < 11 ? 'morning' : hour < 18 ? 'day' : 'evening', night,
+    phase: night ? 'night' : hour < 11 ? 'morning' : hour < 18 ? 'day' : 'evening', night, dark: night || systemDark,
     sleeping: settings.dayNight && night && awakeUntil <= now, awakeUntil,
     zone: Intl.DateTimeFormat().resolvedOptions().timeZone };
 }

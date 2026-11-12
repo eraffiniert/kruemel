@@ -17,7 +17,7 @@ export function gridTexture(grid: PixelGrid, key: string): Texture {
   if (cache.size > 900) { const oldest = cache.keys().next().value; if (oldest) cache.delete(oldest); }
   return texture;
 }
-const appearanceKey = (appearance: Appearance) => `${appearance.palette}:${appearance.hat}:${appearance.stage}`;
+const appearanceKey = (appearance: Appearance) => `${appearance.palette}:${appearance.hat}:${appearance.stage}:${appearance.outfit ?? 'none'}:${appearance.mood ?? 'curious'}`;
 export class PixelPet extends Container {
   readonly body: Sprite;
   pixelScale: number;
@@ -58,7 +58,8 @@ export class PixelHouse {
   }
   position(x: number, y: number) { this.back.position.set(x, y); this.front.position.set(x, y); this.face.position.set(x, y - 8 * this.scale); }
 }
-export function makeGlyph(kind: 'heart' | 'star' | 'dust' | 'z' | 'Z' | 'cookie' | 'pepper'): Sprite {
+export type GlyphKind = 'heart' | 'star' | 'dust' | 'z' | 'Z' | 'cookie' | 'pepper' | 'time' | 'gem' | 'magnet' | 'ice' | 'bomb' | 'poop' | 'bin' | 'music' | 'carrot' | 'ball';
+export function makeGlyph(kind: GlyphKind): Sprite {
   const patterns: Record<typeof kind, { rows: string[]; color: string }> = {
     heart: { rows: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'], color: '#e99780' },
     star: { rows: ['...#...', '...#...', '..###..', '#######', '..###..', '...#...', '...#...'], color: '#ddb965' },
@@ -67,6 +68,16 @@ export function makeGlyph(kind: 'heart' | 'star' | 'dust' | 'z' | 'Z' | 'cookie'
     Z: { rows: ['######', '....#.', '...#..', '..#...', '.#....', '######'], color: '#637e71' },
     cookie: { rows: ['..####..', '.######.', '########', '##.##.##', '########', '###.####', '.######.', '..####..'], color: '#d7a35d' },
     pepper: { rows: ['....##..', '...##...', '..####..', '.######.', '.######.', '..####..', '...##...', '...#....'], color: '#c78070' },
+    time: { rows: ['..####..', '.######.', '###.####', '###.####', '###...##', '########', '.######.', '..####..'], color: '#8dbdc3' },
+    gem: { rows: ['..####..', '.######.', '###..###', '.######.', '..####..', '...##...'], color: '#bd9ac9' },
+    magnet: { rows: ['##...##', '##...##', '##...##', '###.###', '.#####.'], color: '#c1787a' },
+    ice: { rows: ['.#...#.', '..#.#..', '...#...', '#######', '...#...', '..#.#..', '.#...#.'], color: '#9ccbd5' },
+    bomb: { rows: ['....#...', '...#.#..', '..####..', '.######.', '##..####', '########', '.######.', '..####..'], color: '#6d7684' },
+    poop: { rows: ['....##....', '...###....', '...####...', '..######..', '.########.', '##########', '.########.'], color: '#a77c52' },
+    bin: { rows: ['...####...', '..######..', '##########', '.########.', '.##.##.##.', '.##.##.##.', '.##.##.##.', '.##.##.##.', '.########.', '..######..'], color: '#819b8a' },
+    music: { rows: ['..#####', '..#...#', '..#...#', '..#...#', '###.###', '###.###'], color: '#d9b86e' },
+    carrot: { rows: ['...#.#..', '....#...', '..####..', '..####..', '...###..', '...##...', '....#...'], color: '#d89a5e' },
+    ball: { rows: ['..####..', '.######.', '###..###', '##....##', '###..###', '.######.', '..####..'], color: '#b09ac3' },
   };
   const { rows, color } = patterns[kind];
   const texture = gridTexture(rows.map(row => [...row].map(cell => cell === '#' ? color : null)), `glyph:${kind}`);

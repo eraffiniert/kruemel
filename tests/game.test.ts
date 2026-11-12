@@ -54,7 +54,7 @@ test('Corrupt or manipulated saves are repaired and unknown fields are discarded
   assert.equal(restored.games, 0);
   assert.equal(restored.sleeping, false);
   assert.equal('execute' in restored, false);
-  assert.equal(restoreState(null, 100).version, 3);
+  assert.equal(restoreState(null, 100).version, 4);
 });
 
 test('Stroking a sleeping pet preserves sleep; food wakes it; focus can be toggled', () => {

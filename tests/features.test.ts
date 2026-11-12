@@ -27,7 +27,7 @@ test('The hut has a solid foundation; the sleeping face has a transparent backgr
 });
 test('Old care survives migration and all AI access starts off for a v1 save', () => {
   const migrated = restoreState({ version: 1, fullness: 62, joy: 51, energy: 90, meals: 9, games: 4, sleeping: false }, 1000);
-  assert.equal(migrated.fullness, 62); assert.equal(migrated.meals, 9); assert.equal(migrated.version, 3);
+  assert.equal(migrated.fullness, 62); assert.equal(migrated.meals, 9); assert.equal(migrated.version, 4);
   assert.equal(migrated.settings.aiEnabled, false); assert.equal(migrated.settings.screenEnabled, false); assert.deepEqual(migrated.settings.allowedApps, []);
 });
 test('Care awards experience with a cooldown; both evolutions are reachable and saves retain them', () => {
@@ -49,7 +49,7 @@ test('Screen capture requires every opt-in gate, including a chosen app; manual 
   const defaults = createState().settings;
   const flags = { permission: true, allowed: true, locked: false, suspended: false, paused: false, focused: false, sleeping: false, manual: false };
   assert.equal(mayCapture(defaults, flags), false);
-  const enabled = { ...defaults, aiEnabled: true, screenEnabled: true, allowedApps: ['com.example.editor'] };
+  const enabled = { ...defaults, aiEnabled: true, screenEnabled: true, screenMode: 'selected' as const, allowedApps: ['com.example.editor'] };
   assert.equal(mayCapture(enabled, flags), true);
   for (const key of ['permission', 'allowed'] as const) assert.equal(mayCapture(enabled, { ...flags, [key]: false }), false);
   for (const key of ['locked', 'suspended', 'paused', 'focused', 'sleeping'] as const) assert.equal(mayCapture(enabled, { ...flags, [key]: true }), false);
