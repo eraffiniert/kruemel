@@ -1,10 +1,13 @@
 import './build.mjs';
-import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
+import { copyModel } from './copy-model.mjs';
+import { MODEL } from '../src/services/ollama.ts';
 
 if (process.platform !== 'darwin') throw new Error('Dieser Build benötigt macOS.');
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -26,9 +29,15 @@ await mkdir(payload, { recursive: true });
 await Promise.all([
   cp(path.join(root, 'dist'), path.join(payload, 'dist'), { recursive: true }),
   cp(path.join(root, 'assets'), path.join(payload, 'assets'), { recursive: true }),
+  cp(path.join(root, 'native/bin'), path.join(payload, 'native/bin'), { recursive: true }),
+  cp(path.join(root, 'runtime/ollama'), path.join(payload, 'runtime/ollama'), { recursive: true, verbatimSymlinks: true }),
   cp(path.join(root, 'assets/AppIcon.icns'), path.join(resources, 'AppIcon.icns')),
   rm(path.join(resources, 'default_app.asar'), { force: true }),
 ]);
+const modelSource = process.env.KRUEMEL_MODELS_DIR ?? path.resolve(root, '../../work/ollama-models');
+const modelInfo = await copyModel(modelSource, path.join(payload, 'runtime/models'), MODEL);
+await writeFile(path.join(payload, 'runtime/model-info.json'), JSON.stringify(modelInfo, null, 2));
+console.log(`Lokales Modell gebündelt: ${modelInfo.model} (${(modelInfo.bytes / 1e9).toFixed(2)} GB).`);
 const source = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
 await writeFile(path.join(payload, 'package.json'), JSON.stringify({ name: source.name, productName: source.productName, version: source.version, main: 'dist/main.cjs' }, null, 2));
 await rename(path.join(contents, 'MacOS/Electron'), path.join(contents, 'MacOS/Kruemel'));
@@ -37,6 +46,8 @@ for (const [key, value] of Object.entries({ CFBundleName: 'Krümel', CFBundleDis
   execFileSync('/usr/bin/plutil', ['-replace', key, '-string', value, plist]);
 }
 execFileSync('/usr/bin/plutil', ['-replace', 'LSUIElement', '-bool', 'YES', plist]);
+execFileSync('/usr/bin/plutil', ['-replace', 'LSMinimumSystemVersion', '-string', '14.0', plist]);
+execFileSync('/usr/bin/plutil', ['-replace', 'NSScreenCaptureUsageDescription', '-string', 'Krümel betrachtet auf Wunsch freigegebene Fenster mit einem lokalen Bildmodell. Die Bilder verlassen diesen Mac nicht und werden nicht gespeichert.', plist]);
 // Finder metadata can be inherited when copying a bundle in Documents.
 // Remove only the two attributes that invalidate a new code signature.
 for (const attribute of ['com.apple.FinderInfo', 'com.apple.ResourceFork']) {
@@ -45,7 +56,9 @@ for (const attribute of ['com.apple.FinderInfo', 'com.apple.ResourceFork']) {
 }
 execFileSync('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', output], { stdio: 'inherit' });
 execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', output], { stdio: 'inherit' });
-await rm(archive, { force: true });
-execFileSync('/usr/bin/ditto', ['-c', '-k', '--keepParent', '--norsrc', '--noextattr', output, archive]);
+const stagedArchive = path.join(staging, 'Kruemel-mac-arm64.zip');
+execFileSync('/usr/bin/ditto', ['-c', '-k', '--keepParent', '--norsrc', '--noextattr', output, stagedArchive]);
+await copyFile(stagedArchive, `${archive}.tmp`, constants.COPYFILE_FICLONE);
+await rename(`${archive}.tmp`, archive);
 await rm(staging, { recursive: true, force: true });
 console.log(`Mac-App gebaut und Signatur geprüft: ${archive}`);

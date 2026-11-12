@@ -3,3 +3,5 @@ dist/
 .DS_Store
 *.log
 native/.build/
+native/bin/
+runtime/

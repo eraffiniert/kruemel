@@ -1,10 +1,12 @@
 import { build } from 'esbuild';
-import { mkdir, copyFile } from 'node:fs/promises';
+import { mkdir, copyFile, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import './generate-assets.mjs';
+import './build-native.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+await rm(path.join(root, 'dist'), { recursive: true, force: true });
 await mkdir(path.join(root, 'dist'), { recursive: true });
 await Promise.all([
   build({ entryPoints: [path.join(root, 'src/main.ts')], outfile: path.join(root, 'dist/main.cjs'), platform: 'node', format: 'cjs', bundle: true, external: ['electron'], target: 'node22', sourcemap: true }),

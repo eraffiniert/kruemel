@@ -1,7 +1,14 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; user-select: none; }
 canvas { display: block; image-rendering: pixelated; }
-#speech { position: absolute; max-width: 224px; padding: 10px 13px; font: 12px/1.5 Menlo, monospace; color: #30352f; background: #fff9e9; border: 2px solid #30352f; box-shadow: 3px 3px 0 #30352f; pointer-events: none; z-index: 2; }
+#speech { position: absolute; width: 284px; padding: 11px 14px 12px; font: 12px/1.5 Menlo, monospace; color: #30352f; background: #fff9e9; border: 2px solid #30352f; box-shadow: 3px 3px 0 #30352f; pointer-events: none; z-index: 2; }
+#speech-source { font-size: 8px; letter-spacing: .08em; color: #87917d; }
+#speech p { margin: 7px 0 0; }
+#dismiss { position: absolute; right: 5px; top: 4px; border: 0; background: transparent; color: #8d9382; font: 16px Menlo,monospace; pointer-events: auto; cursor: pointer; }
+#responses { display: flex; gap: 7px; margin-top: 9px; }
+#responses:empty { display: none; }
+#responses button { border: 1px solid #6f7d63; background: #e5edda; padding: 5px 8px; color: #394332; font: 10px Menlo,monospace; cursor: pointer; pointer-events: auto; }
+#responses button:last-child { background: #f6f0df; border-color: #cdc7b3; }
 #speech::after { content: ''; position: absolute; bottom: -7px; left: 47%; width: 9px; height: 9px; background: #fff9e9; border-right: 2px solid #30352f; border-bottom: 2px solid #30352f; transform: rotate(45deg); }
 #zzz { position: absolute; color: #536c57; font: bold 17px Menlo, monospace; letter-spacing: 6px; pointer-events: none; animation: snooze 2.4s steps(4) infinite; }
 @keyframes snooze { 0%, 100% { transform: translateY(0); opacity: .6; } 50% { transform: translateY(-6px); opacity: 1; } }

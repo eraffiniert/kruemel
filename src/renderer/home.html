@@ -1,49 +1,89 @@
 <!doctype html>
 <html lang="de">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'">
-  <title>Krümels Zuhause</title>
-  <link rel="stylesheet" href="./home.css">
+  <title>Krümels Zuhause</title><link rel="stylesheet" href="./home.css">
 </head>
 <body>
-  <header class="titlebar"><span class="wordmark">KRÜMEL<span class="wordmark-dot">.</span></span><span class="edition">DEIN KLEINER DESKTOP-MITBEWOHNER</span><span class="version">LV. 01</span></header>
+  <header class="titlebar"><span class="wordmark">KRÜMEL<span>.</span></span><span class="edition">KLEINER KLECKS. GROSSE PERSÖNLICHKEIT.</span><span id="header-level" class="level-badge">LV. 01 · KNIRPS</span></header>
+  <nav class="tabs" role="tablist" aria-label="Krümels Zuhause">
+    <button id="tab-home" role="tab" aria-selected="true" aria-controls="panel-home" data-tab="home"><span>⌂</span> ZUHAUSE</button>
+    <button id="tab-game" role="tab" aria-selected="false" aria-controls="panel-game" data-tab="game"><span>✦</span> KEKS-FÄNGER</button>
+    <button id="tab-wardrobe" role="tab" aria-selected="false" aria-controls="panel-wardrobe" data-tab="wardrobe"><span>♧</span> KLEIDERSCHRANK</button>
+    <button id="tab-mind" role="tab" aria-selected="false" aria-controls="panel-mind" data-tab="mind"><span>☷</span> KRÜMELS KOPF</button>
+  </nav>
   <main>
-    <div class="intro"><div><p class="eyebrow">KLEINER KLECKS. GROSSE PERSÖNLICHKEIT.</p><h1>Schön, dass du da bist.</h1></div><div class="online"><span></span>ALLES IM GRÜNEN</div></div>
-    <div class="home-grid">
-      <section class="habitat" aria-label="Krümels kleines Zuhause">
-        <div class="scene">
-          <div class="scene-label"><span class="live-dot"></span>KRÜMELS ZUHAUSE</div><span class="scene-coordinate">001 / MAC</span>
-          <div class="pixel-cloud cloud-one" aria-hidden="true"></div><div class="pixel-cloud cloud-two" aria-hidden="true"></div>
-          <div class="pixel-star star-one" aria-hidden="true">+</div><div class="pixel-star star-two" aria-hidden="true">+</div>
-          <div class="little-plant" aria-hidden="true"><span></span></div>
-          <div id="preview" role="img" aria-label="Animierte Vorschau von Krümel"></div>
-          <div class="platform" aria-hidden="true"></div>
-          <span id="preview-zzz" aria-hidden="true" hidden>z z Z</span>
-          <div class="nameplate">KRÜMEL <span>★</span></div>
-        </div>
-        <div class="pet-status"><span id="state-label">Bereit für Unfug</span><button id="recall" class="text-button">ZU MIR RUFEN <span aria-hidden="true">↗</span></button></div>
+    <section id="panel-home" role="tabpanel" aria-labelledby="tab-home">
+      <div class="intro"><div><p class="eyebrow">EIN BISSCHEN UNFUG. VIEL GESELLSCHAFT.</p><h1>Schön, dass du da bist.</h1></div><div id="online" class="status-pill"><i></i><span>ALLES IM GRÜNEN</span></div></div>
+      <div id="dock-setup" class="dock-setup" hidden><div><b>Ein Platz an deiner echten Dock-Kante.</b><p>Mit der macOS-Freigabe „Bedienungshilfen“ liest Krümel die genaue Dock-Geometrie. Bis dahin steht er auf einem kleinen sichtbaren Steg.</p></div><div><button id="dock-setup-enable" class="button-secondary">DOCK FREIGEBEN ↗</button><button id="dock-setup-later" class="text-button">ERSTMAL MIT STEG</button></div></div>
+      <div class="home-grid">
+        <section class="habitat" aria-label="Krümels kleines Zuhause">
+          <div class="scene"><div class="scene-label"><i></i>KRÜMELS KLEINES REICH</div><span class="scene-coordinate">HOME / 001</span>
+            <div class="pixel-cloud cloud-one" aria-hidden="true"></div><div class="pixel-cloud cloud-two" aria-hidden="true"></div>
+            <div class="pixel-star star-one" aria-hidden="true">+</div><div class="pixel-star star-two" aria-hidden="true">+</div>
+            <div id="preview-home" class="preview" role="img" aria-label="Krümel mit seiner Hütte und einer Fensterplattform"></div>
+          </div>
+          <div class="pet-status"><span id="state-label">Bereit für Unfug</span><button id="recall" class="text-button">ZU MIR RUFEN ↗</button></div>
+        </section>
+        <section class="care" aria-label="Krümel versorgen"><div class="section-top"><h2>Ein bisschen Zuwendung.</h2><span>♡</span></div><p class="muted-copy">Ein Snack, ein Abenteuer, ein Nickerchen.<br>Mehr braucht das Klecksglück kaum.</p>
+          <div class="care-actions">
+            <button data-command="feed" class="action primary"><span class="pixel-icon">▦</span><span>KEKS GEBEN<small>Verschwindet spurlos. Versprochen.</small></span><span class="arrow">↗</span></button>
+            <button id="sleep" data-command="sleep" class="action"><span class="pixel-icon">☾</span><span><b id="sleep-label">AB IN DIE HÜTTE</b><small id="sleep-detail">Ein Gesicht. Zwei Augen. Viele Zzz.</small></span><span class="arrow">↗</span></button>
+            <button data-command="explore" class="action"><span class="pixel-icon">↟</span><span>KANTEN ERKUNDEN<small>Ein kleiner Sprung ins Abenteuer</small></span><span class="arrow">↗</span></button>
+            <div class="action-pair"><button data-command="trick" class="small-action">✦ ZEIG EINEN TRICK</button><button data-command="wish" class="small-action">♡ WAS MÖCHTEST DU?</button></div>
+            <button id="focus" data-command="focus" class="action focus-action" aria-pressed="false"><span class="pixel-icon">⌗</span><span>FOKUSMODUS<small id="focus-detail">Du arbeitest. Ich bin leise dabei.</small></span><span class="toggle-indicator"></span></button>
+          </div>
+        </section>
+      </div>
+      <section class="needs" aria-label="Krümels Bedürfnisse">
+        <div class="need"><div class="need-top"><span>SATT & ZUFRIEDEN</span><strong id="fullness-value">78</strong></div><div id="fullness" class="meter" role="progressbar" aria-label="Sättigung" aria-valuemin="0" aria-valuemax="100" aria-valuenow="78"></div></div>
+        <div class="need"><div class="need-top"><span>LUST AUF UNFUG</span><strong id="joy-value">72</strong></div><div id="joy" class="meter joy-meter" role="progressbar" aria-label="Spiellaune" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72"></div></div>
+        <div class="need"><div class="need-top"><span>AKKU IM BAUCH</span><strong id="energy-value">85</strong></div><div id="energy" class="meter energy-meter" role="progressbar" aria-label="Energie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="85"></div></div>
       </section>
-      <section class="care" aria-label="Krümel versorgen">
-        <div class="section-top"><h2>Ein bisschen Zuwendung.</h2><span aria-hidden="true">♡</span></div>
-        <p class="care-description">Ein Snack, ein Hüpfer, ein Nickerchen.<br>Mehr braucht das Klecksglück kaum.</p>
-        <div class="actions">
-          <button data-command="feed" class="action feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h4v14h-4v2H7v-2H3V7h2V5h2Z" fill="currentColor"/><path d="M8 7h3v3H8zm6 5h3v3h-3zm-7 3h3v3H7zm8-9h2v2h-2z" fill="#f2cc86"/></svg><span>KEKS GEBEN<small>Für den kleinen Hunger</small></span><span class="action-arrow">↗</span></button>
-          <button data-command="play" class="action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4v7h7v4h-7v7h-4v-7H3V9h7zM3 19h3v3H3zm15 0h3v3h-3z" fill="currentColor"/></svg><span>HÜPFRUNDE<small>Einmal kurz Unfug machen</small></span><span class="action-arrow">↗</span></button>
-          <button id="sleep" data-command="sleep" class="action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h7v3h-5v4H8v7h4v3h7v-2h3v4h-5v2H8v-2H4v-4H2V8h2V4h4z" fill="currentColor"/></svg><span><span id="sleep-label">NICKERCHEN</span><small id="sleep-detail">Ab ins Traumland</small></span><span class="action-arrow">↗</span></button>
-          <button id="focus" data-command="focus" class="action focus" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v3H6v4H3zm11 0h7v7h-3V6h-4zM3 14h3v4h4v3H3zm15 0h3v7h-7v-3h4zM10 10h4v4h-4z" fill="currentColor"/></svg><span>FOKUSMODUS<small id="focus-detail">Du arbeitest. Ich chille.</small></span><span class="action-arrow">↗</span></button>
-        </div>
-      </section>
-    </div>
-    <section class="needs" aria-label="Krümels Bedürfnisse">
-      <div class="need"><div class="need-top"><span>SATT & ZUFRIEDEN</span><strong id="fullness-value">78</strong></div><div id="fullness" class="meter" role="progressbar" aria-label="Sättigung" aria-valuemin="0" aria-valuemax="100" aria-valuenow="78"></div></div>
-      <div class="need"><div class="need-top"><span>UNFUG-ENERGIE</span><strong id="joy-value">72</strong></div><div id="joy" class="meter joy-meter" role="progressbar" aria-label="Spiellaune" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72"></div></div>
-      <div class="need"><div class="need-top"><span>AKKU IM BAUCH</span><strong id="energy-value">85</strong></div><div id="energy" class="meter energy-meter" role="progressbar" aria-label="Energie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="85"></div></div>
+      <div class="comment"><span class="quote-mark">“</span><p id="comment-text">Ich wohne jetzt hier. Die Miete zahle ich in Niedlichkeit.</p><button class="text-button" data-open="mind">ANTWORTEN ↗</button></div>
+      <div class="tips"><span><b>STREICHELN</b> Maus sanft über den Kopf</span><span><b>UMSETZEN</b> Figur ziehen</span><span><b>HÜTTE</b> Anklicken zum Reingehen</span><span><b>MENÜ</b> Rechtsklick</span></div>
     </section>
-    <div id="comment" class="comment" role="status"><span aria-hidden="true">“</span><p id="comment-text">Ich wohne jetzt hier. Die Miete zahle ich in Niedlichkeit.</p></div>
-    <div class="tips"><span><b>STREICHELN</b> Maus sanft über den Kopf</span><span><b>UMSETZEN</b> Figur ziehen</span><span><b>MENÜ</b> Rechtsklick auf Krümel</span></div>
-    <footer><span class="privacy"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 2 3v5l2 4 4 3 4-3 2-4V3Zm0 3 3 1v3l-1 2-2 2-2-2-1-2V5Z" fill="currentColor"/></svg>Lokal zu Hause. Keine Bildschirmaufnahmen.</span><div><button id="pause" class="text-button">AUSZEIT</button><button id="quit" class="text-button muted">BEENDEN</button></div></footer>
+
+    <section id="panel-game" role="tabpanel" aria-labelledby="tab-game" hidden>
+      <div class="intro"><div><p class="eyebrow">KLEINE RUNDE. GROSSE KEKSLIEBE.</p><h1>Keks-Fänger.</h1></div><span class="status-pill gold">25 SEKUNDEN KLECKSGLÜCK</span></div>
+      <div class="game-layout">
+        <section class="game-box"><div class="game-hud"><div>PUNKTE <b id="game-score">00</b></div><div>ZEIT <b id="game-time">25</b></div><div id="game-lives" aria-label="Drei Leben">♥ ♥ ♥</div></div>
+          <div id="game-stage" class="game-stage" tabindex="0" role="application" aria-label="Keks-Fänger: mit den Pfeiltasten oder der Maus bewegen">
+            <div id="game-overlay" class="game-overlay"><div class="game-overlay-card"><p class="eyebrow" id="game-overline">ACHTUNG, ES REGNET SNACKS.</p><h2 id="game-result-title">Bauch frei für Kekse?</h2><p id="game-result-copy">Fang die Kekse. Die roten Schoten<br>kitzeln ein bisschen zu sehr.</p><button id="game-start" class="button-primary">LOS GEHT'S →</button></div></div>
+          </div><div class="game-controls"><span><kbd>←</kbd><kbd>→</kbd> oder Maus bewegen</span><button id="game-pause" class="text-button" disabled>PAUSE</button></div>
+        </section>
+        <aside class="game-aside"><span class="eyebrow">DEIN KLEINER REKORD</span><div class="record-number"><span id="high-score">0</span><small>KEKSPUNKTE</small></div><div class="divider"></div><h2>So läuft's.</h2><p>Normale Kekse bringen einen Punkt. Goldene Kekse sind drei wert.</p><p>Rote Schoten? Lieber vorbeifliegen lassen. Drei Nieser reichen für heute.</p><div class="reward-note">✦ Spielen bringt Erfahrung,<br>gute Laune und neue Level.</div><p class="tiny">Krümel darf verlieren. Hauptsache, ihr habt zusammen Spaß.</p></aside>
+      </div>
+    </section>
+
+    <section id="panel-wardrobe" role="tabpanel" aria-labelledby="tab-wardrobe" hidden>
+      <div class="intro"><div><p class="eyebrow">DEIN KLECKS. DEIN STIL.</p><h1>Ein bisschen mehr Krümel.</h1></div><span id="wardrobe-level" class="status-pill">KNIRPS · LEVEL 1</span></div>
+      <div class="wardrobe-layout">
+        <section class="showcase"><div class="scene wardrobe-scene"><span class="scene-label">DIE KLEINE ANPROBE</span><div id="preview-wardrobe" class="preview" role="img" aria-label="Vorschau von Krümels Aussehen"></div><span id="preview-stage-label" class="preview-stage-label">KNIRPS</span></div><div class="showcase-caption"><b id="outfit-name">Vanillekeks mit Blättchen</b><span>Änderungen sieht man sofort auf dem Desktop.</span></div><button id="outfit-trick" class="small-action full-width">✦ EINMAL FÜR DIE KAMERA POSIEREN</button></section>
+        <div class="wardrobe-options">
+          <fieldset><legend>01 / DEINE FARBE</legend><div id="palette-options" class="palette-options"></div></fieldset>
+          <fieldset><legend>02 / DAS GEWISSE ETWAS</legend><div id="hat-options" class="hat-options"></div><p id="hat-description" class="tiny">Die originale Klecksfrisur.</p></fieldset>
+          <fieldset><legend>03 / EIN PLATZ ZUM EINKUSCHELN</legend><div class="house-options"><div id="house-colors" class="segmented"><button data-house-color="terracotta" aria-pressed="true">TERRAKOTTA</button><button data-house-color="sage" aria-pressed="false">SALBEI</button><button data-house-color="blue" aria-pressed="false">NEBELBLAU</button></div></div><label class="range-label">Hüttenplatz <span>links ↔ rechts</span><input id="house-position" type="range" min="6" max="94" value="78" aria-label="Position der Hütte auf der Dock-Kante"></label></fieldset>
+          <fieldset class="size-option"><legend>04 / WIE VIEL KLECKS?</legend><label class="range-label">Darstellungsgröße <output id="size-value">100 %</output><input id="pet-size" type="range" min="75" max="130" value="100" aria-label="Darstellungsgröße von Krümel"></label></fieldset>
+        </div>
+      </div>
+      <section class="evolution"><div class="section-top"><h2>Er wächst mit euch.</h2><span id="xp-caption" class="tiny">0 / 45 ERFAHRUNG</span></div><div class="xp-track"><span id="xp-fill"></span></div><div id="evolution-stages" class="evolution-stages"></div><p id="evolution-hint" class="tiny">Pflege, gemeinsame Zeit und Spielen bringen Erfahrung. Spätere Formen kannst du hier schon anschauen.</p></section>
+    </section>
+
+    <section id="panel-mind" role="tabpanel" aria-labelledby="tab-mind" hidden>
+      <div class="intro"><div><p class="eyebrow">EIN KLEINER KOPF MIT EIGENEN IDEEN.</p><h1>Na, was gibt's?</h1></div><span id="ai-badge" class="status-pill">KURZE KLECKSANTWORTEN</span></div>
+      <div class="mind-layout">
+        <section class="conversation"><div class="conversation-heading"><h2>Du & Krümel.</h2><button id="clear-chat" class="text-button muted">VERLAUF LEEREN</button></div><div id="chat-history" class="chat-history" role="log" aria-live="polite" aria-label="Unterhaltung mit Krümel"></div><div class="quick-chats"><button data-chat="Was möchtest du gerade?">Was wünschst du dir?</button><button data-chat="Wie gefällt dir dein Zuhause?">Wie gefällt dir dein Haus?</button></div><form id="chat-form"><label class="sr-only" for="chat-input">Nachricht an Krümel</label><input id="chat-input" maxlength="400" placeholder="Sag mir was, Partner …" autocomplete="off"><button id="chat-send" type="submit" aria-label="Nachricht senden">↗</button></form><p id="chat-note" class="tiny">Kurze Antworten funktionieren immer. Mit lokaler KI wird Krümel gesprächiger.</p></section>
+        <aside class="mind-settings">
+          <section class="setting-card"><div class="section-top"><h2>Sein lokaler KI-Kopf.</h2><span class="local-mark">AUF DEINEM MAC</span></div><p>Eigene Antworten und passende Kommentare zu freigegebenen Fenstern. Ohne Cloud.</p><button id="ai-enable" class="button-primary full-width">LOKALE KI EINSCHALTEN</button><div id="ai-progress" class="ai-progress" hidden><span></span></div><p id="ai-status" class="tiny" role="status">Die Bildwahrnehmung ist ausgeschaltet.</p><button id="ai-retry" class="text-button" hidden>NOCH EINMAL VERSUCHEN</button></section>
+          <section class="setting-card"><div class="section-top"><h2>Ein Blick auf den Bildschirm.</h2><span id="screen-dot" class="off-dot"></span></div><p>Du wählst, welche Apps er sehen darf. Einzelne Bilder werden nur lokal verarbeitet und nicht gespeichert.</p><button id="screen-enable" class="button-secondary full-width" disabled>BILDWAHRNEHMUNG AKTIVIEREN</button><div id="allowed-apps" class="allowed-apps"></div><div class="setting-links"><button id="refresh-apps" class="text-button">APPS AKTUALISIEREN</button><button id="look-now" class="text-button" disabled>SCHAU MAL ↗</button></div></section>
+          <section class="setting-card"><h2>So viel Gesellschaft passt.</h2><label class="field-label" for="talkativeness">Kommentare</label><select id="talkativeness"><option value="quiet">Leise · höchstens etwa alle 15 Minuten</option><option value="normal">Gemütlich · alle 5 bis 6 Minuten</option><option value="chatty">Gesprächig · alle 2 bis 3 Minuten</option></select><label class="check-row"><input id="roam" type="checkbox" checked>Selbstständig spazieren und springen</label><label class="check-row"><input id="windows" type="checkbox" checked>Auf sichtbaren Fensterkanten spielen</label><label class="check-row"><input id="show-edges" type="checkbox">Begehbare Kanten hervorheben</label><button id="accessibility" class="text-button permission-link">GENAUE DOCK-KANTE FREIGEBEN ↗</button><p id="native-status" class="tiny">Die Fenstererkennung startet …</p></section>
+        </aside>
+      </div>
+    </section>
+    <footer><span id="privacy-label" class="privacy"><i></i>Lokal zu Hause. Bildwahrnehmung aus.</span><div><button id="pause" class="text-button">AUSZEIT</button><button id="quit" class="text-button muted">BEENDEN</button></div></footer>
+    <p id="notice" class="notice" role="status" hidden></p>
   </main>
   <script type="module" src="./home.js"></script>
 </body>

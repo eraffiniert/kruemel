@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { advanceState, applyCommand, createState, restoreState, stateLabel } from '../src/core/state.ts';
+import { advanceState, applyCommand, createState, finishGame, restoreState, stateLabel } from '../src/core/state.ts';
 import { contains, validRegion } from '../src/shared/geometry.ts';
 import { pixelGrid } from '../src/shared/pixels.ts';
 
 test('Care survives saving and reopening, without charging offline time', () => {
   const initial = createState(1_000);
   const fed = applyCommand(initial, 'feed', 2_000);
-  const played = applyCommand(fed, 'play', 3_000);
+  const played = finishGame(fed, 12, 30_000);
   const loaded = restoreState(JSON.parse(JSON.stringify(played)), 7 * 86_400_000);
   assert.equal(loaded.fullness, played.fullness);
   assert.equal(loaded.games, 1);
@@ -54,7 +54,7 @@ test('Corrupt or manipulated saves are repaired and unknown fields are discarded
   assert.equal(restored.games, 0);
   assert.equal(restored.sleeping, false);
   assert.equal('execute' in restored, false);
-  assert.equal(restoreState(null, 100).version, 1);
+  assert.equal(restoreState(null, 100).version, 2);
 });
 
 test('Stroking a sleeping pet preserves sleep; food wakes it; focus can be toggled', () => {
