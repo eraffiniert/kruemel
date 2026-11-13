@@ -10,6 +10,8 @@ final class RhythmDetector {
     private var energies = [Double](), rises = [Double](), onsets = [Double]()
     private var previous = 0.0, lastAudible = -Double.infinity
     private var period = 0.5, confidence = 0.0, energy = 0.0
+    private var beatAt = 0.0
+    private var lastRegular = -Double.infinity, lockedConfidence = 0.0
     func consume(_ sample: Float, at time: Double, rate: Double) -> Bool {
         let value = sample.isFinite ? Double(sample) : 0
         low += (1-exp(-2*Double.pi*180/rate))*(value-low)
@@ -25,7 +27,7 @@ final class RhythmDetector {
         energies.append(level); rises.append(rise)
         if energies.count>80 { energies.removeFirst(); rises.removeFirst() }
         guard level>0.000015, level>mean*1.12, rise>max(0.000009,noise*2.4), time-(onsets.last ?? -1000)>0.25 else { return false }
-        if let last=onsets.last, time-last>2 { onsets=[] }
+        if let last=onsets.last, time-last>2 { onsets=[];beatAt=0;confidence=0;lastRegular = -Double.infinity;lockedConfidence=0 }
         onsets.append(time); if onsets.count>16 { onsets.removeFirst() }
         let intervals=zip(onsets.dropFirst(),onsets).map { $0.0-$0.1 }.filter { $0>=0.28 && $0<=1.25 }
         if intervals.count>=3 {
@@ -33,12 +35,24 @@ final class RhythmDetector {
             let close=sorted.filter { abs($0-median)<median*0.16 }
             let regularity=Double(close.count)/Double(sorted.count)
             confidence=regularity*min(1,Double(close.count)/4)
-            if close.count>=3 { period=close.reduce(0,+)/Double(close.count) }
+            if close.count>=3 {
+                let measured=close.reduce(0,+)/Double(close.count),changed=abs(measured-period)>period*0.12
+                period=changed ? measured : period+(measured-period)*0.22
+                if beatAt==0 || changed { beatAt=time }
+            }
         } else { confidence=0 }
+        if confidence>=0.7 && beatAt>0 {
+            lastRegular=time;lockedConfidence=confidence
+            let predicted=beatAt+max(0,( (time-beatAt)/period ).rounded())*period,error=time-predicted
+            // Follow measured beats gently. An off-beat transient must not
+            // restart the body animation half-way through a dance step.
+            if abs(error)<period*0.22 { beatAt=predicted+error*0.22 }
+        }
         return true
     }
     func reading(at time: Double) -> RhythmReading {
         let recent=time-(onsets.last ?? -1000)<max(1.8,period*2.5)
-        return RhythmReading(active:confidence>=0.7 && time-lastAudible<0.65 && recent,beatAt:onsets.last ?? 0,period:period,confidence:recent ? confidence : 0,energy:min(1,energy*8))
+        let stable=max(confidence,time-lastRegular<2.2 ? min(0.75,lockedConfidence):0)
+        return RhythmReading(active:stable>=0.7 && time-lastAudible<max(0.9,period*1.7) && recent,beatAt:beatAt,period:period,confidence:recent ? stable : 0,energy:min(1,energy*8))
     }
 }

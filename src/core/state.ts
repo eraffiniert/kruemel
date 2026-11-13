@@ -7,6 +7,7 @@ import { advanceRabbit, careForRabbit, createRabbit } from './rabbit.ts';
 import { cleanSpeech } from './speech.ts';
 import { createLife, restoreLife } from './life.ts';
 import { restoreProps } from './playground.ts';
+import { restoreOfflineRest } from './rest.ts';
 
 const HOUR = 3_600_000;
 const clamp = (value: number, max = 100, min = 0) => Math.min(max, Math.max(min, value));
@@ -47,6 +48,7 @@ export function createState(now = Date.now()): PetState {
     memory: emptyMemory(), house: defaultHouse(), room: { inside: false, x: ROOM_WIDTH/2, action: 'wander' },
     life:createLife(),playground:[],
     clock: { awakeUntil: 0, nightSleeping: false, lastGreetingAt: 0 },
+    rest: { kind: null, since: 0 },
   };
 }
 
@@ -121,7 +123,7 @@ export function restoreState(value: unknown, now = Date.now()): PetState {
   if (saved.lastXp && typeof saved.lastXp === 'object') for (const key of ['pet', 'feed', 'play', 'game', 'passive', 'chat']) {
     const at = (saved.lastXp as Record<string, unknown>)[key]; if (typeof at === 'number' && Number.isFinite(at)) state.lastXp[key] = clamp(at, now);
   }
-  return state;
+  return restoreOfflineRest(state,saved,now);
 }
 
 export function advanceState(state: PetState, now: number, resting = state.sleeping): PetState {
@@ -170,7 +172,7 @@ export function requestWish(state: PetState, now = Date.now()): PetState {
   const lines: Record<Need, string[]> = {
     food: ['Mein Bauch hat gerade Keks gesagt. Sehr deutlich.', 'Hättest du einen Snack? Ich würde ihn fachgerecht verschwinden lassen.', 'Ich bin nicht hungrig. Ich denke nur sehr laut an Kekse.'],
     play: ['Eine kleine Runde spielen? Meine Füße haben Quatsch vor.', 'Ich habe Energie für exakt einen großartigen Unfug. Du auch?', 'Mein Spieltrieb klopft an. Ich lasse ihn mal rein.'],
-    sleep: ['Ich würde gern in meine Hütte. Meine Augen werden schwer.', 'Zeit für meine waagerechte Weiterbildung. Ein Nickerchen?', 'Mein Akku ist ein bisschen krümelig. Ich kuschle mich gleich ein.'],
+    sleep: ['Ich würde gern in meine Hütte. Meine Augen werden schwer.', 'Zeit für meine waagerechte Weiterbildung. Ein Nickerchen?', 'Meine Energie trägt schon Schlafanzug. Ich kuschle mich gleich ein.'],
     company: ['Einmal über den Kopf? Nur für die Frisur natürlich.', 'Ich wollte nur kurz sagen: Ich bin gern hier.', 'Du, ich, ein bisschen Unfug. Klingt nach einem Plan.'],
   };
   return { ...say(state, 'wish', choose(lines[need], now / 1000), now, { wish: need, duration: 8500 }), lastWishAt: now };
@@ -211,9 +213,9 @@ function performCommand(state: PetState, command: PetCommand, now = Date.now()):
       next = { ...next, sleeping: false, joy: clamp(next.joy + 6), energy: clamp(next.energy - 1) };
       next = say(next, 'play', choose(['Achtung. Klecks im Anflug!', 'Neuer Rekord: sehr niedlich.', 'Das nennt man kontrolliertes Chaos.', 'Ich habe Hummeln in den Pixeln.'], now / 1000), now);
       return awardXp(next, 'play', 3, now, 120_000);
-    case 'sleep': return say({ ...next, sleeping: true }, 'sleep', 'Ich geh in meine Hütte. Bitte meine Träume nicht wecken.', now, { duration: 4500 });
+    case 'sleep': return say({ ...next, sleeping: true,rest:{kind:null,since:0} }, 'sleep', 'Ich geh in meine Hütte. Bitte meine Träume nicht wecken.', now, { duration: 4500 });
     case 'home': return say(next, 'hello', 'Einmal kurz nach dem Rechten kuscheln.', now);
-    case 'wake': return say(keepAwake(next, 3_600_000, now), 'wake', choose(['Ich habe nur die Augen geprüft.', 'Bin wach. Bin schön. Habe Pläne.', 'Ich habe im Traum ein Fenster erobert.'], now / 1000), now);
+    case 'wake': return say({...keepAwake(next, 3_600_000, now),rest:{kind:null,since:0}}, 'wake', choose(['Ich habe nur die Augen geprüft.', 'Bin wach. Bin schön. Habe Pläne.', 'Ich habe im Traum ein Fenster erobert.'], now / 1000), now);
     case 'focus': return say({ ...next, focused: !next.focused }, 'focus', !next.focused ? 'Du machst. Ich halte leise Wache.' : 'Feierabend für meine Zurückhaltung.', now);
     case 'pause': return { ...next, paused: true, reaction: null };
     case 'resume': return { ...next, paused: false, updatedAt: now };

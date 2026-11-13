@@ -3,7 +3,7 @@ import { FOOT_BASELINE, HANG_HAND_ROW } from '../shared/metrics.ts';
 
 export interface Body { height: number; footHalfWidth: number }
 export interface MotionFlags { sleeping: boolean; focused: boolean; paused: boolean; roam: boolean; busy: boolean; keepInside?: boolean }
-export type MotionMode = 'idle' | 'walk' | 'jump' | 'fall' | 'land' | 'held' | 'climb' | 'entering' | 'inside' | 'leaving' | 'trick' | 'hang' | 'swing';
+export type MotionMode = 'idle' | 'walk' | 'jump' | 'fall' | 'land' | 'held' | 'climb' | 'entering' | 'inside' | 'leaving' | 'trick' | 'hang' | 'swing' | 'playground';
 const GRAVITY = 980;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
@@ -83,7 +83,7 @@ export class Motion {
       this.x = this.fitX(next, next.x + offset); this.targetX = this.fitX(next, next.x + targetOffset);
       this.y = next.y; this.supportId = next.id;
     } else if (this.supportId && !next && !['held', 'climb'].includes(this.mode)) {
-      this.supportId = null; this.mode = 'fall'; this.vy = 0; this.vx = 0;
+      this.supportId = null; this.mode = 'fall'; this.vy = 0; this.vx = 0;this.peakY=this.y;this.flight='none';this.jetGoal=null;
     }
     this.x = clamp(this.x, this.body.footHalfWidth + 2, world.bounds.width - this.body.footHalfWidth - 2);
     if (this.homeGoal && this.mode === 'walk' && this.supportId === world.house.surfaceId) this.targetX = this.fitX(world.dock, world.house.x);
@@ -92,6 +92,7 @@ export class Motion {
     this.flight = 'none'; this.jetGoal = null; this.swingTarget = null;
     this.supportId = this.world.dock.id; this.x = this.fitX(this.world.dock, this.world.house.x - 112);
     this.y = this.world.dock.y; this.vx = this.vy = 0; this.mode = 'idle'; this.pose = 'idle';
+    this.peakY=this.y;
     this.targetX = this.x; this.homeGoal = false; this.targetSurface = null; this.elapsed = 0; this.climb = null; this.departing = null; this.travelGoal = null; this.hangGoal = null;
   }
   hold() {
@@ -125,6 +126,19 @@ export class Motion {
     const surface=this.support;if(!surface||!['idle','walk','land','trick'].includes(this.mode))return false;
     const target=this.world.surfaces.find(s=>s.id===landingId)??surface,rise=clamp(height,40,135),vy=-Math.sqrt(2*GRAVITY*rise),time=-vy/GRAVITY+Math.sqrt(2*Math.max(0,rise+target.y-this.y)/GRAVITY),x=this.fitX(target,targetX);
     this.targetSurface=target.id;this.targetX=x;this.vx=clamp((x-this.x)/time,-230,230);this.vy=vy;this.mode='jump';this.pose='jump';this.supportId=null;this.elapsed=0;this.departing=null;this.jetGoal=null;this.travelGoal=null;this.homeGoal=false;this.peakY=this.y;this.flight='none';return true;
+  }
+  standStill() {
+    if(!this.support||!['idle','walk','land','trick'].includes(this.mode))return false;
+    this.travelGoal=null;this.homeGoal=false;this.targetSurface=null;this.targetX=this.x;this.vx=this.vy=0;this.mode='idle';this.pose='idle';this.sinceDecision=0;return true;
+  }
+  playAt(surfaceId:string,x:number,y:number,pose:Pose,facing=1) {
+    const s=this.world.surfaces.find(s=>s.id===surfaceId);if(!s||this.mode==='held')return false;
+    this.travelGoal=null;this.homeGoal=false;this.flight='none';this.supportId=s.id;this.x=this.fitX(s,x);this.y=clamp(y,this.body.height+3,s.y);this.vx=this.vy=0;this.mode='playground';this.pose=pose;this.facing=facing;return true;
+  }
+  finishPlay() {
+    if(this.mode!=='playground')return;
+    const s=this.support;if(s&&Math.abs(this.y-s.y)<2){this.land(s,this.x);return;}
+    this.release();
   }
   walkTo(x: number) {
     if (!this.support) return;
@@ -311,6 +325,7 @@ export class Motion {
     if (this.previousSleeping && !flags.sleeping && !flags.keepInside) this.wake();
     this.previousSleeping = flags.sleeping;
     if (this.mode === 'held') { this.pose = 'held'; return; }
+    if (this.mode === 'playground') return;
     if (this.mode === 'hang' || this.mode === 'swing') {
       const r = this.hangGoal && this.windowFrame(this.hangGoal.windowId);
       const gripX=r&&r.x+r.width*this.hangGoal!.ratio;

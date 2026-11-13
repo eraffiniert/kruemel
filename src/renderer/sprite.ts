@@ -61,7 +61,7 @@ export class PixelPet extends Container {
   animate(pose:Pose,dt:number,facing=1,direction:LookDirection='front',eyeX=0,eyeY=0,mealFrame?:number){
     if(pose!==this.animationPose){this.animationPose=pose;this.animationAge=0;}else this.animationAge+=Math.max(0,Math.min(.1,dt));
     const sample=animationSample(pose,this.animationAge);this.pose(pose,this.musicPhase!==null?Math.floor(this.musicPhase*8):mealFrame??sample.frame,facing,direction,eyeX,eyeY);
-    this.body.scale.x*=sample.scaleX;this.body.scale.y*=sample.scaleY;
+    if(this.musicPhase===null){this.body.scale.x*=sample.scaleX;this.body.scale.y*=sample.scaleY;}
     if(this.musicPhase!==null){const sway=Math.sin(this.musicPhase*Math.PI*2),bounce=Math.exp(-this.musicPhase*9)*this.musicStrength;this.body.rotation=sway*.075;this.body.skew.x=sway*.045;this.body.scale.x*=1+bounce*.05;this.body.scale.y*=1-bounce*.07;}
   }
 }

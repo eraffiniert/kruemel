@@ -22,11 +22,12 @@ export function reconcileClock(state: PetState, now = Date.now()): { state: PetS
   return { state, event: null };
 }
 export function keepAwake(state: PetState, duration = 3_600_000, now = Date.now()): PetState {
-  return { ...state, sleeping: false, clock: { ...state.clock, nightSleeping: false, awakeUntil: Math.max(state.clock.awakeUntil, now + duration) } };
+  return { ...state, sleeping: false, rest:{kind:null,since:0}, clock: { ...state.clock, nightSleeping: false, awakeUntil: Math.max(state.clock.awakeUntil, now + duration) } };
 }
 export function greetAfterWake(state: PetState, now = Date.now()): { state: PetState; greet: boolean } {
-  if (state.paused || now - state.clock.lastGreetingAt < 30_000) return { state, greet: false };
+  if (state.paused) return { state, greet: false };
   const next = keepAwake(state, 90_000, now);
+  if(now-state.clock.lastGreetingAt<30_000)return{state:{...next,updatedAt:now},greet:false};
   return { state: { ...next, updatedAt: now, clock: { ...next.clock, lastGreetingAt: now } }, greet: true };
 }
 export const clockPrompt = (state: PetState, now = Date.now()) => {

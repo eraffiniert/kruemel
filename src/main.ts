@@ -25,6 +25,7 @@ import { albumEntry, humorFeedback } from './core/life.ts';
 import { PROPS, PROP_LIMIT, dropProp, restoreProps, placedProp } from './core/playground.ts';
 import { returnsToPlayer } from './core/toy-return.ts';
 import { emptyMusic, parseMusicFrame } from './core/music.ts';
+import { beginAutomaticRest, finishSystemRest, IDLE_SLEEP_SECONDS, recoverRest } from './core/rest.ts';
 import type { PlaygroundProp } from './shared/types.ts';
 import type { AvatarPresence } from './shared/types.ts';
 import type { Activity, AIStatus, Attention, CookieDrop, GameResult, HitReport, NativeFrame, Need, PetCommand, PetState, Rect, Settings, World, MusicFrame } from './shared/types.ts';
@@ -281,11 +282,30 @@ function welcomeBack() {
   if (!pendingWelcome || locked || suspended || state.paused) return;
   pendingWelcome = false;
   const greeting = greetAfterWake(state); state = greeting.state;
-  if (!greeting.greet) return;
+  if (!greeting.greet) {overlay?.webContents.send('pet:intent','wake');sendState();updateWorld();save();return;}
   if (state.settings.memoryEnabled) state = { ...state, memory: remember(state.memory, 'shared', 'Wir haben uns nach dem Aufwachen des Macs wieder begrüßt.') };
   overlay?.webContents.send('pet:intent', 'welcome');
   void awareness.remark('Der Mac ist gerade aus dem Ruhezustand aufgewacht. Du kommst aus deiner Hütte, streckst dich und begrüßt deinen Menschen passend zur Rechnerzeit.', 'Da bist du wieder! Ich habe inzwischen sehr gewissenhaft auf unser Zuhause aufgepasst.', 'hello');
   sendState(); updateWorld(); save();
+}
+function enterSystemRest(now=Date.now()) {
+  if(state.rest.kind==='system')return;
+  awayAt=now;pendingWelcome=true;awareness.cancelAll();parkAvatar();cookies.clear();toyPlayed.clear();
+  state=beginAutomaticRest(state,'system',now);overlay?.webContents.send('pet:intent','hibernate');sendState();save();overlay?.hide();updateWorld();
+}
+function leaveSystemRest(now=Date.now()) {
+  if(locked||suspended)return;
+  state=finishSystemRest(state,now);updateWorld();sendState();save();
+  if(!state.paused)overlay?.showInactive();welcomeBack();
+}
+function idleRest(seconds:number,now=Date.now()) {
+  if(!Number.isFinite(seconds)||seconds<0||locked||suspended||state.paused)return;
+  if(seconds>=IDLE_SLEEP_SECONDS&&!state.sleeping){
+    if(avatar.place!=='desktop')unmountAvatar(avatar.place,undefined,true);
+    awareness.cancelAll();state=beginAutomaticRest(state,'idle',now);overlay?.webContents.send('pet:intent','home');sendState();save();
+  }else if(seconds<3&&state.rest.kind==='idle'){
+    state={...state,rest:{kind:null,since:0}};pendingWelcome=true;welcomeBack();
+  }
 }
 const COMMANDS = new Set<PetCommand>(['pet', 'feed', 'play', 'sleep', 'wake', 'focus', 'recall', 'pause', 'resume', 'home', 'explore', 'trick', 'wish', 'later', 'clear-chat', 'open-house', 'close-house', 'stay-awake', 'hang', 'tease', 'tickle', 'comfort', 'apologize', 'rabbit-feed', 'rabbit-play']);
 function attachIPC() {
@@ -319,7 +339,10 @@ function attachIPC() {
     const rabbitScenes:Record<string,string>={cuddle:'Du und Möhrchen kuschelt gerade friedlich nebeneinander.',slippers:'Möhrchen hat deinen Hausschuh weggeschoben. Du holst ihn zurück.',seat:'Möhrchen sitzt auf deinem Lieblingsplatz. Du lockst ihn freundlich mit einer Karotte.',brush:'Möhrchen hat deinen Pinsel gemopst. Du tauschst mit ihm eine Karotte gegen den Pinsel.',chase:'Du und Möhrchen spielen gerade eine kleine freundliche Verfolgungsjagd.'};
     const rabbitMemories:Record<string,string>={cuddle:'Krümel und Möhrchen haben eine gemeinsame Kuschelpause gemacht.',slippers:'Möhrchen hat Krümels Hausschuh versteckt. Krümel hat ihn zurückgeholt.',seat:'Möhrchen hat Krümels Lieblingsplatz besetzt und ihn gegen eine Karotte getauscht.',brush:'Krümel hat Möhrchen eine Karotte für seinen gemopsten Pinsel angeboten.',chase:'Krümel und Möhrchen haben zusammen eine kleine Verfolgungsjagd gespielt.'};
     let reason='',fallback='';
-    if(v.kind==='parcours'&&state.playground.some(p=>p.id===v.detail)&&!activity.insideHouse){state=albumEntry({...state,joy:Math.min(100,state.joy+2),life:{...state.life,playgroundRuns:state.life.playgroundRuns+1}},'parcours','Kleine Füße, große Sprünge','Den selbst gebauten Desktop-Parcours ausprobiert.');reason='Du hast gerade ein Spielgerät im Desktop-Parcours geschafft. Freue dich kurz über deinen Sprung.';fallback='Diese Landung war natürlich exakt so geplant.';}
+    if(v.kind==='parcours'&&state.playground.some(p=>p.id===v.detail)&&!activity.insideHouse){
+      const kind=state.playground.find(p=>p.id===v.detail)!.kind,detail=kind==='swing'?'Auf der eigenen Schaukel hin und her geschaukelt.':kind==='slide'?'Die Leiter hochgeklettert und die Rutsche heruntergesaust.':kind==='carousel'?'Eine Runde auf dem kleinen Karussell gedreht.':'Den selbst gebauten Desktop-Parcours ausprobiert.';
+      state=albumEntry({...state,joy:Math.min(100,state.joy+2),life:{...state.life,playgroundRuns:state.life.playgroundRuns+1}},'parcours','Mein kleiner Spielplatz',detail);reason='Du hast gerade diese Beschäftigung auf deinem Desktop-Spielplatz beendet: '+detail+' Freue dich kurz mit deinem Menschen.';fallback=kind==='swing'?'Wolken gucken mit Anlauf.':kind==='slide'?'Würde oben abgegeben. Unten wieder eingesammelt.':kind==='carousel'?'Die Welt dreht sich heute ausnahmsweise um mich.':'Diese Landung war natürlich exakt so geplant.';
+    }
     else if(v.kind==='rabbit'&&activity.insideHouse&&rabbitScenes[v.detail]){state=albumEntry(state,'rabbit','Möhrchen hat einen Plan',rabbitMemories[v.detail]);reason=rabbitScenes[v.detail];fallback=v.detail==='cuddle'?'Hier ist noch Platz für zwei kleine Ohren.':'Möhrchen, ich habe Fragen. Und eine Karotte.';}
     else if(v.kind==='room-story'&&activity.insideHouse&&['artist','botanist'].includes(v.detail)){reason=v.detail==='artist'?'Du hast nach einer Bildentdeckung gerade an deiner Staffelei gemalt. Erzähle mir kurz davon.':'Du hast nach einer Pflanzenentdeckung gerade deine eigene Pflanze gegossen.';fallback='Ich habe die Inspiration mal nach Hause getragen.';state=albumEntry(state,'discovery','Eine Idee zieht ein',v.detail==='artist'?'Eine Bildentdeckung wird zur kleinen Zeichnung.':'Nach einer Pflanzenentdeckung den eigenen grünen Mitbewohner gepflegt.');}
     else if(v.kind==='fetch'&&!activity.insideHouse&&returnsToPlayer(cookies.get(v.detail)?.kind)){state=albumEntry(state,'game','Ein Wurf zurück','Gemeinsam Spielzeug zwischen Fensterkanten hin und her geworfen.');}
@@ -419,6 +442,8 @@ if (!app.isPackaged && process.env.KRUEMEL_TESTING === '1') {
     command,
     modelSpeech(text:string,wish?:Need){commit(say(state,wish?'wish':'chat',text,Date.now(),{source:'model',wish}));},
     music(value:unknown){const frame=parseMusicFrame(value);if(frame)receiveMusic(frame);},
+    idle(seconds:number,now?:number){process.env.KRUEMEL_IDLE_SECONDS=String(seconds);idleRest(seconds,now);},
+    power(kind:'suspend'|'lock',on:boolean,now?:number){if(kind==='suspend')suspended=on;else locked=on;if(on)enterSystemRest(now);else leaveSystemRest(now);},
     debug() { return { trace: testTrace, target: allowedTarget(false), busy: awareness.active, aiStatus, activity, sleeping: state.sleeping, focused: state.focused, paused: state.paused, locked, suspended, settings: state.settings, permission: nativeFrame?.permissions, native: { pid: native.child?.pid, killed: native.child?.killed, exit: native.child?.exitCode, writable: native.child?.stdin.writable }, modelOperation: Reflect.get(ai, 'operation'), modelKind: Reflect.get(ai, 'activeKind') }; },
   };
 }
@@ -455,8 +480,8 @@ else {
     native.on('world', (frame: NativeFrame) => {
       nativeFrame = frame;
       if (frame.activeApp.bundle && !['com.apple.loginwindow', 'com.kruemel.desktop', 'com.github.Electron'].includes(frame.activeApp.bundle) && !frame.windows.some(w => w.bundle === frame.activeApp.bundle && w.pid === process.pid)) lastExternal = frame.activeApp;
-      if (frame.activeApp.bundle === 'com.apple.loginwindow') { locked = true;if(avatar.place!=='desktop')unmountAvatar(avatar.place); overlay?.hide(); }
-      else if (locked && frame.activeApp.bundle) { locked = false; if (!state.paused && !suspended) overlay?.showInactive(); welcomeBack(); }
+      if (frame.activeApp.bundle === 'com.apple.loginwindow') { locked = true;enterSystemRest(); }
+      else if (locked && frame.activeApp.bundle) { locked = false;leaveSystemRest(); }
       updateWorld(); updateAI({ activeApp: (lastExternal ?? frame.activeApp).name });
       const target = allowedTarget(false); if (target) awareness.notice(target); else if (attention && !['com.kruemel.desktop', 'com.github.Electron'].includes(frame.activeApp.bundle)) setAttention(null);
     });
@@ -478,14 +503,16 @@ else {
     timers.push(setInterval(() => {
       if (suspended || locked) { state.updatedAt = Date.now();void ai.rest(); return; }
       if (!usingTestFrame && nativeFrame && native.child && !native.child.killed && Date.now() - nativeFrame.timestamp > 6000) { nativeFrame = null; updateWorld(); }
-      state = advanceState(state, Date.now(), activity.insideHouse && activity.roomAction === 'bed');
+      const resting=activity.insideHouse&&activity.roomAction==='bed',now=Date.now();
+      state=state.rest.kind==='idle'?(resting?recoverRest(state,state.updatedAt,now):{...state,updatedAt:now}):advanceState(state,now,resting);
+      idleRest(process.env.KRUEMEL_TESTING==='1'&&process.env.KRUEMEL_IDLE_SECONDS!==undefined?Number(process.env.KRUEMEL_IDLE_SECONDS):powerMonitor.getSystemIdleTime());
       const schedule = reconcileClock(state); state = schedule.state;
       if (schedule.event === 'sleep') { overlay?.webContents.send('pet:intent', 'home'); if (!state.reaction) state = say(state, 'sleep', 'Es ist spät. Ich kuschle mich in mein Bett. Gute Nacht, du.'); }
       if (schedule.event === 'wake') { overlay?.webContents.send('pet:intent', 'welcome'); void awareness.remark('Deine eingestellte Nachtruhe ist vorbei. Komm aus deiner Hütte und wünsche deinem Menschen einen guten Morgen.', 'Guten Morgen! Ich habe schon mal die Pixel ausgeschlafen.', 'wake'); }
       // Explicit play/wardrobe visits take priority over automatic care.
       // A tired pet must not be pulled out immediately after entering a game.
       if (avatar.phase==='desktop'&&Date.now()>=state.clock.awakeUntil&&!state.paused && !state.sleeping && !state.focused && state.energy < 12) command('sleep');
-      else if (avatar.phase==='desktop'&&state.sleeping && activity.insideHouse && state.energy >= 99.5 && !clockStatus(state.settings, state.clock.awakeUntil).sleeping) command('wake');
+      else if (avatar.phase==='desktop'&&state.sleeping && state.rest.kind===null && activity.insideHouse && state.energy >= 99.5 && !clockStatus(state.settings, state.clock.awakeUntil).sleeping) command('wake');
       const next = activity.insideHouse || state.settings.aiEnabled ? state : maybeSpeak(state, Date.now());
       if (next !== state) { state = next; save(); }
       sendState();
@@ -498,10 +525,10 @@ else {
     }, 1000));
     screen.on('display-metrics-changed', updateWorld); screen.on('display-added', updateWorld); screen.on('display-removed', updateWorld);
     nativeTheme.on('updated', () => { updateWorld(); broadcast('pet:clock', currentClock()); });
-    powerMonitor.on('suspend', () => { suspended = true; awayAt = Date.now(); pendingWelcome = true; awareness.cancelAll();parkAvatar(); cookies.clear();toyPlayed.clear(); state = { ...state, sleeping: true, room: { ...state.room, inside: true, action: 'bed' } }; overlay?.webContents.send('pet:intent', 'hibernate'); sendState(); save(); overlay?.hide(); updateWorld(); });
-    powerMonitor.on('resume', () => { suspended = false; state.updatedAt = Date.now(); pendingWelcome = true; updateWorld(); void native.request('refresh').catch(() => {}); if (!state.paused && !locked) overlay?.showInactive(); welcomeBack(); });
-    powerMonitor.on('lock-screen', () => { locked = true;if(avatar.place!=='desktop')unmountAvatar(avatar.place); awayAt = Date.now(); awareness.cancelAll(); overlay?.hide(); updateWorld(); });
-    powerMonitor.on('unlock-screen', () => { locked = false; state.updatedAt = Date.now(); if (Date.now() - awayAt > 30_000) pendingWelcome = true; updateWorld(); if (!state.paused && !suspended) overlay?.showInactive(); welcomeBack(); });
+    powerMonitor.on('suspend', () => { suspended=true;enterSystemRest(); });
+    powerMonitor.on('resume', () => { suspended=false;void native.request('refresh').catch(()=>{});leaveSystemRest(); });
+    powerMonitor.on('lock-screen', () => { locked=true;enterSystemRest(); });
+    powerMonitor.on('unlock-screen', () => { locked=false;leaveSystemRest(); });
     powerMonitor.on('user-did-become-active', welcomeBack);
     if (state.settings.aiEnabled) void ai.prepare().catch(() => {});
     if (!process.argv.includes('--quiet') && (!hadSave || process.argv.includes('--home'))) showHome();

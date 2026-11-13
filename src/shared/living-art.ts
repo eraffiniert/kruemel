@@ -5,6 +5,25 @@ import { expandedZoneGrid } from './room-architecture.ts';
 const ink='#473f3b',wood='#a87c55',gold='#dcb96b',cream='#f4e7bf',green='#91a77a',blue='#82a8b3';
 function drawing(w:number,h:number){const g:PixelGrid=Array.from({length:h},()=>Array(w).fill(null));const b=(x:number,y:number,ww:number,hh:number,c:string)=>{for(let j=Math.round(y);j<Math.round(y+hh);j++)for(let i=Math.round(x);i<Math.round(x+ww);i++)if(g[j]&&i>=0&&i<w)g[j][i]=c;};const f=(x:number,y:number,ww:number,hh:number,c:string)=>{b(x,y,ww,hh,ink);b(x+1,y+1,ww-2,hh-2,c);};return{g,b,f};}
 export function propGrid(kind:PropKind,frame=0):PixelGrid{
+ if(kind==='swing'){
+  const{g,b,f}=drawing(60,80),line=(x:number,y:number,xx:number,yy:number,c:string)=>{const n=Math.max(Math.abs(xx-x),Math.abs(yy-y));for(let i=0;i<=n;i++)b(x+(xx-x)*i/n,y+(yy-y)*i/n,1,1,c);};
+  for(const side of[-1,1]){line(30+side*18,5,30+side*27,77,ink);line(30+side*17,7,30+side*26,76,wood);b(30+side*27-3,77,7,3,ink);}
+  f(8,2,44,6,wood);b(11,3,37,1,gold);for(const x of[14,44])b(x,4,2,2,cream);
+  const angle=Math.sin(frame*Math.PI/8)*.36,x=30+Math.sin(angle)*52,y=7+Math.cos(angle)*52;
+  for(const side of[-1,1]){line(30+side*10,8,x+side*10,y,ink);line(31+side*10,9,x+1+side*10,y-1,gold);b(30+side*10,7,2,3,blue);}
+  f(x-13,y,27,5,'#86aaa0');b(x-10,y+1,20,1,'#bdd3ae');b(x-9,y+3,18,1,'#537e78');b(27,0,6,2,gold);return g;
+ }
+ if(kind==='slide'){
+  const{g,b,f}=drawing(68,42);for(const x of[9,20]){b(x,12,3,29,ink);b(x+1,14,1,26,wood);}for(let y=19;y<40;y+=6){b(8,y,16,3,ink);b(10,y,12,1,gold);}
+  f(12,10,17,5,wood);b(15,11,11,1,cream);b(16,2,2,10,ink);b(18,3,9,5,green);b(18,3,7,1,'#c1cea0');
+  for(let x=20;x<63;x++){const y=12+Math.round((x-20)*.63);b(x,y-2,1,6,ink);b(x,y-1,1,3,blue);b(x,y-1,1,1,'#b8d6c9');if(x%9<2)b(x,y+2,1,1,'#507e87');}
+  b(57,38,10,3,ink);b(59,38,7,1,gold);b(27,15,3,20,wood);b(28,16,1,16,gold);return g;
+ }
+ if(kind==='carousel'){
+  const{g,b,f}=drawing(58,20);b(25,12,9,7,ink);b(27,13,5,5,wood);for(let y=6;y<17;y++)for(let x=1;x<57;x++){const q=((x-29)/28)**2+((y-11)/5)**2;if(q<=1)g[y][x]=q>.72?ink:y<10?'#d5bd7c':'#9f885a';}
+  for(let i=0;i<6;i++){const a=i*Math.PI/3+frame*Math.PI/4,xx=29+Math.cos(a)*23,yy=11+Math.sin(a)*3;b(xx-3,yy,6,2,i%2?blue:green);}
+  for(const x of[13,42]){b(x,3,2,9,ink);b(x,3,2,1,gold);}f(12,1,33,3,wood);b(14,1,29,1,cream);b(27,5,5,8,ink);b(28,6,3,5,gold);return g;
+ }
  const{g,b,f}=drawing(kind==='trampoline'?38:kind==='seesaw'?50:27,kind==='hoop'?44:kind==='seesaw'?19:15);
  if(kind==='trampoline'){for(const x of[4,31]){b(x,8,3,7,ink);b(x+1,9,1,5,wood);}f(1,4+frame,36,5,blue);b(4,5+frame,30,1,'#b4d4cf');for(let x=4;x<34;x+=4)b(x,8+frame,2,2,gold);b(6,14,4,1,ink);b(29,14,4,1,ink);}
  if(kind==='seesaw'){b(22,10,6,8,ink);b(23,10,4,7,wood);b(20,17,11,2,ink);for(let x=2;x<48;x++){const y=7+Math.round((x-25)*(frame===1?.16:frame===2?-.16:0));b(x,y,1,3,ink);b(x,y,1,1,gold);}for(const x of[5,42]){b(x,2+(frame===1?(x<20?-3:3):frame===2?(x<20?3:-3):0),2,6,wood);b(x-2,2+(frame===1?(x<20?-3:3):frame===2?(x<20?3:-3):0),6,2,ink);}}

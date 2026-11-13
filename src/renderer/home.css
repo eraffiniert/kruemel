@@ -25,3 +25,13 @@ details.house-settings{align-self:start;border:1px solid #c2ceb3;background:#fbf
 .playground-card{margin:22px 0}.prop-options{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.chat-humor{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:9px var(--font-mono,monospace);padding:8px 0;color:#75856b}.chat-humor button{font:8px monospace;border:1px solid #c6cfb5;background:#edf0df;color:#526247;padding:5px 7px;cursor:pointer}.album-intro{max-width:640px;color:#78846b;line-height:1.7}.album-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;padding:16px 0 34px}.album-card{border:1px solid #c6ceb7;background:#fbf8ee;padding:15px;box-shadow:3px 3px #e6e2d3;min-width:0}.album-card canvas{display:block;width:100%;max-width:288px;height:auto;image-rendering:pixelated;margin:0 auto 14px}.album-card small{font:9px monospace;color:#839174}.album-card h2{font-size:18px;margin:9px 0}.album-card p{font-size:13px;line-height:1.7;min-height:45px;overflow-wrap:anywhere}.album-actions{display:flex;gap:12px;justify-content:space-between;border-top:1px solid #e0dfce;padding-top:12px}.album-actions button{font-size:9px}.album-empty{grid-column:1/-1;border:1px dashed #bdc7ac;padding:45px;text-align:center;color:#819174}.album-empty>span{font-size:45px;color:#b7a16e}.album-empty p{max-width:420px;margin:auto;line-height:1.8}
 
 .album-actions{flex-wrap:wrap;justify-content:flex-start}.album-card blockquote{margin:10px 0;padding:9px 12px;border-left:3px solid #a5b68f;background:#eef0df;color:#536347;font-size:12px;line-height:1.7}
+
+/* A little more room for choices and their labels. */
+select{font-size:11px;min-height:36px;padding:9px 10px}
+.field-label,.check-row,.range-label{font-size:11px}
+.check-row{gap:9px}.check-row input{width:15px;height:15px;flex-shrink:0}
+.hat-button{font-size:10px;padding:7px 5px 11px;min-height:98px}
+.palette-button{font-size:10px;min-width:68px}
+.segmented button,.house-style-options button{font-size:10px;min-height:34px}
+#toy-options button,.playground-card .prop-options button{font-size:11px;padding:12px 15px}
+.mind-settings .range-label{font-size:11px}.range-label>span,.range-label>output{font-size:10px}

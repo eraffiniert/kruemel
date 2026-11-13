@@ -34,7 +34,7 @@ export interface ClockStatus { time: string; phase: 'morning' | 'day' | 'evening
 export type ToyKind = 'ball' | 'frisbee' | 'plane' | 'plush' | 'mouse';
 export type HumorStyle = 'dry' | 'gentle' | 'absurd';
 export type HouseZone = 'home' | 'attic' | 'garden';
-export type PropKind = 'trampoline' | 'seesaw' | 'hoop';
+export type PropKind = 'trampoline' | 'seesaw' | 'hoop' | 'swing' | 'slide' | 'carousel';
 export interface PlaygroundProp { id:string; kind:PropKind; x:number; surfaceId:string; windowId?:number; offset:number }
 export type AlbumKind = 'welcome' | 'game' | 'jump' | 'home' | 'project' | 'discovery' | 'progress' | 'rabbit' | 'parcours';
 export interface AlbumEntry { id:string; kind:AlbumKind; title:string; caption:string; at:number; count:number; memoryId?:string }
@@ -63,6 +63,7 @@ export interface PetState {
   memory: MemoryState; house: HouseState; room: RoomState; social: SocialState; rabbit: RabbitState; messes: Mess[]; jumpHighScore: number;
   life:LifeState; playground:PlaygroundProp[];
   clock: { awakeUntil: number; nightSleeping: boolean; lastGreetingAt: number };
+  rest: { kind: 'idle' | 'system' | null; since: number };
   reaction: { kind: ReactionKind; text: string; until: number; id: number; wish?: Need; source: 'local' | 'model'; event?:string; detail?:string } | null;
 }
 export interface Rect { x: number; y: number; width: number; height: number }
