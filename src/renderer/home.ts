@@ -176,7 +176,7 @@ function renderState(next: PetState) {
   $('pause').textContent = next.paused ? 'ZURÜCKHOLEN' : 'AUSZEIT'; arcade.refreshRecord();
   $('comment-text').textContent=next.reaction&&next.reaction.until>Date.now()?cleanSpeech(next.reaction.text):next.settings.aiEnabled?'Er sammelt gerade Eindrücke.':'Kleine Füße. Große Pläne.';
   $('online').querySelector('span')!.textContent = next.paused ? 'KLEINE AUSZEIT' : activity.insideHouse ? activity.roomAction === 'bed' ? 'SCHLÄFT GEMÜTLICH' : 'GEMÜTLICH ZU HAUSE' : next.focused ? 'FOKUSMODUS AKTIV' : Math.min(next.fullness, next.energy, next.joy) < 25 ? 'ZEIT FÜR ZUWENDUNG' : 'ALLES IM GRÜNEN';
-  for (const [id, value] of [['roam', next.settings.roam], ['windows', next.settings.windows], ['show-edges', next.settings.showEdges]] as const) $<HTMLInputElement>(id).checked = value;
+  for (const [id, value] of [['roam', next.settings.roam], ['windows', next.settings.windows], ['inside-apps',next.settings.insideApps], ['show-edges', next.settings.showEdges]] as const) $<HTMLInputElement>(id).checked = value;
   $<HTMLSelectElement>('talkativeness').value = next.settings.talkativeness;
   if (document.activeElement !== $('pet-size')) $<HTMLInputElement>('pet-size').value = String(Math.round(next.settings.size * 100));
   if (document.activeElement !== $('house-position')) $<HTMLInputElement>('house-position').value = String(Math.round(next.settings.housePosition * 100));
@@ -243,7 +243,7 @@ $('screen-enable').addEventListener('click', async () => {
 });
 $('look-now').addEventListener('click', () => void bridge.lookNow().catch(() => notice('Krümel konnte gerade nicht hinschauen.')));
 $<HTMLSelectElement>('talkativeness').addEventListener('change', event => { const value = (event.target as HTMLSelectElement).value as Settings['talkativeness']; void settings({ talkativeness: value, ...(value !== 'custom' ? { commentInterval: { quiet: 900, normal: 90, chatty: 30 }[value] } : {}) }); });
-for (const [id, key] of [['roam', 'roam'], ['windows', 'windows'], ['show-edges', 'showEdges']] as const) $(id).addEventListener('change', event => void settings({ [key]: (event.target as HTMLInputElement).checked }));
+for (const [id, key] of [['roam', 'roam'], ['windows', 'windows'],['inside-apps','insideApps'], ['show-edges', 'showEdges']] as const) $(id).addEventListener('change', event => void settings({ [key]: (event.target as HTMLInputElement).checked }));
 function renderWorld(next: World) {
   world = next;
   const count = next.surfaces.filter(surface => surface.kind === 'window').length;

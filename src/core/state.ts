@@ -14,7 +14,7 @@ const HOUR = 3_600_000;
 const clamp = (value: number, max = 100, min = 0) => Math.min(max, Math.max(min, value));
 export const DEFAULT_SETTINGS: Settings = {
   palette: 'biscuit', hat: 'leaf', size: 1, houseColor: 'terracotta', housePosition: .78, houseSize: 1, houseStyle: 'cottage',
-  talkativeness: 'normal', roam: true, windows: true, showEdges: false,
+  talkativeness: 'normal', roam: true, windows: true, insideApps:true, showEdges: false,
   dockSetupDismissed: false,
   aiEnabled: false, screenEnabled: false, allowedApps: [], screenMode: 'desktop', excludedApps: [], outfit: 'none', sounds: false, soundVolume: .25, musicDance:false,
   memoryEnabled: true, aiAgency: true, visionInterval: 25, commentInterval: 90, visionQuality: 'fast',
@@ -65,7 +65,7 @@ export function sanitizeSettings(value: unknown, base: Settings = DEFAULT_SETTIN
     humorStyle:['dry','gentle','absurd'],
   };
   for (const [key, values] of Object.entries(enums)) if (typeof data[key] === 'string' && values.includes(data[key] as string)) Object.assign(next, { [key]: data[key] });
-  for (const key of ['roam', 'windows', 'showEdges', 'dockSetupDismissed', 'aiEnabled', 'screenEnabled', 'memoryEnabled', 'aiAgency', 'dayNight', 'sounds'] as const) if (typeof data[key] === 'boolean') next[key] = data[key];
+  for (const key of ['roam', 'windows','insideApps', 'showEdges', 'dockSetupDismissed', 'aiEnabled', 'screenEnabled', 'memoryEnabled', 'aiAgency', 'dayNight', 'sounds'] as const) if (typeof data[key] === 'boolean') next[key] = data[key];
   if (typeof data.soundVolume === 'number' && Number.isFinite(data.soundVolume)) next.soundVolume = clamp(data.soundVolume, 1);
   for(const key of ['physicalHumor','stories','musicDance']as const)if(typeof data[key]==='boolean')next[key]=data[key];
   if (typeof data.size === 'number' && Number.isFinite(data.size)) next.size = clamp(data.size, 1.3, .75);

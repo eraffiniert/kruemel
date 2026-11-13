@@ -1,3 +1,4 @@
+import type { AppLayout } from './shared/types.ts';
 import { WeatherService, searchPlaces } from './services/weather.ts';
 import { coarse } from './core/weather.ts';
 import { zoneHouse, furnitureInfo } from './core/house.ts';
@@ -61,6 +62,7 @@ const savePath = path.join(dataDirectory, 'pet-state.json'), hadSave = existsSyn
 const native = new NativeBridge();
 const dockAnchor = new DockAnchor();
 const testTrace: string[] = [];
+let appLayout:AppLayout|null=null,layoutPending=false,layoutAttemptAt=0,layoutQuietUntil=0,layoutGeneration=0,layoutMonitoring=false;
 const timers: ReturnType<typeof setInterval>[] = [];
 const bundledModels = path.join(root, 'runtime/models');
 const models = process.env.KRUEMEL_MODELS_DIR ?? (app.isPackaged ? path.join(dataDirectory, 'models') : path.resolve(root, '../../work/ollama-models'));
@@ -150,6 +152,20 @@ function parkAvatar(){
   if(returnTimer)clearTimeout(returnTimer);returnTimer=null;activeGame=null;
   avatar={place:'desktop',phase:'desktop',token:randomUUID()};broadcast('pet:avatar',avatar);
 }
+function invalidateAppLayout(quiet=0){layoutGeneration++;layoutQuietUntil=Date.now()+quiet;if(appLayout){appLayout=null;updateWorld();}}
+async function refreshAppLayout(){
+  if(usingTestFrame)return;
+  const frame=nativeFrame,enabled=state.settings.insideApps&&state.settings.windows&&!state.paused&&!state.focused&&!state.sleeping&&!locked&&!suspended&&!houseView&&avatar.phase==='desktop'&&!!frame?.permissions.accessibility;
+  if(!enabled){invalidateAppLayout();if(layoutMonitoring){layoutMonitoring=false;void native.request('app-layout-stop').catch(()=>{});}return;}
+  const now=Date.now(),target=frame?.windows.find(w=>w.bundle===frame.activeApp.bundle&&w.pid!==process.pid&&isAllowedApp(state.settings,w.bundle));
+  if(!target){invalidateAppLayout();if(layoutMonitoring){layoutMonitoring=false;void native.request('app-layout-stop').catch(()=>{});}return;}
+  if(layoutPending||now<layoutQuietUntil||now-layoutAttemptAt<(activity.surfaceId?.startsWith('content:')?900:2200))return;
+  layoutAttemptAt=now;layoutPending=true;layoutMonitoring=true;const generation=layoutGeneration;
+  try{const response=await native.request('app-layout',{pid:target.pid,windowId:target.id,bounds:target.frame,ignorePids:[process.pid]});
+    if(generation!==layoutGeneration||nativeFrame?.activeApp.bundle!==target.bundle||!state.settings.insideApps||!isAllowedApp(state.settings,target.bundle))return;
+    appLayout=response.complete===true&&Array.isArray(response.nodes)&&response.nodes.length<=360?response as unknown as AppLayout:null;updateWorld();
+  }catch{appLayout=null;updateWorld();}finally{layoutPending=false;}
+}
 function updateWorld() {
   const display = screen.getPrimaryDisplay();
   const desired = { x: display.bounds.x, y: display.workArea.y, width: display.bounds.width, height: display.bounds.y + display.bounds.height - display.workArea.y };
@@ -158,8 +174,8 @@ function updateWorld() {
     if (Object.keys(desired).some(key => desired[key as keyof typeof desired] !== previous[key as keyof typeof desired])) overlay.setBounds(desired);
   }
   const bounds = overlay?.getBounds() ?? desired, scale = petScale(state);
-  const cleanFrame = nativeFrame ? { ...nativeFrame, windows: nativeFrame.windows.filter(w => w.pid !== process.pid) } : null;
-  world = createWorld(bounds, display.workArea, display.scaleFactor, cleanFrame, { bodyHeight: 36 * scale, footHalfWidth: 9 * scale, windows: state.settings.windows, housePosition: state.settings.housePosition, houseSize: state.settings.houseSize, dockAnchor: dockAnchor.frame(nativeFrame, bounds, display.workArea) });
+  const cleanFrame = nativeFrame ? { ...nativeFrame, appLayout:usingTestFrame?nativeFrame.appLayout:appLayout, windows: nativeFrame.windows.filter(w => w.pid !== process.pid) } : null;
+  world = createWorld(bounds, display.workArea, display.scaleFactor, cleanFrame, { bodyHeight: 36 * scale, footHalfWidth: 9 * scale, windows: state.settings.windows, insideApps:state.settings.insideApps, housePosition: state.settings.housePosition, houseSize: state.settings.houseSize, dockAnchor: dockAnchor.frame(nativeFrame, bounds, display.workArea) });
   world.displayId = display.id; world.dark = nativeTheme.shouldUseDarkColors;
   world.locked = locked || suspended;
   broadcast('pet:world', world);
@@ -278,6 +294,7 @@ async function changeSettings(value: unknown): Promise<Settings> {
   if (previous.screenMode !== state.settings.screenMode || previous.excludedApps.join() !== state.settings.excludedApps.join()) { awareness.cancelAll(); awareness.invalidate(); if (state.reaction?.kind === 'ai') state = { ...state, reaction: null }; updateAI({ lastContext: '', targetLabel: '', lastSeenAt: 0 }); }
   if (!previous.aiEnabled && state.settings.aiEnabled) { awareness.invalidate(); void ai.prepare().catch(() => {}); }
   if (previous.visionInterval !== state.settings.visionInterval || !previous.screenEnabled && state.settings.screenEnabled || previous.allowedApps.join() !== state.settings.allowedApps.join()) awareness.invalidate();
+  if(previous.insideApps!==state.settings.insideApps||previous.excludedApps.join()!==state.settings.excludedApps.join())invalidateAppLayout();
   state.settings.houseTier=Math.min(state.settings.houseTier,levelInfo(state.xp).stage);weather.tick();updateWorld(); sendState(); updateAI({}); save(); return state.settings;
 }
 function welcomeBack() {
@@ -291,6 +308,7 @@ function welcomeBack() {
   sendState(); updateWorld(); save();
 }
 function enterSystemRest(now=Date.now()) {
+  invalidateAppLayout();if(layoutMonitoring){layoutMonitoring=false;void native.request('app-layout-stop').catch(()=>{});}
   if(state.rest.kind==='system')return;
   awayAt=now;pendingWelcome=true;awareness.cancelAll();parkAvatar();cookies.clear();toyPlayed.clear();
   state=beginAutomaticRest(state,'system',now);overlay?.webContents.send('pet:intent','hibernate');sendState();save();overlay?.hide();updateWorld();
@@ -510,6 +528,7 @@ else {
       const target = allowedTarget(false); if (target) awareness.notice(target); else if (attention && !['com.kruemel.desktop', 'com.github.Electron'].includes(frame.activeApp.bundle)) setAttention(null);
     });
     native.on('music',receiveMusic);
+    native.on('layout-invalidated',()=>invalidateAppLayout(650));
     native.on('unavailable', () => { nativeFrame = null;musicKey='';receiveMusic(emptyMusic('unavailable')); if (!quitting) updateWorld(); });
     native.start(path.join(root, 'native/bin/KruemelBridge'));
     const icon = nativeImage.createFromPath(path.join(root, 'assets/trayTemplate.png')); icon.setTemplateImage(true);
@@ -527,7 +546,7 @@ else {
     timers.push(setInterval(() => {
       if (suspended || locked) { state.updatedAt = Date.now();void ai.rest(); return; }
       if (!usingTestFrame && nativeFrame && native.child && !native.child.killed && Date.now() - nativeFrame.timestamp > 6000) { nativeFrame = null; updateWorld(); }
-      weather.tick();
+      void refreshAppLayout();weather.tick();
       const resting=activity.insideHouse&&activity.roomAction==='bed',now=Date.now();
       state=state.rest.kind==='idle'?(resting?recoverRest(state,state.updatedAt,now):{...state,updatedAt:now}):advanceState(state,now,resting);
       idleRest(process.env.KRUEMEL_TESTING==='1'&&process.env.KRUEMEL_IDLE_SECONDS!==undefined?Number(process.env.KRUEMEL_IDLE_SECONDS):powerMonitor.getSystemIdleTime());

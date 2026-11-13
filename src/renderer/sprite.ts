@@ -23,6 +23,21 @@ export function gridTexture(grid: PixelGrid, key: string): Texture {
   return texture;
 }
 const appearanceKey = (appearance: Appearance) => `${appearance.palette}:${appearance.hat}:${appearance.stage}:${appearance.outfit ?? 'none'}:${appearance.mood ?? 'curious'}`;
+/** Two reusable CPU-backed light maps avoid thousands of retained Canvas draw commands. */
+export class PixelLayer {
+  readonly canvas=document.createElement('canvas');
+  readonly texture:Texture;
+  private context:CanvasRenderingContext2D;
+  private buffer:ImageData;
+  constructor(width:number,height:number){
+    this.canvas.width=width;this.canvas.height=height;
+    this.context=this.canvas.getContext('2d',{willReadFrequently:true})!;
+    this.buffer=this.context.createImageData(width,height);
+    this.texture=Texture.from(this.canvas,true);this.texture.source.scaleMode='nearest';
+  }
+  get pixels(){return this.buffer.data;}
+  upload(){this.context.putImageData(this.buffer,0,0);this.texture.source.update();}
+}
 export class PixelPet extends Container {
   readonly body: Sprite;
   readonly gear = new Sprite();

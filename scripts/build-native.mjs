@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const source = path.join(root, 'native/KruemelBridge.swift');
-const supporting = ['Rhythm.swift','ScreenText.swift','MusicCapture.swift','Location.swift'].map(file=>path.join(root,'native',file));
+const supporting = ['Rhythm.swift','ScreenText.swift','MusicCapture.swift','Location.swift','AppPlatforms.swift'].map(file=>path.join(root,'native',file));
 const output = path.join(root, 'native/bin/KruemelBridge');
 const cache = path.resolve(root, '../../work/swift-native-cache');
 await mkdir(path.dirname(output), { recursive: true });

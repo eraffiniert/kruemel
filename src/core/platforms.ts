@@ -1,3 +1,4 @@
+import { appSurfaces } from './app-platforms.ts';
 import type { NativeFrame, Rect, Surface, World } from '../shared/types.ts';
 
 export function subtractIntervals(intervals: [number, number][], from: number, to: number): [number, number][] {
@@ -31,7 +32,7 @@ export function windowSurfaces(windows: NativeFrame['windows'], viewport: Rect, 
   }
   return surfaces;
 }
-export function createWorld(viewport: Rect, workArea: Rect, scaleFactor: number, native: NativeFrame | null, options: { bodyHeight: number; footHalfWidth: number; windows: boolean; housePosition: number; houseSize?: number; dockAnchor?: Rect | null }): World {
+export function createWorld(viewport: Rect, workArea: Rect, scaleFactor: number, native: NativeFrame | null, options: { bodyHeight: number; footHalfWidth: number; windows: boolean; insideApps?:boolean; housePosition: number; houseSize?: number; dockAnchor?: Rect | null }): World {
   const frame = options.dockAnchor ?? native?.dock?.frame;
   const overlaps = frame && frame.x < viewport.x + viewport.width && frame.x + frame.width > viewport.x && frame.y >= viewport.y && frame.y < viewport.y + viewport.height;
   const exact = native?.dock && overlaps && ['accessibility', 'window'].includes(native.dock.source) && native.dock.orientation === 'bottom';
@@ -50,7 +51,7 @@ export function createWorld(viewport: Rect, workArea: Rect, scaleFactor: number,
   const houseX = Math.max(dock.x + houseMargin, Math.min(dock.right - houseMargin, dock.x + (dock.right - dock.x) * options.housePosition));
   return {
     bounds: viewport, workArea, scaleFactor,
-    surfaces: [dock, ...(options.windows && native ? windowSurfaces(native.windows, viewport, options.bodyHeight, options.footHalfWidth) : [])],
+    surfaces: [dock, ...(options.windows && native ? windowSurfaces(native.windows, viewport, options.bodyHeight, options.footHalfWidth) : []),...(options.windows&&options.insideApps&&native?.permissions.accessibility?appSurfaces(native.appLayout,native.windows,viewport,options.bodyHeight,options.footHalfWidth):[])],
     dock, house: { x: houseX, y: dock.y, surfaceId: dock.id, scale: options.houseSize ?? 1 }, dockSource: !validDock && reserved <= 12 ? 'screen' : native?.dock?.source ?? 'reserved',
     permissions: native?.permissions ?? { accessibility: false, capture: false }, nativeAvailable: !!native?.screens.length,
     timestamp: Date.now(),

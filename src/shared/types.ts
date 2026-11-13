@@ -45,7 +45,7 @@ export interface Mess { id: string; x: number; y: number; surfaceId: string; win
 export interface Settings {
   palette: PaletteName; hat: HatName; size: number; outfit: OutfitName;
   houseColor: 'terracotta' | 'sage' | 'blue'; housePosition: number; houseSize: number; houseStyle: 'cottage' | 'forest' | 'stone';
-  talkativeness: 'quiet' | 'normal' | 'chatty' | 'custom'; roam: boolean; windows: boolean; showEdges: boolean;
+  talkativeness: 'quiet' | 'normal' | 'chatty' | 'custom'; roam: boolean; windows: boolean; insideApps:boolean; showEdges: boolean;
   dockSetupDismissed: boolean;
   aiEnabled: boolean; screenEnabled: boolean; allowedApps: string[]; screenMode: 'desktop' | 'selected'; excludedApps: string[];
   sounds: boolean; soundVolume: number; musicDance:boolean;
@@ -67,8 +67,10 @@ export interface PetState {
   reaction: { kind: ReactionKind; text: string; until: number; id: number; wish?: Need; source: 'local' | 'model'; event?:string; detail?:string } | null;
 }
 export interface Rect { x: number; y: number; width: number; height: number }
-export interface Surface { id: string; kind: 'dock' | 'window' | 'edge'; x: number; right: number; y: number; windowId?: number; app?: string; frame?: Rect }
+export interface Surface { id: string; kind: 'dock' | 'window' | 'edge' | 'content'; x: number; right: number; y: number; windowId?: number; app?: string; frame?: Rect }
+export interface AppLayout {occluders?:Rect[];complete:boolean;at:number;windowId:number;windowFrame:Rect;nodes:{key:string;role:string;frame:Rect;solid:boolean;platform:boolean}[]}
 export interface NativeFrame {
+  appLayout?:AppLayout|null;
   screens: { id: number; frame: Rect; visible: Rect; scaleFactor: number }[];
   windows: { id: number; pid: number; app: string; bundle: string; frame: Rect }[];
   dock: { frame: Rect; source: 'accessibility' | 'window' | 'reserved' | 'hidden'; orientation: string } | null;

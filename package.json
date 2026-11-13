@@ -1,7 +1,7 @@
 {
   "name": "kruemel-desktop",
   "productName": "Krümel",
-  "version": "0.14.0",
+  "version": "0.14.1",
   "private": true,
   "description": "Ein frecher Pixel-Klecks für deinen Mac-Desktop.",
   "main": "dist/main.cjs",

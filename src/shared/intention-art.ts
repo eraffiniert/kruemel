@@ -12,7 +12,22 @@ export function intentionGrid(action:RoomAction):PixelGrid{
  else if(action==='type'){b(2,2,12,8,ink);b(3,3,10,5,blue);b(7,10,2,2,ink);b(4,12,8,1,gold);}
  else if(action==='switch'){b(5,1,6,7,gold);b(4,3,8,4,gold);b(6,9,4,2,ink);b(7,11,2,1,ink);b(1,4,2,1,gold);b(13,4,2,1,gold);}
  else if(action==='play-toy'){b(4,2,8,10,gold);b(3,4,10,6,gold);b(6,3,1,8,ink);b(3,7,10,1,ink);}
- else{b(2,4,12,6,ink);b(4,3,8,8,ink);b(3,5,10,4,paper);b(6,4,4,6,blue);b(7,5,2,4,ink);}
+ else if(action==='paint'){b(2,5,10,7,paper);b(3,4,8,1,gold);b(3,8,2,2,blue);b(7,6,2,2,'#bd8c79');b(12,1,2,10,ink);b(11,2,3,4,gold);b(12,1,2,3,blue);}
+ else if(action==='water'){b(2,5,9,6,blue);b(1,4,3,4,ink);b(3,3,4,2,ink);b(10,6,4,2,blue);b(13,9,1,3,blue);}
+ else if(action==='toilet'){b(4,1,7,5,paper);b(2,6,12,4,ink);b(3,7,10,2,paper);b(5,10,6,3,paper);}
+ else if(action==='sit'){b(3,1,10,7,gold);b(2,8,12,3,ink);b(4,9,8,1,paper);b(3,11,2,3,gold);b(11,11,2,3,gold);}
+ else if(action==='watch-tv'){b(1,4,14,8,ink);b(3,5,9,5,blue);b(4,1,1,3,ink);b(5,2,5,1,ink);b(3,12,2,2,gold);b(11,12,2,2,gold);b(13,6,1,1,gold);}
+ else if(action==='feed-fish'){b(3,4,8,6,blue);b(2,5,10,4,blue);b(11,5,3,4,gold);b(5,3,4,1,gold);b(4,6,1,1,ink);b(6,10,3,1,gold);b(1,1,1,2,blue);}
+ else if(action==='guitar'){b(9,1,2,8,ink);b(8,0,4,3,gold);b(5,7,6,5,gold);b(3,9,9,4,gold);b(7,8,3,3,ink);b(9,3,1,8,paper);}
+ else if(action==='warm'){b(2,11,12,2,ink);b(5,5,7,6,gold);b(7,2,3,9,gold);b(4,7,2,4,'#c28364');b(8,7,2,4,paper);}
+ else if(action==='rabbit-feed'){b(5,4,6,7,'#d39c60');b(6,11,3,2,'#d39c60');b(7,1,2,4,ink);b(4,2,4,2,'#8faa70');b(9,1,3,2,'#8faa70');b(6,6,3,1,paper);}
+ else if(action==='rabbit-play'){b(4,6,8,6,paper);b(4,1,2,7,paper);b(10,0,2,8,paper);b(5,2,1,4,'#c99689');b(11,1,1,5,'#c99689');b(5,8,1,2,ink);b(10,8,1,2,ink);b(7,11,2,1,gold);}
+ else if(action==='stretch'){b(6,1,4,3,gold);b(7,4,2,6,ink);b(2,3,5,2,ink);b(9,3,5,2,ink);b(1,1,2,3,ink);b(13,1,2,3,ink);b(5,9,2,4,ink);b(9,9,2,4,ink);}
+ else if(action==='mirror'){b(4,1,8,10,gold);b(3,3,10,6,gold);b(5,2,6,7,blue);b(6,3,1,4,paper);b(7,10,2,3,gold);b(5,12,6,1,ink);}
+
  return g;
 }
 export function paintIntention(canvas:HTMLCanvasElement,action:RoomAction){const grid=intentionGrid(action);canvas.width=16;canvas.height=14;const c=canvas.getContext('2d')!;grid.forEach((row,y)=>row.forEach((color,x)=>{if(color){c.fillStyle=color;c.fillRect(x,y,1,1);}}));}
+
+export function hasIntention(action:RoomAction){return !['wander','admire'].includes(action);}
+export function intentionLabel(action:RoomAction){return ({read:'Ein Buch lesen',paint:'Ein Bild malen',bed:'Schlafen gehen',switch:'Licht einschalten',type:'Am Computer arbeiten',cook:'Etwas kochen','fetch-food':'Vorräte holen','eat-meal':'Essen',wash:'Waschen',bathe:'Baden',toilet:'Zur Toilette gehen',listen:'Musik hören',drink:'Etwas trinken',sit:'Hinsetzen',water:'Pflanzen gießen','feed-fish':'Fische füttern','watch-tv':'Fernsehen',warm:'Am Kamin aufwärmen',guitar:'Gitarre spielen','rabbit-feed':'Möhrchen füttern','rabbit-play':'Mit Möhrchen spielen',stretch:'Sich strecken',mirror:'In den Spiegel schauen',flush:'Spülen'}as Partial<Record<RoomAction,string>>)[action]??'Ein kleines Vorhaben';}

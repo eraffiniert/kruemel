@@ -48,3 +48,5 @@ canvas { display: block; image-rendering: pixelated; }
 
 #room-weather{margin:0;padding:4px 9px;font:9px/1.4 Menlo,monospace;color:#786c52;border-top:1px solid #d1bc91}#room-weather a{color:inherit}
 #pet-intent{position:absolute;z-index:24;pointer-events:none;background:#fff5dfeb;border:1px solid #8b936e;border-radius:5px;padding:3px 4px}#pet-intent canvas,#room-intent canvas{display:block;width:20px;height:18px;image-rendering:pixelated}#room-intent{padding:3px 4px}
+
+#room-remove{position:absolute;z-index:31;pointer-events:auto;width:18px;height:18px;border:1px solid #99896c;border-radius:50%;padding:0;background:#f4e8d3e8;color:#625744;font:15px/16px Menlo,monospace;box-shadow:0 1px 2px #302a2330;cursor:pointer}#room-remove:hover{background:#f1c3a5;color:#693f34}#room-remove:disabled{opacity:.5;cursor:default}#room-remove[hidden]{display:none}#room-intent{padding:3px;border-color:#b7a27c;border-radius:6px;box-shadow:0 1px 2px #302a2325}#room-intent:after{content:'';position:absolute;bottom:-4px;left:6px;width:4px;height:4px;background:#f4e7c7;border-bottom:1px solid #b7a27c;transform:skewY(-30deg)}#room-intent canvas{width:20px;height:18px}

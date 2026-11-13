@@ -1,3 +1,4 @@
+import { finishFurniture } from './furniture-finish.ts';
 import { householdGrid, decorateHome } from './household-art.ts';
 import type { FurnitureKind, HouseState, Souvenir } from './types.ts';
 import type { PixelGrid } from './pixels.ts';
@@ -48,24 +49,15 @@ export function roomGrid(house: HouseState, night: boolean): PixelGrid {
   for(let y=59;y<133;y+=8){const lean=Math.round((135-y)/22);box(lx-6+lean,y,12,3,SHADE);box(lx-6+lean,y,12,1,LIGHT);box(lx-5+lean,y+1,10,1,WOOD);}
   box(lx-11,134,6,2,SHADE);box(lx+5,134,6,2,SHADE);
   box(0, ROOM_HEIGHT - 5, ROOM_WIDTH, 5, INK); box(2, ROOM_HEIGHT - 5, ROOM_WIDTH - 4, 2, LIGHT); box(3, ROOM_HEIGHT - 2, ROOM_WIDTH - 6, 1, '#826348');
-  if (night) {
-    const tint = (color: string, warm = false) => { const rgb = [1,3,5].map(i => parseInt(color.slice(i,i+2),16)); return '#' + rgb.map((v,i) => Math.round(v * (warm ? .85 : .62) + [21,25,38][i] * (warm ? .15 : .38)).toString(16).padStart(2,'0')).join(''); };
-    grid.forEach((row,y) => row.forEach((c,x) => { if (c && !['#f5deb0','#f8ecc8'].includes(c)) grid[y][x] = tint(c); }));
-    if (house.lights !== 'off') for (const lamp of house.furniture.filter(f => f.kind === 'lamp' || f.kind === 'fireplace')) {
-      const scale = house.furnitureScale ?? .8, top = lamp.y - (lamp.kind === 'lamp' ? 25 : 15) * scale;
-      for (let y = Math.floor(top); y < ROOM_HEIGHT - 5; y++) {
-        const half = 7 + (y - top) * .55;
-        for (let x = Math.floor(lamp.x - half); x < lamp.x + half; x++) if (grid[y]?.[x]) {
-          const c = grid[y][x]!, rgb = [1,3,5].map(i => parseInt(c.slice(i,i+2),16));
-          const strength = .14 * Math.max(0, 1 - Math.abs(x - lamp.x) / (half + 1));
-          grid[y][x] = '#' + rgb.map((v,i) => Math.round(v * (1-strength) + [255,214,145][i] * strength).toString(16).padStart(2,'0')).join('');
-        }
-      }
-    }
-  }
+  // Hand-placed wall trim, plank grain, nail heads and woven daylight details.
+  for(let y=ROOM_WALL_FOOT+3;y<ROOM_HEIGHT-5;y+=8)for(let x=10+(y%3)*8;x<ROOM_WIDTH-10;x+=31){box(x,y,5,1,house.floor==='stone'?'#bbc1b2':'#e0b887');box(x+8,y+3,3,1,house.floor==='stone'?'#919f96':'#c18d5c');}
+  for(let x=12;x<ROOM_WIDTH-8;x+=12){box(x,ROOM_WALL_FOOT-1,1,1,'#6d5540');box(x+1,ROOM_WALL_FOOT-1,1,1,'#e8c38c');}
+  for(const x of[2,ROOM_WIDTH-4])for(let y=31;y<132;y+=18){box(x,y,1,7,'#c18e5d');box(x,y+2,1,2,'#edc890');}
+  for(const x of[wx-3,wx+34]){for(let y=39;y<61;y+=6){box(x+3,y,1,4,'#a96e6c');box(x+2,y,1,3,'#e2b29a');}box(x+1,62,4,1,'#f0cf96');}
+  box(wx+1,73,36,2,'#92714e');box(wx+2,73,34,1,'#d5b180');
   return decorateHome(grid);
 }
-export function furnitureGrid(kind: FurnitureKind, variant = 0, frameIndex = 0, night = false, hour = 12, minute = 0, style: HouseState['furnitureStyle'] = 'country',design='classic'): PixelGrid {
+function baseFurnitureGrid(kind: FurnitureKind, variant = 0, frameIndex = 0, night = false, hour = 12, minute = 0, style: HouseState['furnitureStyle'] = 'country',design='classic'): PixelGrid {
   const household=householdGrid(kind,design,variant,frameIndex,style);if(household)return household;
   if(design!=='classic'&&furnitureInfo(kind,design).design===design)return alternateFurniture(kind,design,variant,frameIndex,night,style);
   const info = furnitureInfo(kind), { grid, box, frame } = draw(info.width, info.height), w = info.width, h = info.height;
@@ -157,6 +149,7 @@ export function furnitureGrid(kind: FurnitureKind, variant = 0, frameIndex = 0, 
   }
   return grid;
 }
+export function furnitureGrid(kind: FurnitureKind,variant=0,frameIndex=0,night=false,hour=12,minute=0,style:HouseState['furnitureStyle']='country',design='classic'){return finishFurniture(baseFurnitureGrid(kind,variant,frameIndex,night,hour,minute,style,design),kind,style,design);}
 export function rabbitGrid(frameIndex = 0, action: 'idle' | 'hop' | 'eat' | 'sleep' | 'play' = 'idle'): PixelGrid {
   const { grid, box } = draw(20, 16), white = '#eee5ce', shade = '#cabda6';
   box(5, 7, 12, 7, INK); box(6, 7, 10, 6, white); box(3, 9, 4, 4, white); box(15, 8, 3, 5, white);

@@ -1,12 +1,13 @@
+import { roomBounds, utilityZone } from './room-layout.ts';
 import type { Furnishing, HouseState, HouseZone, Rect, RoomAction } from '../shared/types.ts';
-import { clampFurniture, FURNITURE_SCALE as S, furnitureInfo, furnitureTop, furnitureSeat, ROOM_FLOOR } from './house.ts';
+import { clampFurniture, clampZoneFurniture, FURNITURE_SCALE as S, furnitureInfo, furnitureTop, furnitureSeat, ROOM_FLOOR } from './house.ts';
 export interface Portal extends Rect { to:HouseZone; x:number; y:number; foot:{x:number;y:number}; climb?:boolean }
 export const portals=(zone:HouseZone):Portal[]=>zone==='home'?[
  {x:9,y:35,width:29,height:56,to:'garden',foot:{x:24,y:94}},
  {x:83,y:40,width:25,height:52,to:'kitchen',foot:{x:95,y:97}},
  {x:128,y:40,width:25,height:52,to:'bathroom',foot:{x:140,y:97}},
  {x:222,y:34,width:27,height:103,to:'attic',foot:{x:235,y:132},climb:true},
-]:[{x:zone==='attic'?10:6,y:zone==='attic'?105:zone==='garden'?77:35,width:32,height:zone==='attic'?31:58,to:'home',foot:{x:24,y:zone==='attic'||zone==='garden'?132:97},climb:zone==='attic'}];
+]:[{x:zone==='attic'?10:utilityZone(zone)?roomBounds(zone).x+5:6,y:zone==='attic'?105:zone==='garden'?77:42,width:32,height:zone==='attic'?31:58,to:'home',foot:{x:utilityZone(zone)?roomBounds(zone).x+20:24,y:zone==='attic'||zone==='garden'?132:103},climb:zone==='attic'}];
 export function usePoint(item:Furnishing,action:RoomAction,house:HouseState){
  const info=furnitureInfo(item),seat=furnitureSeat(item);
  if(seat&&['sit','read','stretch','eat-meal','drink'].includes(action))return {...seat,facing:1};
@@ -21,7 +22,7 @@ export function usePoint(item:Furnishing,action:RoomAction,house:HouseState){
  return{x:Math.max(15,Math.min(241,item.x+side*(info.width*S*.5+8))),y:Math.max(98,Math.min(ROOM_FLOOR,item.y+3)),facing:-side};
 }
 export function placement(item:Furnishing,house:HouseState,zone:HouseZone){
- const {supportId:_old,...plain}=item;let next=clampFurniture(plain);const info=furnitureInfo(next),w=info.width*S;
+ const {supportId:_old,...plain}=item;let next=clampZoneFurniture(plain,zone);const info=furnitureInfo(next),w=info.width*S;
  // Tabletop items snap only to a real support surface, otherwise stay on the floor.
  if(['computer','tea-set','cookie-jar'].includes(item.kind)){
   const support=house.furniture.find(f=>f.id!==item.id&&['desk','table','counter'].includes(f.kind)&&Math.abs(f.x-item.x)<furnitureInfo(f).width*S*.45&&Math.abs(item.y-furnitureTop(f))<15);

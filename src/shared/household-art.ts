@@ -1,3 +1,4 @@
+import { roomBounds } from '../core/room-layout.ts';
 import type { FurnitureKind, HouseState, HouseZone } from './types.ts';
 import type { PixelGrid } from './pixels.ts';
 import { furnitureInfo, ROOM_WIDTH as W, ROOM_HEIGHT as H } from '../core/house.ts';
@@ -35,6 +36,24 @@ export function householdGrid(kind:FurnitureKind,design:string,variant:number,ph
  }else{
   frame(1,1,w-2,4,wood);box(3,5,2,4,ink);box(w-5,5,2,4,ink);frame(4,4,w-8,h-6,enamel);box(6,5,2,h-9,light);box(5,h-7,w-10,2,'#91a99b');for(let x=6;x<w-6;x+=3)box(x,h-3,1,2,edge);
  }
+ // Alternate constructions have their own silhouettes and hardware.
+ const clear=()=>grid.forEach(row=>row.fill(null));
+ const oval=(cx:number,cy:number,rx:number,ry:number,c:string)=>{for(let yy=Math.floor(cy-ry);yy<=cy+ry;yy++)for(let xx=Math.floor(cx-rx);xx<=cx+rx;xx++)if(((xx-cx)/rx)**2+((yy-cy)/ry)**2<=1)box(xx,yy,1,1,c);};
+ if(kind==='fridge'&&design==='retro'){
+  clear();frame(2,4,w-4,h-7,ink);box(4,2,w-8,2,ink);box(6,1,w-12,1,ink);box(3,6,w-6,h-11,enamel);box(5,3,w-10,3,enamel);box(6,3,w-12,1,light);box(4,7,1,h-15,'#e5e7cc');box(4,15,w-8,2,'#9aaa96');box(5,15,w-10,1,light);box(w-11,9,7,2,'#9d8c6d');box(w-10,9,5,1,'#efdbb1');box(w-11,23,7,2,'#9d8c6d');box(w-10,23,5,1,'#efdbb1');box(10,5,7,2,'#92a790');box(12,5,3,1,light);box(5,h-6,w-10,2,'#8c9b8a');feet();
+ }else if(kind==='counter'&&design==='island'){
+  clear();frame(1,3,w-2,5,'#e6dbc0');box(2,3,w-4,1,light);frame(4,8,w-8,h-11,wood);for(const xx of[6,w/2+1]){frame(xx,10,w/2-8,5,edge);box(xx+4,11,5,1,ink);frame(xx,16,w/2-8,h-20,edge);}box(3,h-4,w-6,2,ink);for(const xx of[4,w-7])box(xx,h-3,3,3,ink);box(8,0,13,3,'#bca37a');box(9,0,11,1,'#ead8ad');box(w-12,0,5,3,'#91a883');box(w-11,0,2,1,'#bfcf9d');
+ }else if(kind==='stove'&&design==='hearth'){
+  frame(1,0,w-2,6,wood);box(3,1,w-6,1,edge);for(const xx of[4,9,w-10,w-5]){box(xx,8,2,3,'#7b6c51');box(xx,8,1,1,'#ead2a2');}frame(4,14,w-8,h-20,'#6b6857');frame(6,16,w-12,h-24,'#81917b');box(7,17,w-14,1,'#b4c3a4');box(8,12,w-16,2,edge);box(4,h-7,w-8,1,'#d5bd8a');
+ }else if(kind==='sink'&&design==='basin'){
+  clear();box(w/2-2,12,4,h-14,wood);box(w/2-5,h-3,10,3,edge);oval(w/2,11,w/2-1,6,ink);oval(w/2,10,w/2-2,4,light);oval(w/2,9,w/2-4,2,'#93b1ac');box(w/2+4,1,2,8,'#809b91');box(w/2-1,0,7,2,edge);box(w/2-2,2,2,3,'#a9c1b1');box(5,10,4,1,'#e9f0d9');
+ }else if(kind==='toilet'&&design==='vintage'){
+  clear();frame(3,1,w-6,8,wood);frame(5,3,w-10,4,enamel);box(6,3,w-12,1,light);box(w-5,6,1,12,edge);box(w-6,15,3,2,edge);box(w/2-1,9,2,7,'#9ba798');oval(w/2,20,w/2-2,6,ink);oval(w/2,19,w/2-3,4,light);oval(w/2,18,w/2-6,2,'#8eaaa1');box(w/2-4,23,8,7,enamel);box(w/2-2,24,2,5,light);box(5,h-3,w-10,3,light);
+ }else if(kind==='mirror'&&design==='round'){
+  clear();oval(w/2,h/2-1,w/2-1,h/2-2,ink);oval(w/2,h/2-1,w/2-2,h/2-3,edge);oval(w/2,h/2-1,w/2-4,h/2-5,'#8caeae');box(7,6,2,10,'#dce6ce');box(9,5,1,5,'#edf0d7');box(w-8,11,1,6,'#b4d1c5');box(w/2-3,h-3,6,2,wood);
+ }else if(kind==='towel'&&design==='rack'){
+  clear();for(const xx of[2,w-4]){box(xx,1,2,h-1,wood);box(xx,1,1,h-2,edge);}for(const yy of[5,14,h-2]){frame(0,yy,w,3,wood);box(1,yy,w-2,1,edge);}for(const xx of[5,12,19]){oval(xx,3,3,3,enamel);box(xx-1,2,2,2,light);}frame(7,9,11,h-10,enamel);box(8,10,2,h-13,light);box(8,h-5,9,2,'#91a99b');for(let xx=8;xx<18;xx+=3)box(xx,h-2,1,2,edge);
+ }
  return grid;
 }
 function door(box:ReturnType<typeof painter>['box'],frame:ReturnType<typeof painter>['frame'],x:number,icon:'pot'|'bath'|'home'){
@@ -45,14 +64,19 @@ function door(box:ReturnType<typeof painter>['box'],frame:ReturnType<typeof pain
 }
 export function decorateHome(grid:PixelGrid){const p=painter(W,H);p.grid.forEach((row,y)=>row.forEach((_,x)=>row[x]=grid[y][x]));door(p.box,p.frame,83,'pot');door(p.box,p.frame,128,'bath');return p.grid;}
 export function utilityRoomGrid(house:HouseState,zone:'kitchen'|'bathroom',night:boolean){
- const{grid,box,frame}=painter(W,H),bath=zone==='bathroom',wall=bath?'#c5d9cd':house.wallpaper==='sage'?'#d3d8af':'#eee0bc';
- box(0,20,W,H-20,'#4d4b41');box(3,24,W-6,H-29,wall);
- for(let y=31;y<91;y+=11)for(let x=5;x<W-5;x+=14){box(x,y,13,1,bath?'#a1bcb3':'#d6c8a5');box(x,y,1,10,bath?'#b1c9bd':'#e1d1ad');if((x+y)%3===0)box(x+4,y+4,2,2,'#eff1d5');}
- box(3,92,W-6,47,bath?'#9fb5ab':'#c2a47d');for(let y=94;y<138;y+=9)for(let x=4;x<W-5;x+=15){box(x,y,14,1,bath?'#809b94':'#a18669');box(x,y,1,8,bath?'#b5c7ba':'#dbc09a');box(x+3,y+2,8,1,bath?'#afc2b7':'#d0b58e');}
- box(2,89,W-4,4,'#9b876a');box(3,89,W-6,1,'#e5cda1');box(0,20,W,4,'#826b54');box(3,21,W-6,1,'#dfc398');door(box,frame,6,'home');
- frame(180,36,40,35,'#b28d63');frame(183,39,34,27,night?'#34455b':'#bad4c5');box(199,39,2,27,'#ad8b65');box(183,52,34,2,'#ad8b65');box(180,69,40,3,'#d7b687');
- if(bath){box(176,34,3,37,'#b8c5b6');box(219,34,3,37,'#b8c5b6');for(const x of[177,220]){box(x,36,1,31,'#e1e5cc');}}
- else{box(176,34,6,34,'#cfa796');box(218,34,6,34,'#cfa796');box(177,35,1,30,'#e4c7aa');box(219,35,1,30,'#e4c7aa');}
- box(0,H-5,W,5,'#4d4b41');box(2,H-5,W-4,2,'#d5b78a');return grid;
+ const {grid,box,frame}=painter(W,H),b=roomBounds(zone),bath=zone==='bathroom',x=b.x,r=b.x+b.width,top=b.y;
+ const wall=bath?'#d9e3d1':house.wallpaper==='sage'?'#d8dfb7':house.wallpaper==='night'?'#c3d0d4':'#f0e1bc';
+ frame(x,top,b.width,b.height,'#b49a77');box(x+3,top+5,b.width-6,61,wall);
+ for(let yy=top+9;yy<99;yy+=10)for(let xx=x+4;xx<r-5;xx+=13){box(xx,yy,12,1,bath?'#aec4b5':'#d9cba6');box(xx,yy,1,9,bath?'#c3d4c0':'#e7d8b5');if((xx+yy)%5===0){box(xx+4,yy+3,3,2,bath?'#9eb9aa':'#d2b58f');box(xx+5,yy+3,1,1,'#f6edcf');}}
+ box(x+3,100,b.width-6,39,bath?'#b1c7bd':'#d1b085');
+ for(let yy=102;yy<138;yy+=9)for(let xx=x+4;xx<r-4;xx+=14){box(xx,yy,13,1,bath?'#8aa79d':'#ae8b67');box(xx,yy,1,8,bath?'#c8d5c4':'#e1c79d');box(xx+3,yy+2,7,1,bath?'#c1d2c3':'#dcbf95');if(bath&&(xx+yy)%4===0)box(xx+5,yy+4,3,2,'#a0bdb2');}
+ box(x+2,97,b.width-4,4,'#9f896a');box(x+3,97,b.width-6,1,'#ead3a6');box(x,top,b.width,5,'#786650');box(x+2,top+1,b.width-4,1,'#e0c395');
+ door(box,frame,x+5,'home');
+ const wx=r-54;frame(wx,top+10,38,33,'#a88764');frame(wx+3,top+13,32,25,night?'#34455b':'#b8d9cf');box(wx+18,top+13,2,25,'#ad8b65');box(wx+3,top+24,32,2,'#ad8b65');box(wx-1,top+41,40,3,'#dbbc8d');box(wx,top+41,38,1,'#f1d8a8');
+ if(night){box(wx+25,top+16,4,4,'#e8dbac');box(wx+27,top+14,4,4,'#34455b');box(wx+8,top+31,1,1,'#e8dbac');}
+ for(const cx of[wx-3,wx+35]){box(cx,top+9,5,31,bath?'#c5d7c5':'#c39b87');box(cx+1,top+10,1,26,bath?'#eff0d9':'#ebc9a4');box(cx,top+32,5,2,'#d7be94');}
+ if(!bath){box(x+51,top+9,45,3,'#997553');box(x+52,top+9,43,1,'#ddbc8c');for(let i=0;i<4;i++){box(x+57+i*9,top+13,1,3,'#715d48');box(x+55+i*9,top+16,5,5,['#879f83','#c29376','#b4c5af','#d1b278'][i]);box(x+56+i*9,top+16,3,1,'#ead9b5');}}
+ else{box(x+56,top+10,32,2,'#a7baac');for(const cx of[x+61,x+76]){box(cx,top+12,7,17,'#f0e6cb');box(cx+1,top+13,1,14,'#d5d0b5');box(cx,top+25,7,2,'#a1b8a8');}}
+ for(const xx of[x,r-4]){box(xx,top,4,b.height,'#786650');box(xx+1,top+4,1,b.height-10,'#d9bd93');}box(x,H-5,b.width,5,'#4d4b41');box(x+2,H-5,b.width-4,2,'#ddbd8e');box(x+3,H-2,b.width-6,1,'#957858');for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++)if(xx<x||xx>=r||yy<top)grid[yy][xx]=null;return grid;
 }
-export const windowPanes=(zone:HouseZone)=>zone==='home'?[{x:177,y:40,width:14,height:13},{x:193,y:40,width:13,height:13},{x:177,y:55,width:14,height:12},{x:193,y:55,width:13,height:12}]:zone==='attic'?[{x:156,y:33,width:14,height:13},{x:173,y:33,width:15,height:13},{x:156,y:48,width:14,height:12},{x:173,y:48,width:15,height:12}]:zone==='garden'?[]:[{x:183,y:39,width:16,height:13},{x:201,y:39,width:16,height:13},{x:183,y:54,width:16,height:12},{x:201,y:54,width:16,height:12}];
+export const windowPanes=(zone:HouseZone)=>zone==='home'?[{x:177,y:40,width:14,height:13},{x:193,y:40,width:13,height:13},{x:177,y:55,width:14,height:12},{x:193,y:55,width:13,height:12}]:zone==='attic'?[{x:156,y:33,width:14,height:13},{x:173,y:33,width:15,height:13},{x:156,y:48,width:14,height:12},{x:173,y:48,width:15,height:12}]:zone==='garden'?[]:(()=>{const b=roomBounds(zone),x=b.x+b.width-51,y=b.y+13;return[{x,y,width:15,height:11},{x:x+17,y,width:15,height:11},{x,y:y+13,width:15,height:12},{x:x+17,y:y+13,width:15,height:12}];})();

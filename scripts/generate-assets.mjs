@@ -1,7 +1,9 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile as writeRaw, rename, rm } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
 import { pixelGrid } from '../src/shared/pixels.ts';
 
+// Replace generated files atomically; File Provider can hold an old asset open.
+async function writeFile(target,data){const temp=new URL('.'+target.pathname.split('/').at(-1)+'.build-'+process.pid,target);try{await writeRaw(temp,data);await rename(temp,target);}finally{await rm(temp,{force:true}).catch(()=>{});}}
 const assetRoot = new URL('../assets/', import.meta.url);
 await mkdir(assetRoot, { recursive: true });
 

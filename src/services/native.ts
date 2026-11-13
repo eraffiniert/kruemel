@@ -24,6 +24,7 @@ export class NativeBridge extends EventEmitter {
             const frame = value.frame as NativeFrame;
             if (!Array.isArray(frame.windows) || !Array.isArray(frame.screens) || !frame.permissions) continue;
             this.frame = frame; this.emit('world', frame);
+          } else if(value.type==='layout-invalidated'){this.emit('layout-invalidated');
           } else if(value.type==='music'){const frame=parseMusicFrame(value.frame);if(frame)this.emit('music',frame);
           } else if (value.type === 'response' && typeof value.id === 'string') {
             const pending = this.pending.get(value.id);

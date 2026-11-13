@@ -21,5 +21,10 @@ export function evolveHouse(grid:PixelGrid,tier:number,color:Settings['houseColo
  if(tier>=4){for(let y=9;y<18;y++){const span=Math.min(10,y-7);box(32-span,y,span*2,1,wood);box(33-span,y,span*2-2,1,roof);}box(24,17,16,2,ink);box(26,18,12,8,wood);box(28,19,8,5,night?'#ecd28a':'#b4d2cb');box(31,19,1,5,wood);box(28,21,8,1,wood);box(25,25,14,1,edge);}
  if(tier>=5){box(31,0,2,5,wood);box(30,1,4,2,light);box(31,0,2,4,light);for(const[x,y]of[[7,29],[55,29],[9,47],[53,47]]){box(x,y,2,2,'#e0be77');box(x+1,y-1,1,4,'#e0be77');}box(28,19,8,5,night?'#f6da9b':'#b4d2cb');box(31,19,2,5,light);box(29,21,6,1,light);for(const x of[4,59]){box(x,29,1,14,'#648768');for(let y=30;y<42;y+=4)box(x-1,y,3,2,'#91ac79');}}
  if(!front){box(26,51,12,1,'#ac9975');box(28,49,8,1,'#bdac86');}
+ for(let y=29;y<51;y+=6)for(const x of[11,47]){box(x,y,5,1,edge);box(x+2,y+2,3,1,wood);}
+ for(const x of[10,52]){box(x,29,1,1,light);box(x,47,1,1,'#655b45');}
+ for(let y=11;y<24;y+=5){const span=Math.floor((y-5)*1.35);for(let x=34-span;x<30+span;x+=7){if(grid[y]?.[x]){box(x,y,3,1,roof);box(x+1,y+1,2,1,edge);}}}
+ if(tier>=1){box(9,46,1,6,'#718b61');box(8,47,3,2,'#a4b77b');box(7,46,2,1,'#d9a397');}
+ if(tier>=2)for(const x of[13,45]){box(x,48,1,1,'#695a42');box(x+2,48,5,1,'#bc9970');}
  return grid;
 }

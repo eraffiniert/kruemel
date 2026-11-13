@@ -260,6 +260,8 @@ func handle(_ command: [String: Any]) {
     case "capture-display":
         if #available(macOS 14.0, *) { Task { await captureDisplay(command, id: id) } }
         else { emit(["type": "response", "id": id, "error": "macos-version"] ) }
+    case "app-layout": startLayoutMonitor();appLayout(command,id:id)
+    case "app-layout-stop": stopLayoutMonitor();emit(["type":"response","id":id,"ok":true])
     case "location":
         WeatherLocation.shared.request { result in var response=result;response["type"]="response";response["id"]=id;emit(response) }
     case "music":

@@ -62,7 +62,7 @@ export class Motion {
     const nextClimb = oldClimb ? world.surfaces.find(surface => surface.id === oldClimb.id)
       ?? (oldClimb.windowId !== undefined ? world.surfaces.find(surface => surface.windowId === oldClimb.windowId) : undefined) : undefined;
     const next = world.surfaces.find(surface => surface.id === this.supportId)
-      ?? (old?.windowId ? world.surfaces.find(surface => surface.windowId === old.windowId && this.x >= surface.x && this.x <= surface.right) : undefined);
+      ?? (old?.windowId&&old.kind!=='content' ? world.surfaces.find(surface => surface.kind!=='content'&&surface.windowId === old.windowId && this.x >= surface.x && this.x <= surface.right) : undefined);
     this.world = world;
     if (this.mode === 'climb' && this.climb) {
       if (!nextClimb) { this.climb = null; this.mode = 'fall'; this.pose = 'fall'; this.vx = this.vy = 0; }
@@ -169,7 +169,7 @@ export class Motion {
   }
   climbTo(id: string): boolean {
     const target = this.world.surfaces.find(surface => surface.id === id);
-    if (!target?.frame || !this.support || target.y >= this.y || target.frame.y + target.frame.height < this.y - 12) return false;
+    if (target?.kind==='content'||!target?.frame || !this.support || target.y >= this.y || target.frame.y + target.frame.height < this.y - 12) return false;
     const leftSide = target.frame.x - this.body.footHalfWidth - 2;
     const rightSide = target.frame.x + target.frame.width + this.body.footHalfWidth + 2;
     const side = Math.abs(this.x - leftSide) < Math.abs(this.x - rightSide) ? leftSide : rightSide;
@@ -187,7 +187,7 @@ export class Motion {
     if (!candidates.length) { this.hop(); return; }
     const target = candidates[Math.floor(this.random() * candidates.length)];
     this.homeGoal = false;
-    if (target.windowId && this.random() < .18 && this.hangFrom(target.windowId)) return;
+    if (target.kind!=='content'&&target.windowId && this.random() < .18 && this.hangFrom(target.windowId)) return;
     if (this.random() < .25 && this.climbTo(target.id)) return;
     this.jumpTo(target.id, target.x + (target.right - target.x) * (.25 + this.random() * .5));
   }

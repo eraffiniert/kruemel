@@ -4,14 +4,15 @@ import { usePoint } from './rooms.ts';
 interface Step {id:string;action:RoomAction;duration:number}
 /** Finite, spatial actions. Plans reference instance IDs and recheck moved targets. */
 export class RoomLife {
+ bounds={left:15,right:ROOM_WIDTH-15,top:98,bottom:134};
  x=ROOM_WIDTH/2;y=ROOM_FLOOR;target=ROOM_WIDTH/2;targetY=ROOM_FLOOR;action:RoomAction='wander';elapsed=0;age=0;facing=1;targetItem:string|null=null;
  private arrived=0;private house:HouseState|null=null;private steps:Step[]=[];private completed:{action:RoomAction;id:string}|null=null;
  private pending:RoomAction='wander';private duration=8;carryingBook=false;private returningBook=false;private toiletAt=-600;
  private random:()=>number;
  constructor(random=Math.random){this.random=random;}
- enter(x=ROOM_WIDTH/2,y=ROOM_FLOOR){this.x=this.target=Math.max(15,Math.min(ROOM_WIDTH-15,x));this.y=this.targetY=y;this.action=this.pending='wander';this.carryingBook=false;this.returningBook=false;this.steps=[];this.targetItem=null;this.elapsed=this.age=this.arrived=0;}
- walkTo(x:number,y=ROOM_FLOOR){this.target=Math.max(15,Math.min(ROOM_WIDTH-15,x));this.targetY=y;this.action=this.pending='wander';this.carryingBook=false;this.returningBook=false;this.targetItem=null;this.steps=[];this.elapsed=this.arrived=0;}
- private start(step:Step,house:HouseState){const item=house.furniture.find(f=>f.id===step.id);if(!item){this.walkTo(this.x);return;}const p=usePoint(item,step.action,house);this.targetItem=item.id;this.target=p.x;this.targetY=p.y;this.pending=step.action;this.action='wander';this.duration=step.duration;this.elapsed=this.arrived=0;}
+ enter(x=ROOM_WIDTH/2,y=ROOM_FLOOR){this.x=this.target=Math.max(this.bounds.left,Math.min(this.bounds.right,x));this.y=this.targetY=y;this.action=this.pending='wander';this.carryingBook=false;this.returningBook=false;this.steps=[];this.targetItem=null;this.elapsed=this.age=this.arrived=0;}
+ walkTo(x:number,y=ROOM_FLOOR){this.target=Math.max(this.bounds.left,Math.min(this.bounds.right,x));this.targetY=y;this.action=this.pending='wander';this.carryingBook=false;this.returningBook=false;this.targetItem=null;this.steps=[];this.elapsed=this.arrived=0;}
+ private start(step:Step,house:HouseState){const item=house.furniture.find(f=>f.id===step.id);if(!item){this.walkTo(this.x);return;}const p=usePoint(item,step.action,house);this.targetItem=item.id;this.target=Math.max(this.bounds.left,Math.min(this.bounds.right,p.x));this.targetY=Math.max(this.bounds.top,Math.min(this.bounds.bottom,p.y));this.pending=step.action;this.action='wander';this.duration=step.duration;this.elapsed=this.arrived=0;}
  interact(item:Furnishing,house=this.house,action=furnitureAction(item)??'admire'){
   if(item.kind==='desk'&&item.design!=='easel'){const device=house?.furniture.find(f=>f.kind==='computer'&&f.supportId===item.id);if(device){item=device;action='type';}}
   house=house??{wallpaper:'linen',floor:'oak',furniture:[item]};this.house=house;this.steps=[];this.carryingBook=false;this.returningBook=false;
@@ -29,7 +30,7 @@ export class RoomLife {
   this.steps=sequence.filter(s=>s.item).map(s=>({id:s.item!.id,action:s.action as RoomAction,duration:s.duration}));const step=this.steps.shift();if(step)this.start(step,house);
  }
  before(item:Furnishing,action:RoomAction){if(!this.house||!this.targetItem)return;this.steps.unshift({id:this.targetItem,action:this.pending,duration:this.duration});this.start({id:item.id,action,duration:.7},this.house);}
- get intention(){return this.pending;}
+ get intention(){return this.pending==='admire'&&this.steps.some(s=>s.action==='read')?'read':this.pending;}
  get moving(){return Math.hypot(this.target-this.x,this.targetY-this.y)>.3;}
  get resting(){return this.action==='bed'&&!this.moving;}
  get busy(){return this.steps.length>0||!!this.targetItem&&this.arrived<this.duration;}
@@ -39,7 +40,7 @@ export class RoomLife {
   const bed=house.furniture.find(f=>f.kind==='bed');
   if(asleep&&bed&&this.pending!=='bed'){this.steps=[];this.start({id:bed.id,action:'bed',duration:Infinity},house);}
   else if(!asleep&&this.pending==='bed')this.walkTo(ROOM_WIDTH/2);
-  if(this.targetItem){const item=house.furniture.find(f=>f.id===this.targetItem);if(!item){this.walkTo(this.x);return;}const p=usePoint(item,this.pending,house);this.target=p.x;this.targetY=p.y;}
+  if(this.targetItem){const item=house.furniture.find(f=>f.id===this.targetItem);if(!item){this.walkTo(this.x);return;}const p=usePoint(item,this.pending,house);this.target=Math.max(this.bounds.left,Math.min(this.bounds.right,p.x));this.targetY=Math.max(this.bounds.top,Math.min(this.bounds.bottom,p.y));}
   if(this.moving){const dx=this.target-this.x,dy=this.targetY-this.y,d=Math.hypot(dx,dy),step=Math.min(d,dt*30);if(Math.abs(dx)>.3)this.facing=dx>0?1:-1;this.x+=dx/d*step;this.y+=dy/d*step;this.arrived=0;this.action='wander';if(d-step<=.3){this.x=this.target;this.y=this.targetY;this.action=this.pending;}return;}
   this.x=this.target;this.y=this.targetY;this.action=this.pending;this.arrived+=dt;
   if(this.targetItem){const item=house.furniture.find(f=>f.id===this.targetItem)!;this.facing=usePoint(item,this.pending,house).facing;}

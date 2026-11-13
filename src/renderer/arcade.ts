@@ -13,7 +13,7 @@ const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(
 const glyphs:Record<TreatKind,GlyphKind>={cookie:'cookie',gold:'cookie',pepper:'pepper',time:'time',heart:'heart',gem:'gem',magnet:'magnet',ice:'ice',bomb:'bomb'};
 const names:Record<TreatKind,string>={cookie:'+1 Punkt',gold:'+3 Punkte',pepper:'Hatschi! Ein Leben',time:'+3 Sekunden',heart:'Ein Herz dazu',gem:'+5 Punkte',magnet:'Magnet für 7 Sekunden',ice:'Brrr! 3 Sekunden verloren',bomb:'Auweia! Leben und Punkte'};
 export class Arcade {
-  app!:Application;ready=false;mode:GameKind='catch';paused=false;visible=false;readonly catchGame=new CatchGame(640,400);readonly jumpGame=new JumpGame(640,400);readonly flightGame=new FlightGame(640,400);private plane=new Sprite();
+  app!:Application;ready=false;mode:GameKind='catch';paused=false;visible=false;readonly catchGame=new CatchGame(640,400);readonly jumpGame=new JumpGame(640,400);readonly flightGame=new FlightGame(640,400);private plane=new Sprite();private planeBack=new Sprite();
   private root=new Container();private background=new Graphics();private platforms=new Graphics();private player=new PixelPet(2.1);private shadow=makeShadow();private objects=new Map<string,Sprite>();private particles:{sprite:Sprite;life:number;vx:number}[]=[];
   private ticket:GameTicket|null=null;private finishing=false;private keys=new Set<string>();private pose:Pose='idle';private poseUntil=0;private bonusUntil=0;private sounds:SoundBank;
   constructor(private bridge:DesktopBridge,private state:()=>PetState,private notice:(text:string)=>void){this.sounds=new SoundBank(()=>state().settings,()=>state().paused);}
@@ -29,7 +29,7 @@ export class Arcade {
       this.player.visible=avatarIsAt(next,'game')&&this.game.running&&!this.finishing&&this.visible;if(this.ready)this.app.render();
     });
     this.app=new Application();await this.app.init({width:640,height:400,backgroundAlpha:0,antialias:false,resolution:devicePixelRatio||1,autoDensity:true,roundPixels:true,preference:'webgl'});
-    this.root.sortableChildren=true;this.app.stage.addChild(this.root);this.root.addChild(this.background,this.platforms,this.shadow,this.player,this.plane);this.plane.zIndex=11;this.plane.anchor.set(.5,.5);this.plane.scale.set(1.8);this.plane.visible=false;this.player.zIndex=10;this.shadow.zIndex=2;
+    this.root.sortableChildren=true;this.app.stage.addChild(this.root);this.root.addChild(this.background,this.platforms,this.shadow,this.planeBack,this.player,this.plane);this.planeBack.zIndex=9;this.planeBack.anchor.set(.5,.5);this.planeBack.scale.set(1.8);this.plane.zIndex=11;this.plane.anchor.set(.5,.5);this.plane.scale.set(1.8);this.plane.visible=false;this.player.zIndex=10;this.shadow.zIndex=2;
     $('game-stage').prepend(this.app.canvas);this.app.ticker.maxFPS=30;this.app.ticker.add(t=>this.tick(Math.min(.05,t.deltaMS/1000)));this.app.ticker.stop();this.ready=true;
     this.app.canvas.addEventListener('pointermove',e=>{const r=this.app.canvas.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width;if(this.mode==='catch')this.catchGame.moveTo(x);else if(this.mode==='jump')this.jumpGame.aim(x);});
     this.app.canvas.addEventListener('pointerdown',()=>{if(this.mode==='flight'&&!this.paused)this.flightGame.flap();});
@@ -93,7 +93,7 @@ export class Arcade {
       this.background.clear().rect(0,0,640,400).fill(night?'#34465b':weatherKind(weather)==='rain'?'#9bb8bf':'#bdddd0');
       for(let i=0;i<7;i++){const x=((i*113-game.age*13)%760+760)%760-60,y=45+(i*53)%270;this.background.rect(x,y,53,8).fill({color:night?'#718391':'#eff1d9',alpha:.65}).rect(x+9,y-6,31,6).fill({color:night?'#718391':'#eff1d9',alpha:.65});}
       for(const o of game.obstacles)for(const [y,h]of [[0,o.center-o.gap/2],[o.center+o.gap/2,400-o.center-o.gap/2]]){this.platforms.rect(o.x,y,44,h).fill('#769585').rect(o.x+3,y,5,h).fill('#a9bea2').rect(o.x+38,y,4,h).fill('#536e66');const cap=y===0?h-8:y;this.platforms.rect(o.x-4,cap,52,8).fill('#526e61').rect(o.x-2,cap+1,48,2).fill('#b8ca9f');}
-      const angle=Math.max(-.25,Math.min(.4,game.vy/700));this.player.configure(.82,{palette:state.settings.palette,hat:state.settings.hat,stage:levelInfo(state.xp).stage,outfit:state.settings.outfit});this.player.position.set(game.playerX-5,game.playerY+9);this.player.animate('sit',this.paused?0:dt,1,'quarter');this.player.rotation=angle;this.player.alpha=1;this.plane.texture=gridTexture(planeGrid(Math.floor(game.age*18)%2),`flight-plane:${Math.floor(game.age*18)%2}`);this.plane.position.set(game.playerX+3,game.playerY+4);this.plane.rotation=angle;
+      const angle=Math.max(-.25,Math.min(.4,game.vy/700));this.player.configure(1.5,{palette:state.settings.palette,hat:state.settings.hat,stage:levelInfo(state.xp).stage,outfit:state.settings.outfit});this.player.position.set(game.playerX-5,game.playerY+16);this.player.animate('idle',this.paused?0:dt,1,'quarter');this.player.rotation=angle;this.player.alpha=1;this.plane.texture=gridTexture(planeGrid(Math.floor(game.age*18)%2,'front'),`flight-plane-front:${Math.floor(game.age*18)%2}`);this.plane.position.set(game.playerX+3,game.playerY+4);this.plane.rotation=angle;this.planeBack.texture=gridTexture(planeGrid(Math.floor(game.age*18)%2,'back'),`flight-plane-back:${Math.floor(game.age*18)%2}`);this.planeBack.position.copyFrom(this.plane.position);this.planeBack.rotation=angle;
       if(weather&&weatherKind(weather)!=='clear')for(let i=0;i<20;i++){const x=(i*37+game.age*12)%640,y=(i*71+game.age*45)%400;this.background.rect(x,y,2,weatherKind(weather)==='snow'?2:5).fill({color:'#e8eee1',alpha:.5});}
       if(!game.running&&game.age>0){this.platforms.rect(game.playerX-27,Math.max(15,Math.min(382,game.playerY)),54,3).fill('#c3b497');}
     }else{
@@ -107,7 +107,7 @@ export class Arcade {
     }
     if(this.mode==='catch')this.player.alpha=1;if(this.mode!=='flight')this.player.rotation=0;
     this.player.visible=avatarIsAt(this.avatar,'game')&&this.game.running&&this.visible&&!this.finishing&&!state.paused;
-    this.plane.visible=this.mode==='flight'&&this.player.visible;
+    this.plane.visible=this.planeBack.visible=this.mode==='flight'&&this.player.visible;
     const rect=this.app.canvas.getBoundingClientRect(),footY=this.mode==='flight'?this.flightGame.playerY+14:this.mode==='jump'?this.jumpGame.playerY-this.jumpGame.cameraY:385;
     if(rect.width&&rect.height)this.lastOrigin={x:Math.max(0,Math.min(innerWidth-42,rect.x+this.game.playerX/640*rect.width-20)),y:Math.max(0,Math.min(innerHeight-64,rect.y+footY/400*rect.height-50)),width:40,height:62};
     this.shadow.visible=this.shadow.visible&&this.player.visible;
