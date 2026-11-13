@@ -1,3 +1,4 @@
+import { householdGrid, decorateHome } from './household-art.ts';
 import type { FurnitureKind, HouseState, Souvenir } from './types.ts';
 import type { PixelGrid } from './pixels.ts';
 import { furnitureInfo, ROOM_HEIGHT, ROOM_WIDTH, ROOM_WALL_FOOT, ROOM_LADDER_X } from '../core/house.ts';
@@ -62,9 +63,10 @@ export function roomGrid(house: HouseState, night: boolean): PixelGrid {
       }
     }
   }
-  return grid;
+  return decorateHome(grid);
 }
 export function furnitureGrid(kind: FurnitureKind, variant = 0, frameIndex = 0, night = false, hour = 12, minute = 0, style: HouseState['furnitureStyle'] = 'country',design='classic'): PixelGrid {
+  const household=householdGrid(kind,design,variant,frameIndex,style);if(household)return household;
   if(design!=='classic'&&furnitureInfo(kind,design).design===design)return alternateFurniture(kind,design,variant,frameIndex,night,style);
   const info = furnitureInfo(kind), { grid, box, frame } = draw(info.width, info.height), w = info.width, h = info.height;
   const cloth = ['#8da9b0', '#bb8b86', '#9aac7b'][variant % 3], lightCloth = ['#bfd2ce', '#e5b7a1', '#c7d5a3'][variant % 3];
@@ -122,9 +124,10 @@ export function furnitureGrid(kind: FurnitureKind, variant = 0, frameIndex = 0, 
     box(8, 18, 1, 4, SHADE); box(7, 21, 3, 2, LIGHT);
   } else if (kind === 'sofa') {
     frame(2, 2, w - 4, 18, cloth); box(4, 4, w - 8, 7, lightCloth); frame(0, 9, 6, 12, cloth); frame(w - 6, 9, 6, 12, cloth); box(7, 13, w - 14, 7, cloth); box(18, 12, 1, 8, SHADE); box(4, 21, 4, 3, SHADE); box(w - 8, 21, 4, 3, SHADE);
-  } else if (kind === 'desk' || kind === 'computer') {
-    frame(0, h - 12, w, 5, WOOD); box(2, h - 7, 3, 7, SHADE); box(w - 5, h - 7, 3, 7, SHADE);
-    frame(5, 1, w - 10, h - 15, '#759ba1'); box(7, 3, w - 14, h - 19, '#334e59'); box(8, 5, 7, 1, '#b8d3a6'); box(8, 8, 11, 1, '#dfba7b'); box(12, h - 13, 3, 2, SHADE); box(8, h - 9, w - 16, 2, lightCloth);
+  } else if (kind === 'computer') {
+    frame(2,0,w-4,15,'#8baba6');frame(4,2,w-8,11,'#344b52');box(6,4,8,1,'#b5d09c');box(6,7,12,1,'#d9ba7e');box(12,15,3,4,SHADE);box(8,18,11,2,WOOD);frame(2,20,w-4,2,'#b9c6ae');
+  } else if (kind === 'desk') {
+    frame(0,h-12,w,5,WOOD);box(2,h-7,3,7,SHADE);box(w-5,h-7,3,7,SHADE);box(2,h-11,w-4,1,LIGHT);frame(w-13,h-7,9,5,'#ba9870');box(w-10,h-6,2,1,INK);frame(5,h-15,13,4,'#e9dbb9');box(7,h-14,8,1,'#c4b08c');
   } else if (kind === 'tv') {
     frame(1, 5, w - 2, 18, WOOD); frame(4, 8, w - 10, 12, '#8ba4a1'); box(5, 9, w - 12, 10, frameIndex % 2 ? '#9aaf8f' : '#8da9b4'); box(7 + frameIndex * 2, 12, 6, 5, '#d8c48e'); box(w - 5, 10, 2, 2, '#d2bb8b'); box(w - 5, 16, 2, 2, '#d2bb8b'); box(5, 23, 3, 5, SHADE); box(w - 8, 23, 3, 5, SHADE); box(10, 1, 1, 5, INK); box(11, 3, 5, 1, INK);
   } else if (kind === 'record-player') {

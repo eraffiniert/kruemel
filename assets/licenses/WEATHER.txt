@@ -1,0 +1,17 @@
+Wetterdaten und Ortssuche
+
+Open-Meteo: https://open-meteo.com/
+API-Dokumentation: https://open-meteo.com/en/docs
+Ortssuche / GeoNames: https://open-meteo.com/en/docs/geocoding-api
+Lizenzinformationen: https://open-meteo.com/en/licence
+Datenlizenz: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Die Spielgrafik und die gerundeten Wetterbeschreibungen werden aus den
+regionalen Modelldaten abgeleitet. Open-Meteo unterstützt oder empfiehlt
+Krümel dadurch nicht. Die persönliche Ausgabe verwendet den öffentlichen
+Dienst für nicht kommerzielle Nutzung. Nutzungsbedingungen:
+https://open-meteo.com/en/terms
+
+Keine fremden Grafiken oder Programmquellen von Open-Meteo werden eingebaut.
+Die originale Pixelgrafik entsteht aus Krümels eigenem Zeichen-Code.

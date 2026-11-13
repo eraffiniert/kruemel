@@ -1,3 +1,4 @@
+import { validHomePlan, homeObjects, naturalHomeSpeech, contradictsHome, contradictsHomePlan } from '../core/home-context.ts';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -153,25 +154,27 @@ export class OllamaClient {
       return{context,latency};
     }finally{if(this.active===controller){this.active=null;this.activeKind=null;}}
   }
-  private async textReply(reason:string,state:PetState,context:string,plan:boolean,controller:AbortController):Promise<{reply:string;emotion:Emotion;intent:AIIntent}>{
+  private async textReply(reason:string,state:PetState,context:string,plan:boolean,controller:AbortController):Promise<{reply:string;emotion:Emotion;intent:AIIntent;objectId?:string|null}>{
     await this.useModel(TEXT_MODEL,controller.signal);controller.signal.throwIfAborted();
+    const homePlanRequired=plan&&state.settings.aiAgency&&state.room.inside&&state.room.action==='wander'&&homeObjects(state).length>0;
     const result=await this.json('/api/chat',{method:'POST',signal:controller.signal,body:JSON.stringify({
-      model:TEXT_MODEL,stream:false,think:false,keep_alive:KEEP_ALIVE,...(plan?{format:PLAN_SCHEMA}:{}),
-      options:{num_ctx:4096,num_predict:100,temperature:.35,repeat_penalty:1.12},
-      messages:[{role:'system',content:persona(state,false,/Erinner|Fortschritt|Beobacht/i.test(reason),false,reason,/Schlaf|müde|gute Nacht|wach|begrüß|Morgen|Zeit|Uhr/i.test(reason))+(plan?' Gib JSON mit reply, emotion und intent aus. Die Sprachregeln gelten nur für reply.':' Gib nur deinen gesprochenen Satz aus.')},
+      model:TEXT_MODEL,stream:false,think:false,keep_alive:KEEP_ALIVE,...(plan?{format:{...PLAN_SCHEMA,properties:{...PLAN_SCHEMA.properties,objectId:{type:'string',enum:[...(homePlanRequired?[]:['']),...(state.room.inside?homeObjects(state).map(f=>f.id):[])]}},required:[...PLAN_SCHEMA.required,'objectId']}}:{}),
+      options:{num_ctx:4096,num_predict:128,temperature:.4,repeat_penalty:1.12},
+      messages:[{role:'system',content:persona(state,false,/Erinner|Fortschritt|Beobacht/i.test(reason),false,reason,/Schlaf|müde|gute Nacht|wach|begrüß|Morgen|Zeit|Uhr/i.test(reason))+(plan?' Gib JSON mit reply, emotion, intent und objectId aus. reply ist dein natürlicher gesprochener Satz; dort niemals eine ID oder das Wort Objekt nennen. Wenn du zuhause ein Möbel benutzen möchtest, steht dessen ID ausschließlich im Feld objectId. Sonst objectId als leere Zeichenkette. Wähle keine neue Handlung während einer tatsächlich laufenden Handlung.':' Gib nur deinen gesprochenen Satz aus.')+(homePlanRequired?' Du bist gerade frei. Wähle für objectId eine der erlaubten Möbel-IDs für dein nächstes kleines Vorhaben; der gesprochene Satz bleibt beim aktuellen Anlass.':'')},
         {role:'user',content:reason.slice(0,500)+(context&&(plan||/Bild|Fenster|Beobachtung/i.test(reason))?' Letzte freigegebene Bildbeobachtung als Kontext: '+context.slice(0,150):'')+' Antworte mir direkt, erzähle nicht über mich. Höchstens 18 Wörter.'}]
     })},35_000);
     const raw=String(result.message?.content??'');let v:Record<string,unknown>={};if(plan){try{v=JSON.parse(raw);}catch{}}
-    const reply=modelReplyText(raw);if(!reply)throw new Error('Krümels Gedanke ist gerade vorbeigehuscht.');
-    return{reply,emotion:['curious','amused','surprised','calm','puzzled'].includes(String(v.emotion))?v.emotion as Emotion:'curious',intent:['watch','approach','sit','celebrate','rest','ignore'].includes(String(v.intent))?v.intent as AIIntent:'watch'};
+    const reply=naturalHomeSpeech(modelReplyText(raw),state);if(!reply)throw new Error('Krümels Gedanke ist gerade vorbeigehuscht.');
+    return{reply,objectId:validHomePlan(state,v.objectId),emotion:['curious','amused','surprised','calm','puzzled'].includes(String(v.emotion))?v.emotion as Emotion:'curious',intent:['watch','approach','sit','celebrate','rest','ignore'].includes(String(v.intent))?v.intent as AIIntent:'watch'};
   }
-  async remark(reason: string, state: PetState, context = '', plan = false): Promise<{ reply: string; emotion: Emotion; intent: AIIntent }> {
+  async remark(reason: string, state: PetState, context = '', plan = false): Promise<{ reply: string; emotion: Emotion; intent: AIIntent;objectId?:string|null }> {
     const operation = ++this.operation; this.activeKind = 'ambient'; await this.readyFor(operation);
     if (!this.enabled || operation !== this.operation) throw new DOMException('Gedanke abgebrochen.', 'AbortError');
     const controller = new AbortController(); this.active = controller;
     this.options.status({ phase: 'thinking', message: 'Krümel hat einen kleinen Gedanken …' });
     try {
-      const thought=await this.textReply(reason,state,this.contextForText(context),plan,controller);
+      let thought=await this.textReply(reason,state,this.contextForText(context),plan,controller);
+      if(contradictsHome(thought.reply,state)||contradictsHomePlan(thought.reply,thought.objectId,state)){thought=await this.textReply(reason+' Halte dich an die genannten tatsächlichen Handlungen. Du bist im Haus trocken. Nur auf Stühlen oder Sofas sitzen, an Tischen trinken. Keine technischen IDs in deinem Satz.',state,this.contextForText(context),plan,controller);if(contradictsHome(thought.reply,state)||contradictsHomePlan(thought.reply,thought.objectId,state))throw new Error('Dieser Gedanke passt gerade nicht zu deinem Zuhause.');}
       if(!/Aktuell textgeprüfte Fehlermeldung:/.test(context)&&!/Gespeicherte Tatsache:|Erinnere dich an euer gemeinsames Erlebnis|^Vorhin war eine Fehlermeldung zu sehen; jetzt ein Erfolg\./.test(reason))thought.reply=groundedComment(thought.reply);
       if(!this.enabled||controller.signal.aborted||operation!==this.operation)throw new DOMException('Gedanke abgebrochen.','AbortError');
       this.options.status({phase:'ready',message:'Lokal bereit.'});return thought;

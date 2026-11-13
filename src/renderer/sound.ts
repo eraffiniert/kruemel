@@ -13,5 +13,9 @@ export class SoundBank {
       notes[action].forEach((frequency,i)=>{const oscillator=context.createOscillator(),gain=context.createGain(),at=context.currentTime+i*.065;oscillator.type=action==='land'||action==='eat'||action.startsWith('step')?'triangle':'square';oscillator.frequency.setValueAtTime(frequency,at);gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(settings.soundVolume*(action.startsWith('step')?.025:.09),at+.008);gain.gain.exponentialRampToValueAtTime(.0001,at+.09);oscillator.connect(gain);gain.connect(context.destination);oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};oscillator.start(at);oscillator.stop(at+.11);});
     }catch{/* A missing audio output never interrupts the game. */}
   }
+  recordNote(beat:number){
+    const settings=this.settings();if(!settings.houseMusic||!settings.sounds||this.blocked())return;
+    try{const c=this.context??=new AudioContext();void c.resume().catch(()=>{});const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=[261.63,329.63,392,329.63,293.66,349.23,440,349.23][beat%8];g.gain.setValueAtTime(settings.soundVolume*.035,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.35);o.connect(g);g.connect(c.destination);o.onended=()=>{o.disconnect();g.disconnect();};o.start();o.stop(c.currentTime+.4);}catch{}
+  }
   get state(){return this.context?.state??'off';}
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 struct RhythmReading {
-    var active: Bool; var beatAt: Double; var period: Double; var confidence: Double; var energy: Double
+    var active: Bool; var beatAt: Double; var period: Double; var confidence: Double; var energy: Double; var audibleAt: Double
 }
 /// Streaming onset/tempo estimation. Only 80 energy values and 16 onset times
 /// survive a callback; no PCM recording, speech model or song database.
@@ -27,7 +27,7 @@ final class RhythmDetector {
         energies.append(level); rises.append(rise)
         if energies.count>80 { energies.removeFirst(); rises.removeFirst() }
         guard level>0.000015, level>mean*1.12, rise>max(0.000009,noise*2.4), time-(onsets.last ?? -1000)>0.25 else { return false }
-        if let last=onsets.last, time-last>2 { onsets=[];beatAt=0;confidence=0;lastRegular = -Double.infinity;lockedConfidence=0 }
+        if let last=onsets.last, time-last>5 { onsets=[];beatAt=0;confidence=0;lastRegular = -Double.infinity;lockedConfidence=0 }
         onsets.append(time); if onsets.count>16 { onsets.removeFirst() }
         let intervals=zip(onsets.dropFirst(),onsets).map { $0.0-$0.1 }.filter { $0>=0.28 && $0<=1.25 }
         if intervals.count>=3 {
@@ -53,6 +53,6 @@ final class RhythmDetector {
     func reading(at time: Double) -> RhythmReading {
         let recent=time-(onsets.last ?? -1000)<max(1.8,period*2.5)
         let stable=max(confidence,time-lastRegular<2.2 ? min(0.75,lockedConfidence):0)
-        return RhythmReading(active:stable>=0.7 && time-lastAudible<max(0.9,period*1.7) && recent,beatAt:beatAt,period:period,confidence:recent ? stable : 0,energy:min(1,energy*8))
+        return RhythmReading(active:stable>=0.7 && time-lastAudible<max(0.9,period*1.7) && recent,beatAt:beatAt,period:period,confidence:recent ? stable : 0,energy:min(1,energy*8),audibleAt:lastAudible.isFinite ? lastAudible:0)
     }
 }

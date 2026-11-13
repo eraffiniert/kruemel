@@ -1,3 +1,4 @@
+import { planeGrid } from './flight-art.ts';
 import type { PixelGrid } from './pixels.ts';
 import type { AlbumKind, HouseState, HouseZone, PropKind } from './types.ts';
 import { roomGrid } from './interior-art.ts';
@@ -32,11 +33,15 @@ export function propGrid(kind:PropKind,frame=0):PixelGrid{
 }
 export function albumGrid(kind:AlbumKind):PixelGrid{
  const{g,b,f}=drawing(96,64);f(0,0,96,64,cream);b(3,3,90,43,'#cbd8c1');b(3,43,90,18,'#e7cc9a');for(let x=7;x<90;x+=8)b(x,59,4,1,'#c9ae7c');
- if(kind==='home'||kind==='welcome'){for(let y=0;y<15;y++)b(48-y*2,9+y,1+y*4,1,'#b77d67');f(23,24,51,28,'#efdab2');f(45,33,13,19,wood);f(28,30,10,10,blue);b(62,30,7,8,green);}
+ if(kind==='home'||kind==='welcome'||kind==='house-upgrade'){for(let y=0;y<15;y++)b(48-y*2,9+y,1+y*4,1,'#b77d67');f(23,24,51,28,'#efdab2');f(45,33,13,19,wood);f(28,30,10,10,blue);b(62,30,7,8,green);}
+ else if(kind==='flight'){planeGrid(0).forEach((row,y)=>row.forEach((c,x)=>{if(c)b(x+23,y+23,1,1,c);}));b(41,27,10,12,cream);b(43,29,1,2,ink);b(48,29,1,2,ink);b(6,14,18,4,'#f6f1db');b(71,20,17,4,'#f6f1db');}
+ else if(kind==='meal'){f(23,40,50,6,wood);b(27,46,3,11,wood);b(66,46,3,11,wood);f(33,31,30,11,'#e6dfc5');b(36,32,24,4,'#d9b17a');for(let i=0;i<3;i++){b(39+i*7,17+i%2*3,2,10,'#edf0dd');b(38+i*7,19,2,2,'#edf0dd');}}
+ else if(kind==='weather'){f(27,10,43,29,wood);b(30,13,37,23,'#738e9b');b(48,13,2,23,wood);b(30,25,37,2,wood);for(let i=0;i<7;i++)b(33+i*5,15+i%3*5,1,3,'#c1d8dc');b(30,45,18,9,cream);b(34,39,10,9,cream);b(57,44,10,8,cream);b(58,37,2,8,cream);b(63,36,2,9,cream);}
  else if(kind==='progress'||kind==='project'){f(19,12,58,34,'#526b6b');b(23,16,50,25,'#293c42');for(let y=20;y<38;y+=6)b(28,y,y%3?22:36,2,y%3?gold:'#91b79d');b(42,46,12,5,wood);b(32,50,32,3,ink);if(kind==='progress'){b(63,22,3,10,gold);b(58,28,12,3,gold);}}
  else if(kind==='rabbit'){for(const x of[34,57]){b(x-7,35,15,13,cream);b(x-5,24,4,13,cream);b(x+1,22,4,15,cream);b(x-4,25,2,9,'#d9a39a');b(x+2,24,2,9,'#d9a39a');b(x+3,39,2,2,ink);}b(45,28,6,4,'#d48e83');}
  else if(kind==='discovery'){for(let y=0;y<4;y++)b(43,24+y*7,2,7,green);for(const[x,y]of[[29,22],[48,16],[48,31]]){b(x,y,13,7,green);b(x+3,y-2,8,3,'#aec78d');}f(35,45,19,12,wood);b(37,47,15,2,gold);}
  else{b(8,47,80,3,wood);for(const[x,y]of[[14,36],[39,24],[65,12]]){f(x,y,18,5,blue);b(x+2,y,14,1,'#bcdbcb');}for(const[x,y]of[[26,20],[61,35],[74,4]]){b(x,y,3,9,gold);b(x-3,y+3,9,3,gold);}b(39,37,10,8,cream);b(41,39,1,1,ink);b(46,39,1,1,ink);}
+ if(kind==='house-upgrade')for(const[x,y]of [[16,16],[75,13],[80,35]]){b(x,y,2,8,gold);b(x-3,y+3,8,2,gold);}
  return g;
 }
 export function zoneGrid(house:HouseState,zone:HouseZone,night:boolean):PixelGrid{

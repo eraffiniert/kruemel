@@ -78,10 +78,11 @@ export class PixelHouse {
     this.scale = settings.houseSize;
     this.roomX=room?.x??ROOM_WIDTH/2;this.resident.configure(.65*settings.houseSize*(1+appearance.stage*.03),appearance);this.resident.music(room?.music?.phase??null,room?.music?.strength??0);this.resident.animate(room?.pose??'idle',0,room?.facing??1,'front',0,0,room?.frame??frame);this.resident.visible=occupied&&!asleep;
     for (const sprite of [this.back, this.front, this.face]) sprite.scale.set(2.5 * settings.houseSize);
-    const houseKey = `${settings.houseColor}:${settings.houseStyle}:${asleep || night}`;
+    const tier=settings.houseTier<0?appearance.stage:Math.min(settings.houseTier,appearance.stage);
+    const houseKey = `${tier}:${settings.houseColor}:${settings.houseStyle}:${asleep || night}`;
     if (this.houseKey !== houseKey) {
       for (const [name, sprite] of [['back', this.back], ['front', this.front]] as const) {
-        sprite.texture = gridTexture(houseGrid(settings.houseColor, name === 'front', asleep || night, settings.houseStyle), `house:${houseKey}:${name}`);
+        sprite.texture = gridTexture(houseGrid(settings.houseColor, name === 'front', asleep || night, settings.houseStyle,tier), `house:${houseKey}:${name}`);
       }
       this.houseKey = houseKey;
     }

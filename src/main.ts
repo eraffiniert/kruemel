@@ -1,4 +1,7 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, net, powerMonitor, protocol, screen, session, systemPreferences, Tray } from 'electron';
+import { WeatherService, searchPlaces } from './services/weather.ts';
+import { coarse } from './core/weather.ts';
+import { zoneHouse, furnitureInfo } from './core/house.ts';
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, net, powerMonitor, protocol, screen, session, shell, systemPreferences, Tray } from 'electron';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -48,7 +51,7 @@ let usingTestFrame = false;
 const cookies = new Map<string, CookieDrop>();
 const toyPlayed = new Map<string,number>();
 const speechRouter = new SpeechRouter();
-let activeGame: { id: string; at: number; kind: 'catch' | 'jump' } | null = null;
+let activeGame: { id: string; at: number; kind: 'catch' | 'jump' | 'flight' } | null = null;
 let avatar:AvatarPresence={place:'desktop',phase:'desktop',token:''};
 let avatarWait:{token:string;resolve():void;reject(error:Error):void;timer:ReturnType<typeof setTimeout>}|null=null;
 let returnTimer:ReturnType<typeof setTimeout>|null=null;
@@ -76,6 +79,8 @@ const awareness = new Awareness(ai, {
   trace: !app.isPackaged && process.env.KRUEMEL_TESTING === '1' ? event => { testTrace.push(`${Date.now()}:${event}`); if (testTrace.length > 50) testTrace.shift(); } : undefined,
 });
 
+const weather=new WeatherService(()=>state.settings,()=>state.weather,status=>{if(status.reading&&status.phase==='ready'){state={...state,weather:status.reading};broadcast('pet:state',state);save();}broadcast('pet:weather',status);});
+
 function save() {
   try { writeFileSync(`${savePath}.tmp`, JSON.stringify(state, null, 2), { mode: 0o600 }); renameSync(`${savePath}.tmp`, savePath); }
   catch (error) { console.error('Spielstand konnte nicht gespeichert werden:', error instanceof Error ? error.message : 'Dateifehler'); }
@@ -99,8 +104,9 @@ let milestoneState:PetState|null=null;
 function sendState() {
   const old=milestoneState;
   if(old){
-    if(state.games>old.games)state=albumEntry(state,state.jumpHighScore>old.jumpHighScore?'jump':'game','Gemeinsam gespielt',`Ein gemeinsames Spiel geschafft. Rekorde: Fänger ${state.highScore}, Wolkenhüpfer ${state.jumpHighScore}.`);
-    if(JSON.stringify(state.house)!==JSON.stringify(old.house))state=albumEntry(state,'home','Unser Zuhause wächst','Zusammen das Haus neu eingerichtet.');
+    if(levelInfo(state.xp).stage>levelInfo(old.xp).stage){const tier=levelInfo(state.xp).stage;state=albumEntry(state,'house-upgrade','Ein Haus wächst mit',`Krümel hat die Hausstufe ${tier+1} erreicht. Sein Zuhause hat neue Architektur bekommen.`);overlay?.webContents.send('pet:intent','house-upgrade');}
+    if(state.games>old.games)state=albumEntry(state,state.reaction?.event==='game-flight'?'flight':state.jumpHighScore>old.jumpHighScore?'jump':'game','Gemeinsam gespielt',`Ein gemeinsames Spiel geschafft. Rekorde: Fänger ${state.highScore}, Wolkenhüpfer ${state.jumpHighScore}, Flugschule ${state.flightHighScore}.`);
+    if(JSON.stringify([state.house.furniture,state.house.rooms,state.house.wallpaper,state.house.floor,state.house.furnitureStyle])!==JSON.stringify([old.house.furniture,old.house.rooms,old.house.wallpaper,old.house.floor,old.house.furnitureStyle]))state=albumEntry(state,'home','Unser Zuhause wächst','Zusammen das Haus neu eingerichtet.');
     if(state.rabbit.fed>old.rabbit.fed&&state.rabbit.fed%5===0)state=albumEntry(state,'rabbit','Ein kleines Hasenfest','Möhrchen wird liebevoll versorgt und fühlt sich zu Hause.');
   }
   milestoneState=state;const routed=speechRouter.route(state);state=routed.state;broadcast('pet:state', state);syncMusic();if(routed.request)awareness.personalize(routed.request);
@@ -170,7 +176,7 @@ function updateWorld() {
   }
 }
 function secureWindow(win: BrowserWindow) {
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.setWindowOpenHandler(({url}) => {if(['https://open-meteo.com/','https://creativecommons.org/licenses/by/4.0/'].includes(url))void shell.openExternal(url);return{action:'deny'};});
   win.webContents.on('will-navigate', event => event.preventDefault());
   win.webContents.on('will-attach-webview', event => event.preventDefault());
 }
@@ -191,13 +197,9 @@ function menuTemplate(): Electron.MenuItemConstructorOptions[] {
     { label: 'Zuhause öffnen', click: () => showHome() }, { type: 'separator' },
     { label: 'Einen Keks geben', click: () => command('feed') },
     { label: 'Keks-Fänger spielen', click: () => showHome('game') },
-    { label: 'Eine Kante erkunden', click: () => command('explore') },
-    { label: 'Zeig einen Trick', click: () => command('trick') },
-    { label: 'An ein Fenster hängen', click: () => command('hang') },
     { label: 'Kitzeln', click: () => command('tickle') },
     { label: 'Ein bisschen frech pieksen', click: () => command('tease') },
     { label: 'Trösten & versöhnen', click: () => command('comfort') },
-    { label: 'Was möchtest du?', click: () => command('wish') },
     { label: state.sleeping ? 'Aufwecken' : 'In der Hütte schlafen', click: () => command(state.sleeping ? 'wake' : 'sleep') },
     { label: 'Kleiderschrank', click: () => showHome('wardrobe') },
     { label: houseView ? 'Hausansicht zuklappen' : 'Haus betreten & einrichten', click: () => command(houseView ? 'close-house' : 'open-house') },
@@ -276,7 +278,7 @@ async function changeSettings(value: unknown): Promise<Settings> {
   if (previous.screenMode !== state.settings.screenMode || previous.excludedApps.join() !== state.settings.excludedApps.join()) { awareness.cancelAll(); awareness.invalidate(); if (state.reaction?.kind === 'ai') state = { ...state, reaction: null }; updateAI({ lastContext: '', targetLabel: '', lastSeenAt: 0 }); }
   if (!previous.aiEnabled && state.settings.aiEnabled) { awareness.invalidate(); void ai.prepare().catch(() => {}); }
   if (previous.visionInterval !== state.settings.visionInterval || !previous.screenEnabled && state.settings.screenEnabled || previous.allowedApps.join() !== state.settings.allowedApps.join()) awareness.invalidate();
-  updateWorld(); sendState(); updateAI({}); save(); return state.settings;
+  state.settings.houseTier=Math.min(state.settings.houseTier,levelInfo(state.xp).stage);weather.tick();updateWorld(); sendState(); updateAI({}); save(); return state.settings;
 }
 function welcomeBack() {
   if (!pendingWelcome || locked || suspended || state.paused) return;
@@ -331,7 +333,7 @@ function attachIPC() {
     if(event.sender!==overlay?.webContents||!value||typeof value!=='object'||state.paused||state.focused||locked||suspended)return;
     const v=value as {kind:string;detail:string},now=Date.now(),key=`${v.kind}:${String(v.detail).slice(0,64)}`;
     if(now-(lastEvents.get(key)??0)<30_000)return;
-    if(v.kind==='visit'&&['home','attic','garden'].includes(v.detail)&&activity.insideHouse&&activity.roomZone===v.detail&&state.settings.memoryEnabled){
+    if(v.kind==='visit'&&['home','attic','garden','kitchen','bathroom'].includes(v.detail)&&activity.insideHouse&&activity.roomZone===v.detail&&state.settings.memoryEnabled){
       const zone=v.detail as keyof typeof ZONE_NAMES,text=`Unser erster gemeinsamer Besuch: ${ZONE_NAMES[zone]}.`;
       if(!state.life.routines[zone]){const memory=remember(state.memory,'shared',text,now),id=memory.records.find(r=>r.text===text)?.id;state=albumEntry({...state,memory},'home','Ein neuer Lieblingsplatz',text,now,id);}
       state={...state,life:{...state.life,routines:{...state.life.routines,[zone]:now}}};lastEvents.set(key,now);sendState();save();return;
@@ -345,12 +347,34 @@ function attachIPC() {
     }
     else if(v.kind==='rabbit'&&activity.insideHouse&&rabbitScenes[v.detail]){state=albumEntry(state,'rabbit','Möhrchen hat einen Plan',rabbitMemories[v.detail]);reason=rabbitScenes[v.detail];fallback=v.detail==='cuddle'?'Hier ist noch Platz für zwei kleine Ohren.':'Möhrchen, ich habe Fragen. Und eine Karotte.';}
     else if(v.kind==='room-story'&&activity.insideHouse&&['artist','botanist'].includes(v.detail)){reason=v.detail==='artist'?'Du hast nach einer Bildentdeckung gerade an deiner Staffelei gemalt. Erzähle mir kurz davon.':'Du hast nach einer Pflanzenentdeckung gerade deine eigene Pflanze gegossen.';fallback='Ich habe die Inspiration mal nach Hause getragen.';state=albumEntry(state,'discovery','Eine Idee zieht ein',v.detail==='artist'?'Eine Bildentdeckung wird zur kleinen Zeichnung.':'Nach einer Pflanzenentdeckung den eigenen grünen Mitbewohner gepflegt.');}
+    else if(v.kind==='meal'&&activity.insideHouse&&activity.roomZone==='kitchen'&&zoneHouse(state.house,'kitchen').furniture.some(f=>f.id===v.detail)){
+      if(now-(lastEvents.get('meal')??0)<120_000)return;lastEvents.set('meal',now);
+      const dish=['Toast','Suppe','Pfannkuchen'][state.meals%3];state={...state,fullness:Math.min(100,state.fullness+24),joy:Math.min(100,state.joy+2),affection:Math.min(100,state.affection+.3),meals:state.meals+1};
+      if(state.settings.memoryEnabled)state={...state,memory:remember(state.memory,'shared',`Krümel hat in seiner Küche ${dish} gekocht und am Tisch gegessen.`,now)};state=albumEntry(state,'meal','Die kleine Klecks-Küche',`Krümel hat ${dish} zubereitet und am Tisch gegessen.`);reason=`Du hast gerade in deiner Küche ${dish} zubereitet und am Tisch gegessen. Jetzt räumst du auf.`;fallback='Mein Kochlöffel beantragt einen Stern.';
+    }
+    else if(v.kind==='furniture'&&activity.insideHouse){
+      const [zone,id,action]=String(v.detail).split(':');if(zone!==activity.roomZone||!['read','drink','sit','type','cook','wash','bathe','mirror','toilet'].includes(action))return;
+      const item=zoneHouse(state.house,zone as keyof typeof ZONE_NAMES).furniture.find(f=>f.id===id);if(!item)return;
+      if(state.settings.memoryEnabled){const preferences=Object.fromEntries(Object.entries({...state.house.preferences,[id]:Math.min(20,(state.house.preferences?.[id]??0)+1)}).sort((a,b)=>b[1]-a[1]).slice(0,24));state={...state,house:{...state.house,preferences}};if(preferences[id]===3){state={...state,memory:remember(state.memory,'preference',`Krümel benutzt gern ${furnitureInfo(item).name} in ${ZONE_NAMES[zone as keyof typeof ZONE_NAMES]}.`,now)};}}
+      reason=`Du hast gerade in ${ZONE_NAMES[zone as keyof typeof ZONE_NAMES]} dein Möbel ${furnitureInfo(item).name} benutzt. Tatsächliche Handlung: ${action}.`;fallback=action==='toilet'?'Meine Privatsphäre hat gerade gespült.':action==='read'?'Das Lesezeichen hat heute Überstunden.':'Ein bisschen Alltag. Sehr klecksfein.';
+    }
+    else if(v.kind==='weather-scene'&&activity.insideHouse&&state.settings.weatherEnabled&&state.weather&&['rain','snow','cloud'].includes(v.detail)){
+      const kind=state.weather.snow>0||[71,73,75,77,85,86].includes(state.weather.code)?'snow':state.weather.rain>0||state.weather.code>=51?'rain':'cloud';if(kind!==v.detail)return;
+      if(now-(lastEvents.get('weather-scene')??0)<30*60_000)return;lastEvents.set('weather-scene',now);
+      const caption=kind==='snow'?'Krümel und Möhrchen haben gemeinsam die Schneeflocken angeschaut.':kind==='rain'?'Krümel und Möhrchen haben gemeinsam den Regen am Fenster beobachtet.':'Krümel und Möhrchen haben gemeinsam Wolken angeschaut.';
+      if(state.settings.memoryEnabled)state={...state,memory:remember(state.memory,'shared',caption,now)};state=albumEntry(state,'weather','Wetter für zwei',caption);reason=caption;fallback=kind==='snow'?'Möhrchen, der Himmel fusselt.':'Wir zählen heute Regentropfen. Sehr anspruchsvoll.';
+    }
     else if(v.kind==='fetch'&&!activity.insideHouse&&returnsToPlayer(cookies.get(v.detail)?.kind)){state=albumEntry(state,'game','Ein Wurf zurück','Gemeinsam Spielzeug zwischen Fensterkanten hin und her geworfen.');}
     else if(v.kind==='music'&&musicAvailable()&&musicFrame.phase==='playing'&&now-musicFrame.at<1500){if(now-(lastEvents.get('music')??0)<600_000)return;lastEvents.set('music',now);state=albumEntry({...state,joy:Math.min(100,state.joy+1)},'game','Der Klecks hat Rhythmus','Zu laufender Musik mit Sonnenbrille im Takt getanzt.');reason='Du hörst gerade tatsächlich laufende Musik, hast eine schwarze Sonnenbrille aufgesetzt und tanzt zum erkannten Beat. Freue dich kurz mit deinem Menschen.';fallback='Keine Knochen. Trotzdem Rhythmus.';}
     else return;
     lastEvents.set(key,now);if(lastEvents.size>32)lastEvents.delete(lastEvents.keys().next().value!);
     sendState();save();if(v.kind!=='fetch'&&!state.reaction&&now-state.lastSpokeAt>=state.settings.commentInterval*1000)void awareness.remark(reason,fallback,'autonomy');
   });
+  ipcMain.handle('pet:weather',event=>trusted(event.sender)?weather.status:null);
+  ipcMain.handle('pet:weather-refresh',event=>trusted(event.sender)?weather.refresh():null);
+  let placeAt=0;
+  ipcMain.handle('pet:places',async(event,query:unknown)=>{if(event.sender!==home?.webContents||typeof query!=='string'||query.length>100)return[];if(Date.now()-placeAt<800)return[];placeAt=Date.now();return searchPlaces(query);});
+  ipcMain.handle('pet:location',async event=>{if(event.sender!==home?.webContents)throw new Error('Standort nicht verfügbar.');const result=await native.request('location');if(!Number.isFinite(result.latitude)||!Number.isFinite(result.longitude))throw new Error(String(result.message??'Standort nicht freigegeben. Bitte eine Stadt wählen.'));return{name:'Mein grober Mac-Standort',country:'',latitude:coarse(result.latitude as number),longitude:coarse(result.longitude as number)};});
   ipcMain.handle('pet:get-state', event => trusted(event.sender) ? state : null);
   ipcMain.handle('pet:get-music',event=>trusted(event.sender)?musicFrame:null);
   ipcMain.handle('pet:get-world', event => trusted(event.sender) ? world : null);
@@ -372,8 +396,8 @@ function attachIPC() {
     const candidate = value as Activity;
     if (typeof candidate.mode !== 'string' || !Number.isFinite(candidate.x) || !Number.isFinite(candidate.y) || typeof candidate.insideHouse !== 'boolean') return;
     activity = candidate; home?.webContents.send('pet:activity', activity);
-    state.room = { inside: candidate.insideHouse, zone:['home','attic','garden'].includes(String(candidate.roomZone))?candidate.roomZone:'home',x: Number.isFinite(candidate.roomX) ? Math.max(15, Math.min(ROOM_WIDTH-15, candidate.roomX!)) : state.room.x,
-      action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch'].includes(String(candidate.roomAction)) ? candidate.roomAction! : 'wander' };
+    state.room = { inside: candidate.insideHouse, zone:['home','attic','garden','kitchen','bathroom'].includes(String(candidate.roomZone))?candidate.roomZone:'home',x: Number.isFinite(candidate.roomX) ? Math.max(15, Math.min(ROOM_WIDTH-15, candidate.roomX!)) : state.room.x,
+      action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch','fetch-food','cook','eat-meal','wash','toilet','bathe','mirror','switch','flush'].includes(String(candidate.roomAction)) ? candidate.roomAction! : 'wander' };
   });
   ipcMain.on('pet:move-cookie', (event, value: unknown) => {
     if (event.sender !== overlay?.webContents || !value || typeof value !== 'object') return;
@@ -401,7 +425,7 @@ function attachIPC() {
   ipcMain.handle('pet:forget-memory', (event, id: unknown) => {
     if (!trusted(event.sender)) return;
     if (id !== undefined && typeof id !== 'string') return;
-    awareness.cancelAll(); awareness.invalidate(); state = forgetMemory(state, id);
+    awareness.cancelAll(); awareness.invalidate(); state = forgetMemory(state, id);if(id===undefined)state={...state,house:{...state.house,preferences:{}}};
     updateAI({ phase: state.settings.aiEnabled ? 'ready' : 'off', lastContext: '', targetLabel: '', message: id === undefined ? 'Erinnerungen vergessen. Neue Erlebnisse beginnen hier.' : 'Diese Erinnerung habe ich vergessen.' });
     sendState(); save();
   });
@@ -421,16 +445,16 @@ function attachIPC() {
     if(event.sender!==home?.webContents)throw new Error('Das Spiel ist nicht verfügbar.');const v=(value&&typeof value==='object'?value:{kind:value}) as {kind?:string;rect?:Rect;resumeId?:string};
     if(v.resumeId&&(!activeGame||activeGame.id!==v.resumeId||activeGame.kind!==v.kind||Date.now()-activeGame.at>600_000)){activeGame=null;throw new Error('Diese Runde ist beendet. Krümel freut sich auf eine neue.');}
     const resumed=v.resumeId?activeGame:null;await mountAvatar('game',v.rect);if(resumed&&activeGame?.id!==resumed.id)throw new Error('Diese Runde ist inzwischen beendet.');
-    activeGame=resumed??{id:randomUUID(),at:Date.now(),kind:v.kind==='jump'?'jump':'catch'};
+    activeGame=resumed??{id:randomUUID(),at:Date.now(),kind:v.kind==='flight'?'flight':v.kind==='jump'?'jump':'catch'};
     avatar={...avatar,savedGameId:activeGame.id};broadcast('pet:avatar',avatar);
-    return{id:activeGame.id,duration:activeGame.kind==='jump'?90:25,kind:activeGame.kind};
+    return{id:activeGame.id,duration:activeGame.kind==='catch'?25:90,kind:activeGame.kind};
   });
   ipcMain.handle('pet:finish-game', (event, result: unknown) => {
     if (!trusted(event.sender) || !activeGame || !result || typeof result !== 'object') throw new Error('Diese Spielrunde ist nicht mehr aktiv.');
     const value = result as GameResult, elapsed = Date.now() - activeGame.at;
-    if (value.id !== activeGame.id || !Number.isInteger(value.score) || value.score < 0 || value.score > 5000 || elapsed < 3000 || elapsed > 600_000 || value.score > elapsed / 1000 * 12 + 3) throw new Error('Diese Runde konnte nicht gewertet werden.');
+    if (value.id !== activeGame.id || !Number.isInteger(value.score) || value.score < 0 || value.score > 5000 || elapsed < (activeGame.kind==='flight'?500:3000) || elapsed > 600_000 || value.score > elapsed / 1000 * 12 + 3) throw new Error('Diese Runde konnte nicht gewertet werden.');
     const kind = activeGame.kind; activeGame = null; const before = state.xp; state = finishGame(state, value.score, Date.now(), kind); sendState(); updateWorld(); save();unmountAvatar('game',value.origin);
-    return { score: value.score, xp: state.xp - before, highScore: kind === 'jump' ? state.jumpHighScore : state.highScore };
+    return { score: value.score, xp: state.xp - before, highScore: kind === 'flight'?state.flightHighScore:kind === 'jump' ? state.jumpHighScore : state.highScore };
   });
 }
 
@@ -503,6 +527,7 @@ else {
     timers.push(setInterval(() => {
       if (suspended || locked) { state.updatedAt = Date.now();void ai.rest(); return; }
       if (!usingTestFrame && nativeFrame && native.child && !native.child.killed && Date.now() - nativeFrame.timestamp > 6000) { nativeFrame = null; updateWorld(); }
+      weather.tick();
       const resting=activity.insideHouse&&activity.roomAction==='bed',now=Date.now();
       state=state.rest.kind==='idle'?(resting?recoverRest(state,state.updatedAt,now):{...state,updatedAt:now}):advanceState(state,now,resting);
       idleRest(process.env.KRUEMEL_TESTING==='1'&&process.env.KRUEMEL_IDLE_SECONDS!==undefined?Number(process.env.KRUEMEL_IDLE_SECONDS):powerMonitor.getSystemIdleTime());

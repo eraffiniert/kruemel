@@ -1,3 +1,5 @@
+import { paintIntention } from '../shared/intention-art.ts';
+import { activeWeather, daylight } from '../core/weather.ts';
 import { Application, Graphics, type Sprite } from 'pixi.js';
 import { contains } from '../shared/geometry.ts';
 import { levelInfo, petScale } from '../core/state.ts';
@@ -54,6 +56,7 @@ let displayedPose: Pose = motion.pose;
 const particles: { sprite: Sprite; life: number; duration: number; vx: number; vy: number; gravity?: number }[] = [];
 const petRect = (): Rect => motion.flight==='parachute'?{x:motion.x-29*petScale(state),y:motion.y-60*petScale(state),width:58*petScale(state),height:64*petScale(state)}:({ x: motion.x - 17 * petScale(state), y: motion.y - 36 * petScale(state), width: 34 * petScale(state), height: (['perch','hang'].includes(displayedPose) ? 45 : 38) * petScale(state) });
 const houseRect = (): Rect => ({ x: world.house.x - 80 * state.settings.houseSize, y: world.house.y - 140 * state.settings.houseSize, width: 160 * state.settings.houseSize, height: 140 * state.settings.houseSize });
+const thought=document.createElement('div'),thoughtCanvas=document.createElement('canvas');thought.id='pet-intent';thought.hidden=true;thought.appendChild(thoughtCanvas);document.body.appendChild(thought);let thoughtKey='';
 const petHit = (x: number, y: number) => !interior.expanded && motion.insideHouse ? contains({ x: world.house.x - 26 * state.settings.houseSize, y: world.house.y - 48 * state.settings.houseSize, width: 52 * state.settings.houseSize, height: 40 * state.settings.houseSize }, x, y) : !motion.insideHouse && contains(petRect(), x, y);
 const hutHit = (x: number, y: number) => !interior.expanded && contains(houseRect(), x, y);
 function anchor() { return interior.expanded && motion.insideHouse ? interior.footPoint() : { x: motion.x, y: motion.y }; }
@@ -115,7 +118,9 @@ function aiIntent(intent: string) {
   } else if (intent === 'ignore' && attention) { gaze.observe(null); motion.insideDuration = 0; }
 }
 bridge.onIntent(intent => {
-  if(['affection','hop','tickle','tease','comfort','apologize','snack','recall','explore','trick','home','wake','welcome','hibernate','hang'].includes(intent)){musicQuietUntil=clock+8;dance.cancel(motion);}
+  if(['affection','hop','tickle','tease','comfort','apologize','snack','recall','explore','trick','home','wake','welcome','hibernate','hang'].includes(intent)){musicQuietUntil=clock+8;interior.quietMusic();dance.cancel(motion);}
+  if(intent.startsWith('room-plan:')){if(motion.insideHouse)interior.plan(intent.slice(10));return;}
+  if(intent==='house-upgrade'){for(let i=0;i<9;i++)addParticle('star',world.house.x+(i-4)*11,world.house.y-70,(i-4)*7,-30,2);return;}
   if(intent.startsWith('story:')){
     const parts=intent.split(':');
     if(parts[1]==='stop'){episode=null;return;}
@@ -177,6 +182,7 @@ app.canvas.addEventListener('pointerdown', event => {
   windup=null;episode=null;press = { x: event.clientX, y: event.clientY, footX: motion.x, footY: motion.y, pointer: event.pointerId, kind }; app.canvas.setPointerCapture(event.pointerId);
 });
 app.canvas.addEventListener('pointermove', event => {
+  interior.hover(event.clientX,event.clientY);
   if (press?.kind === 'item') { items.move(event.clientX, event.clientY); report(); }
   else if(press?.kind==='prop'){playground.move(event.clientX,event.clientY);report();}
   else if (press?.kind === 'room') { interior.move(event.clientX, event.clientY); report(); }
@@ -218,17 +224,18 @@ app.ticker.add(ticker => {
   const reaction = state.reaction && state.reaction.until > Date.now() ? state.reaction : null;
   const snack = items.target;
   const desktop=avatar.phase==='desktop';
-  const beat=dance.update(musicFrame,state.settings,desktop&&!paused&&!state.sleeping&&!state.focused&&!motion.insideHouse&&!['held','hang','swing','entering','leaving','playground'].includes(motion.mode)&&!journey&&!press&&!actions.open&&!items.target&&!items.busy&&!playground.busy&&clock>musicQuietUntil&&(!reaction||['autonomy','ai'].includes(reaction.kind)),motion,world);
+  const beat=dance.update(musicFrame,state.settings,desktop&&!paused&&!state.sleeping&&!state.focused&&!motion.insideHouse&&!['held','hang','swing','entering','leaving','playground'].includes(motion.mode)&&!journey&&!press&&!actions.holding&&!items.target&&!items.busy&&!playground.busy&&clock>musicQuietUntil&&(!reaction||['autonomy','ai'].includes(reaction.kind)),motion,world);
   if(dance.engaged){episode=null;gag=null;windup=null;}
   if(windup&&clock>=windup.at&&!paused){const action=windup;windup=null;if(!press&&desktop){if(action.action==='explore')motion.explore();else motion.walkTo(action.x);}}
   if(episode&&(clock-episode.at>190||episode.phase==='solved'&&clock-episode.at>5))episode=null;
   if(episode?.phase==='home'&&motion.insideHouse&&!episode.inspired){episode.inspired=true;interior.inspiration(episode.kind==='artist'?'artist':'botanist');}
   if(state.settings.physicalHumor&&clock>nextSqueak&&motion.mode==='walk'&&!press&&!items.target&&!episode&&!playground.busy){nextSqueak=clock+60+Math.random()*40;windup={at:clock+1.2,action:'walk',x:motion.targetX};motion.trick('look');gag={kind:'squeak',at:clock};sounds.play('squeak');}
   playground.update(dt,desktop&&!paused,!!press||actions.open||!!items.target||items.busy||!!episode||!!windup||dance.engaged);
-  actions.update(lastPointer.x,lastPointer.y,desktop&&petHit(lastPointer.x,lastPointer.y),anchor(),desktop&&!paused&&!press&&!items.dragging&&!interior.expanded&&!['jump','fall','held','climb','swing'].includes(motion.mode),body().height,motion.supportId===world.dock.id||motion.y-body().height*.5+101>world.dock.y-6?world.dock.y:undefined);
+  const menuAllowed=desktop&&!paused&&!state.sleeping&&!press&&!items.dragging&&!interior.expanded&&!motion.insideHouse&&!journey&&!motion.homeGoal&&!motion.travelGoal&&motion.mode==='idle';
+  actions.update(lastPointer.x,lastPointer.y,menuAllowed&&contains(petRect(),lastPointer.x,lastPointer.y),anchor(),menuAllowed,body().height,motion.supportId===world.dock.id||motion.y-body().height*.5+101>world.dock.y-6?world.dock.y:undefined);
   if (snack && snack.physics.surfaceId && !state.sleeping && !paused && desktop&&!actions.open&&!items.dragging && !snack.physics.eating && motion.mode !== 'held') motion.travelTo(snack.physics.surfaceId, snack.physics.x, 150);
   if(journey&&!paused){journey.elapsed+=dt;const t=journey.elapsed/.9,p=transferPoint(journey.from,journey.to,t);motion.x=p.x;motion.y=p.y;if(t>=1){const token=journey.token;journey=null;bridge.avatarArrived(token);}}
-  else motion.tick(dt, { sleeping: state.sleeping, focused: state.focused, paused:paused||avatar.phase==='mounted'||avatar.phase==='departing'||actions.open, roam: state.settings.roam, busy: !!reaction || press !== null || !!items.target || items.busy||!!episode || playground.busy||dance.engaged, keepInside: interior.expanded || episode?.phase==='home' });
+  else motion.tick(dt, { sleeping: state.sleeping, focused: state.focused, paused:paused||avatar.phase==='mounted'||avatar.phase==='departing'||actions.holding, roam: state.settings.roam, busy: !!reaction || press !== null || !!items.target || items.busy||!!episode || playground.busy||dance.engaged, keepInside: interior.expanded || episode?.phase==='home' });
   if(returningToken&&motion.support&&['land','idle','walk'].includes(motion.mode)){const token=returningToken;returningToken=null;bridge.avatarArrived(token);if(houseView)motion.goHome();}
   if (previousMode !== motion.mode && motion.mode === 'land') {sounds.play('land');if(state.settings.physicalHumor&&!gag&&Math.random()<.4&&state.settings.hat!=='none')gag={kind:'hat',at:clock};}
   if (previousMode !== motion.mode && motion.mode === 'jump') sounds.play('jump');
@@ -276,7 +283,7 @@ app.ticker.add(ticker => {
   pet.visible = avatarIsAt(avatar,'desktop')&&!(avatar.phase==='departing'&&!journey)&&!motion.insideHouse && !state.paused;pet.alpha=journey?Math.min(1,(1-journey.elapsed/.9)*4):1; pet.scale.set(motion.mode === 'entering' ? 1 - motion.enteringProgress * .35 : motion.mode === 'leaving' ? .65 + Math.min(1, motion.elapsed) * .35 : 1);
   pet.zIndex = ['entering', 'leaving'].includes(motion.mode) && !interior.expanded ? 3 : 8;
   const asleep = motion.insideHouse && interior.life.resting && state.sleeping;
-  house.update(state.settings, appearance(), motion.insideHouse, Math.floor(clock * .8) % 2, asleep, clockStatus.dark ?? clockStatus.night,{x:interior.life.x,pose:interior.residentPose,frame:interior.residentFrame,facing:interior.life.facing,music:interior.music}); house.position(world.house.x, world.house.y);
+  house.update(state.settings, appearance(), motion.insideHouse, Math.floor(clock * .8) % 2, asleep, daylight(activeWeather(state.settings,state.weather),clockStatus.night)<.45,{x:interior.life.x,pose:interior.residentPose,frame:interior.residentFrame,facing:interior.life.facing,music:interior.music}); house.position(world.house.x, world.house.y);
   house.back.visible = house.front.visible = !interior.expanded; house.face.visible = desktop&&asleep && !interior.expanded && !state.paused;house.resident.visible=desktop&&motion.insideHouse&&!asleep&&!interior.expanded&&!state.paused;
   const under = world.surfaces.filter(surface => motion.x >= surface.x && motion.x <= surface.right && surface.y >= motion.y - 1).sort((a, b) => a.y - b.y)[0];
   shadow.visible = avatarIsAt(avatar,'desktop')&&!!under && !motion.insideHouse && !dragging;
@@ -291,6 +298,7 @@ app.ticker.add(ticker => {
   app.canvas.dataset.flight=motion.flight;app.canvas.dataset.avatar=avatar.phase;app.canvas.dataset.petVisible=String(pet.visible);app.canvas.dataset.edges=String(state.settings.showEdges);app.canvas.dataset.pet=JSON.stringify({x:motion.x,y:motion.y,mode:motion.mode,flight:motion.flight,rotation:motion.swingAngle});
   app.canvas.dataset.houseResident=JSON.stringify({awake:house.resident.visible,sleeping:house.face.visible,x:house.resident.x,roomX:interior.life.x,pose:interior.residentPose});
   app.canvas.dataset.props=JSON.stringify(playground.snapshots());app.canvas.dataset.story=episode?`${episode.kind}:${episode.phase}`:'';app.canvas.dataset.gag=gag?.kind??'';app.canvas.dataset.roomZone=interior.zone;app.canvas.dataset.roomActor=JSON.stringify(interior.snapshot());app.canvas.dataset.music=JSON.stringify({dancing,phase:beat?.phase??null,beatAt:musicFrame.beatAt,period:musicFrame.period,sunglasses:dancing,stage:dance.stage,engaged:dance.engaged});
+  const intention=motion.homeGoal?'bed':items.target?'play-toy':motion.travelGoal?'admire':null;thought.hidden=!intention||!pet.visible||motion.insideHouse||actions.open||paused;if(intention&&thoughtKey!==intention){thoughtKey=intention;paintIntention(thoughtCanvas,intention);}if(!thought.hidden){thought.style.left=`${Math.max(5,Math.min(innerWidth-35,motion.x+body().footHalfWidth*.5))}px`;thought.style.top=`${Math.max(5,motion.y-body().height-20)}px`;}
   updateSpeech(); if (clock - lastReport > (items.dragging || snacks.some(i => !i.physics.settled) ? .025 : .12)) { lastReport = clock; report(); }
 });
 report();

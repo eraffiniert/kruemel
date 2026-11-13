@@ -260,6 +260,8 @@ func handle(_ command: [String: Any]) {
     case "capture-display":
         if #available(macOS 14.0, *) { Task { await captureDisplay(command, id: id) } }
         else { emit(["type": "response", "id": id, "error": "macos-version"] ) }
+    case "location":
+        WeatherLocation.shared.request { result in var response=result;response["type"]="response";response["id"]=id;emit(response) }
     case "music":
         Task { @MainActor in await MusicCapture.shared.configure(command);emit(["type":"response","id":id,"ok":true]) }
     case "refresh": snapshot(force: true); emit(["type": "response", "id": id, "ok": true])

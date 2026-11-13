@@ -13,7 +13,7 @@ test('A dance cancels stale travel, reaches one safe music roof and remains plan
  const w=world(),m=new Motion(w,{height:90,footHalfWidth:23},()=>.9),d=new DanceDirector(),settings={...createState().settings,musicDance:true};m.travelTo(w.dock.id,200);
  let seen=false,anchor:{x:number;y:number}|null=null;
  for(let i=0;i<2400;i++){const beat=d.update(measured(10000+i*16),settings,true,m,w,10000+i*16);m.tick(.016,flags);if(beat){seen=true;anchor??={x:m.x,y:m.y};assert.equal(m.x,anchor.x);assert.equal(m.y,anchor.y);assert.equal(m.mode,'idle');assert.equal(m.supportId,'music');assert.equal(m.travelGoal,null);}}
- assert.equal(seen,true);assert.equal(d.stage,'music');d.update({...measured(50000),phase:'listening'},settings,true,m,w,50000);assert.equal(d.engaged,false);
+ assert.equal(seen,true);assert.equal(d.stage,'music');d.update({...measured(50000),phase:'off'},settings,true,m,w,50000);assert.equal(d.engaged,false);
 });
 test('Music stages respect headroom, grown bodies, exposed roof width, exclusions and a window appearing during music',()=>{
  const w=world(),body={height:150,footHalfWidth:38},settings={...createState().settings,musicDance:true};assert.equal(musicStage(w,body)?.id,'music');assert.equal(musicStage(w,body,['com.spotify.client']),null);

@@ -15,7 +15,7 @@ final class RhythmOutput: NSObject, SCStreamOutput {
     }
     private func send(at now:Double) {
         lastEmit=now;let r=detector.reading(at:now)
-        receive(["phase":r.active ? "playing":"listening","at":now*1000,"beatAt":r.beatAt*1000,"period":r.period*1000,"confidence":r.confidence,"energy":r.active ? r.energy:0,"source":"Systemton"])
+        receive(["phase":r.active ? "playing":"listening","at":now*1000,"beatAt":r.beatAt*1000,"period":r.period*1000,"confidence":r.confidence,"energy":r.energy,"audibleAt":r.audibleAt*1000,"source":"Systemton"])
     }
     func stream(_ stream:SCStream,didOutputSampleBuffer sampleBuffer:CMSampleBuffer,of type:SCStreamOutputType) {
         guard type == .audio, sampleBuffer.isValid,

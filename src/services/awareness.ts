@@ -1,3 +1,4 @@
+import { validHomePlan } from '../core/home-context.ts';
 import { sceneAttention } from '../core/attention.ts';
 import { speechFacts } from '../core/speech.ts';
 import { imageChanged } from '../core/personality.ts';
@@ -180,7 +181,7 @@ export class Awareness {
       const latest = this.host.state(), currentFlags = this.host.flags();
       if (ticket !== this.generation || !latest.settings.aiEnabled || latest.paused || currentFlags.locked || currentFlags.suspended || latest.sleeping && kind === 'autonomy') return;
       this.host.commit(say(latest, kind, thought.reply, Date.now(), { source: 'model',wish:options.wish }));
-      if (!this.stories.current&&latest.settings.aiAgency && !latest.focused && !latest.sleeping && kind === 'autonomy') this.host.intent(`ai:${thought.intent}`);
+      if (!this.stories.current&&latest.settings.aiAgency && !latest.focused && !latest.sleeping && kind === 'autonomy') this.host.intent(validHomePlan(latest,thought.objectId)?`room-plan:${thought.objectId}`:`ai:${thought.intent}`);
       return thought.reply;
     } catch (error) {
       if (ticket === this.generation && this.host.state().settings.aiEnabled && !(error instanceof Error && error.name === 'AbortError')) this.host.status({phase:'error',message:'Krümels lokaler KI-Kopf braucht gerade einen Moment. Du kannst ihn unter Krümels Kopf neu starten.'});

@@ -1,6 +1,6 @@
 import type { MusicFrame, Settings, World } from '../shared/types.ts';
 import type { Body, Motion } from './motion.ts';
-import { musicBeat } from './music.ts';
+import { MusicSession } from './music.ts';
 
 const MUSIC_APPS=new Set(['com.spotify.client','com.apple.Music','com.apple.iTunes']);
 /** Use only exposed, walkable roofs. A maximized window is never a stage. */
@@ -11,10 +11,11 @@ export function musicStage(world:World,body:Body,excluded:string[]=[],current?:s
 }
 /** One location for an entire music passage. User actions always release it. */
 export class DanceDirector {
+  private session=new MusicSession();
   engaged=false;private destination:string|null=null;private chosen=false;
   cancel(motion:Motion){if(this.engaged&&this.destination&&motion.travelGoal?.id===this.destination){motion.travelGoal=null;motion.standStill();}this.engaged=false;this.destination=null;this.chosen=false;}
   update(frame:MusicFrame,settings:Settings,available:boolean,motion:Motion,world:World,now=Date.now()){
-    const beat=musicBeat(frame,settings.musicDance,available&&!motion.homeGoal,now);
+    const beat=this.session.update(frame,settings.musicDance,available&&!motion.homeGoal,now);
     if(!beat){this.cancel(motion);return null;}
     if(!this.engaged){this.engaged=true;motion.standStill();}
     if(!this.chosen&&motion.support&&['idle','walk','land','trick'].includes(motion.mode)){

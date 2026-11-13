@@ -5,6 +5,7 @@ import { actionLayout } from '../core/actions.ts';
 export class PetActions {
   private root=document.createElement('div');private hoveredAt=0;private awayAt=0;private page:'actions'|'toys'|'props'='actions';
   open=false;
+  get holding(){return this.open||this.hoveredAt>0;}
   private anchor={x:0,y:0};private bodyHeight=90;private floor:number|undefined;
   constructor(private bridge:DesktopBridge,private changed:()=>void=()=>{}){
     this.root.id='pet-actions';this.root.hidden=true;this.root.setAttribute('role','toolbar');this.root.setAttribute('aria-label','Mit Krümel spielen und kuscheln');document.body.appendChild(this.root);

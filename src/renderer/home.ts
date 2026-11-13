@@ -1,3 +1,5 @@
+import { activeWeather, daylight } from '../core/weather.ts';
+import { SettingsUI } from './settings-ui.ts';
 import { Application, Graphics, Sprite } from 'pixi.js';
 import { levelInfo, petScale, STAGES, stateLabel } from '../core/state.ts';
 import { Arcade } from './arcade.ts';
@@ -23,7 +25,7 @@ function renderMusic(){
   $<HTMLInputElement>('music-dance').checked=state.settings.musicDance;
   const text={off:'Die Tanzpause gehört dir.',permission:'Für den Beat braucht Krümel die macOS-Freigabe für Bildschirm- und Systemaudio. Die Bildwahrnehmung bleibt separat.',waiting:'Er wartet auf einen erkennbaren Rhythmus.',listening:'Er lauscht auf einen regelmäßigen Beat.',playing:`Beat erkannt · etwa ${Math.round(60000/musicFrame.period)} BPM.`,paused:'Schlaf, Fokus oder eine andere Beschäftigung haben gerade Vorrang.',unavailable:'Systemaudio ist gerade nicht verfügbar. Schalte das Tanzen kurz aus und wieder ein.'};
   $('music-status').textContent=state.settings.musicDance?text[musicFrame.phase]:text.off;
-  $('music-permission').hidden=!state.settings.musicDance||musicFrame.phase!=='permission';
+
 }
 bridge.onMusic(frame=>{musicFrame=frame;renderMusic();});renderMusic();
 let currentTab = 'home', previewStage: number | null = null, clock = 0, noticeTimer: ReturnType<typeof setTimeout>;
@@ -48,7 +50,7 @@ previewApp.ticker.add(ticker=>{
   const look={palette:state.settings.palette,hat:state.settings.hat,stage:outfit&&previewStage!==null?previewStage:levelInfo(state.xp).stage,outfit:state.settings.outfit,mood:moodOf(state)};
   previewPet.configure(scale,look);previewPet.pose(clock<previewTrickUntil?previewTrick:'idle',Math.floor(clock*5)%4);previewPet.position.set(Math.round(w/2),floor);
   previewPet.visible=outfit&&avatarIsAt(avatar,'wardrobe')&&!state.paused;previewHouse.face.visible=false;
-  previewHouse.update(state.settings,look,false,0,false,currentClock.dark??currentClock.night);previewHouse.position(Math.max(84,Math.min(w-84,w*state.settings.housePosition)),floor);
+  previewHouse.update(state.settings,look,false,0,false,daylight(activeWeather(state.settings,state.weather),currentClock.night)<.45);previewHouse.position(Math.max(84,Math.min(w-84,w*state.settings.housePosition)),floor);
   previewHouse.back.visible=previewHouse.front.visible=!outfit;previewShadow.visible=previewPet.visible;previewShadow.position.set(w/2,floor);previewShadow.scale.set(scale,1);
   previewEdges.clear();if(outfit)previewEdges.rect(w*.16,floor,w*.68,3).fill('#a7b394');else{previewEdges.rect(0,floor,w,3).fill('#a7b394');previewEdges.rect(15,floor-96,w*.38,84).fill({color:'#f7f3e8',alpha:.7}).rect(15,floor-96,w*.38,3).fill('#bcc8aa');}
   previewApp.canvas.dataset.avatar=String(previewPet.visible);previewApp.canvas.dataset.evolution=String(look.stage);
@@ -57,6 +59,8 @@ previewApp.canvas.addEventListener('click',()=>{if(currentTab==='wardrobe'){prev
 bridge.onAvatar(next=>{avatar=next;previewPet.visible=currentTab==='wardrobe'&&avatarIsAt(next,'wardrobe')&&!state.paused;previewApp.render();});
 const arcade = new Arcade(bridge, () => state, notice);
 function notice(message:string){clearTimeout(noticeTimer);$('notice').textContent=message;$('notice').hidden=false;noticeTimer=setTimeout(()=>{$('notice').hidden=true;},7000);}
+const settingsUI=new SettingsUI(bridge,()=>state,()=>world,value=>settings(value),notice);
+$('setup-home').addEventListener('click',()=>{setTab('mind');settingsUI.start();});
 const livingUI=new LivingUI(bridge,()=>state,value=>void settings(value),notice);
 bridge.onIntent(intent=>{if(currentTab==='wardrobe'&&intent==='trick'){previewTrick='dance';previewTrickUntil=clock+2.5;}});
 async function settings(value: Partial<Settings>) { try { await bridge.setSettings(value); } catch { notice('Die Änderung konnte gerade nicht gespeichert werden.'); } }
@@ -135,7 +139,6 @@ document.querySelectorAll<HTMLButtonElement>('[data-house-color]').forEach(butto
 let houseTimer: ReturnType<typeof setTimeout>, sizeTimer: ReturnType<typeof setTimeout>;
 $<HTMLInputElement>('house-position').addEventListener('input', event => { clearTimeout(houseTimer); const value = Number((event.target as HTMLInputElement).value) / 100; houseTimer = setTimeout(() => void settings({ housePosition: value }), 130); });
 $<HTMLInputElement>('pet-size').addEventListener('input', event => { clearTimeout(sizeTimer); const value = Number((event.target as HTMLInputElement).value); $('size-value').textContent = `${value} %`; sizeTimer = setTimeout(() => void settings({ size: value / 100 }), 130); });
-$('outfit-trick').addEventListener('click', () => { const poses: Pose[] = ['dance', 'wave', 'roll', 'stretch', 'proud', 'sneeze']; previewTrick = poses[Math.floor(Math.random() * poses.length)]; previewTrickUntil = clock + 2.4; bridge.command('trick'); });
 
 for (const key of ['fullness', 'joy', 'energy']) for (let i = 0; i < 14; i++) $(key).appendChild(document.createElement('span'));
 function renderHistory() {
@@ -185,10 +188,9 @@ function renderState(next: PetState) {
   $('mood-help').textContent=mood==='sad'?'Er vermisst ein bisschen Nähe. Streicheln, trösten oder zusammen spielen hilft.':mood==='withdrawn'?'Ein wenig Ruhe und eine Versöhnung tun ihm gerade gut.':mood==='annoyed'?'Zu viel Gepiekse. Ein freundlicher Moment bringt euch wieder näher.':mood==='loving'?'Er fühlt sich bei dir gerade besonders geborgen.':'Kleine Momente machen eure Freundschaft aus.';
   $('app-policy').textContent='Apps ausnehmen: Häkchen decken ihre sichtbaren Fenster ab.';
   $<HTMLInputElement>('sounds').checked=next.settings.sounds; if(document.activeElement!==$('sound-volume'))$<HTMLInputElement>('sound-volume').value=String(Math.round(next.settings.soundVolume*100)); $('sound-volume-value').textContent=`${Math.round(next.settings.soundVolume*100)} %`;
-  renderMusic();
+  renderMusic();settingsUI.render();
   if(previous.settings.screenMode!==next.settings.screenMode || previous.settings.excludedApps.join()!==next.settings.excludedApps.join())void refreshApps();
   renderWardrobe(); renderHistory(); renderActivity(activity); renderAI(aiStatus); renderMemory(); renderHouse(); renderClock(currentClock);livingUI.render(state);
-  $('dock-setup').hidden = world.dock.kind === 'dock' || next.settings.dockSetupDismissed;
   if (previous.settings.size !== next.settings.size || previous.settings.houseSize !== next.settings.houseSize || previous.settings.housePosition !== next.settings.housePosition || previous.settings.windows !== next.settings.windows || levelInfo(previous.xp).level !== level.level) layoutPreview();
 }
 document.querySelectorAll<HTMLButtonElement>('[data-command]').forEach(button => button.addEventListener('click', () => {
@@ -236,39 +238,35 @@ $('ai-retry').addEventListener('click', () => void bridge.prepareAI().catch(() =
 $('screen-enable').addEventListener('click', async () => {
   if (state.settings.screenEnabled) { wantsScreen = false; await settings({ screenEnabled: false }); return; }
   wantsScreen = true;
-  try { const granted = world.permissions.capture || await bridge.requestPermission('capture'); if (granted) { await settings({ screenEnabled: true }); wantsScreen = false; } else notice('Bitte erlaube Krümel die Bildschirmaufnahme in den macOS-Einstellungen. Danach hier erneut aktivieren.'); }
+  try { const granted = world.permissions.capture;if(!granted)settingsUI.start(); if (granted) { await settings({ screenEnabled: true }); wantsScreen = false; } else notice('Bitte erlaube Krümel die Bildschirmaufnahme in den macOS-Einstellungen. Danach hier erneut aktivieren.'); }
   catch { notice('Die macOS-Freigabe ist gerade nicht verfügbar. Bitte öffne die vollständige Mac-App.'); }
 });
 $('look-now').addEventListener('click', () => void bridge.lookNow().catch(() => notice('Krümel konnte gerade nicht hinschauen.')));
-$('accessibility').addEventListener('click', async () => { try { const granted = await bridge.requestPermission('accessibility'); if (!granted) notice('Aktiviere Krümel unter macOS → Datenschutz & Sicherheit → Bedienungshilfen.'); } catch { notice('Die macOS-Freigabe ist gerade nicht verfügbar.'); } });
-$('dock-setup-enable').addEventListener('click', () => $('accessibility').click());
-$('dock-setup-later').addEventListener('click', () => void settings({ dockSetupDismissed: true }));
 $<HTMLSelectElement>('talkativeness').addEventListener('change', event => { const value = (event.target as HTMLSelectElement).value as Settings['talkativeness']; void settings({ talkativeness: value, ...(value !== 'custom' ? { commentInterval: { quiet: 900, normal: 90, chatty: 30 }[value] } : {}) }); });
 for (const [id, key] of [['roam', 'roam'], ['windows', 'windows'], ['show-edges', 'showEdges']] as const) $(id).addEventListener('change', event => void settings({ [key]: (event.target as HTMLInputElement).checked }));
 function renderWorld(next: World) {
   world = next;
-  $('dock-setup').hidden = next.dock.kind === 'dock' || state.settings.dockSetupDismissed;
   const count = next.surfaces.filter(surface => surface.kind === 'window').length;
-  $('native-status').textContent = !next.nativeAvailable ? 'Fenstererkennung startet. Krümel hat solange seinen kleinen Steg.' : ['accessibility', 'window'].includes(next.dockSource) ? `Dock erkannt · ${count} sichtbare Fensterkante${count === 1 ? '' : 'n'}.` : `${count} sichtbare Fensterkante${count === 1 ? '' : 'n'}. Für die genaue Dock-Geometrie hilft die macOS-Freigabe. Bis dahin hat er einen sichtbaren Steg.`;
-  $('accessibility').textContent = next.permissions.accessibility ? 'DOCK-FREIGABE AKTIV ✓' : 'GENAUE DOCK-KANTE FREIGEBEN ↗';
-  $<HTMLButtonElement>('accessibility').disabled = next.permissions.accessibility;
+  $('native-status').textContent = !next.nativeAvailable ? 'Fenstererkennung startet. Krümel nutzt solange die untere Bildschirmkante.' : ['accessibility', 'window'].includes(next.dockSource) ? `Dock erkannt · ${count} sichtbare Fensterkante${count === 1 ? '' : 'n'}.` : `${count} sichtbare Fensterkante${count === 1 ? '' : 'n'}. Für die genaue Dock-Geometrie hilft die macOS-Freigabe. Bis dahin nutzt er die untere Bildschirmkante.`;
+  settingsUI.worldChanged();
   if (wantsScreen && next.permissions.capture && state.settings.aiEnabled) { wantsScreen = false; void settings({ screenEnabled: true }); }
 }
 function drawPixels(context: CanvasRenderingContext2D, grid: ReturnType<typeof characterGrid>, scale: number, left = 0, top = 0) {
   grid.forEach((row, y) => row.forEach((color, x) => { if (color) { context.fillStyle = color; context.fillRect(Math.round(left + x * scale), Math.round(top + y * scale), Math.max(1, Math.round(left + (x + 1) * scale) - Math.round(left + x * scale)), Math.max(1, Math.round(top + (y + 1) * scale) - Math.round(top + y * scale))); } }));
 }
 function renderHouse() {
-  const icon = `${state.settings.houseColor}:${state.settings.houseStyle}`;
+  const tier=state.settings.houseTier<0?levelInfo(state.xp).stage:state.settings.houseTier;
+  const icon = `${tier}:${state.settings.houseColor}:${state.settings.houseStyle}`;settingsUI.render();
   document.querySelectorAll<HTMLButtonElement>('[data-house-style]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.houseStyle === state.settings.houseStyle));
-    if (icon !== houseIconKey) { const canvas = button.querySelector('canvas')!; canvas.width = 128; canvas.height = 112; const context = canvas.getContext('2d')!; drawPixels(context, houseGrid(state.settings.houseColor, false, false, button.dataset.houseStyle as Settings['houseStyle']), 2); drawPixels(context, houseGrid(state.settings.houseColor, true, false, button.dataset.houseStyle as Settings['houseStyle']), 2); }
+    if (icon !== houseIconKey) { const canvas = button.querySelector('canvas')!; canvas.width = 128; canvas.height = 112; const context = canvas.getContext('2d')!; drawPixels(context, houseGrid(state.settings.houseColor, false, false, button.dataset.houseStyle as Settings['houseStyle'],tier), 2); drawPixels(context, houseGrid(state.settings.houseColor, true, false, button.dataset.houseStyle as Settings['houseStyle'],tier), 2); }
   }); houseIconKey = icon;
   if (document.activeElement !== $('house-size')) $<HTMLInputElement>('house-size').value = String(Math.round(state.settings.houseSize * 100));
   $('house-size-value').textContent = `${Math.round(state.settings.houseSize * 100)} %`;
   $<HTMLInputElement>('day-night').checked = state.settings.dayNight;
   const time = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   for (const [id, value] of [['sleep-time', state.settings.sleepTime], ['wake-time', state.settings.wakeTime]] as const) if (document.activeElement !== $(id)) $<HTMLInputElement>(id).value = time(value);
-  const fs=state.house.furnitureScale??.8,dark=currentClock.dark??currentClock.night,lit=state.house.lights==='on'||state.house.lights!=='off'&&dark;
+  const fs=state.house.furnitureScale??.8,dark=daylight(activeWeather(state.settings,state.weather),currentClock.night)<.45,lit=state.house.lights==='on'||state.house.lights!=='off'&&dark;
   $<HTMLSelectElement>('furniture-style').value=state.house.furnitureStyle??'country';
   $('rabbit-summary').textContent=`Möhrchen · Futter ${Math.round(state.rabbit.hunger)} % · Spiellaune ${Math.round(state.rabbit.joy)} % · Freundschaft ${Math.round(state.rabbit.bond)} %`;
   const key=JSON.stringify([state.house,state.settings.palette,state.settings.hat,state.settings.outfit,levelInfo(state.xp).stage,state.sleeping,currentClock.time,dark]);if(key===housePreviewKey)return;housePreviewKey=key;
@@ -303,8 +301,7 @@ function renderClock(value: ClockStatus) {
 }
 $('furniture-style').addEventListener('change',event=>void bridge.setHouse({...state.house,furnitureStyle:(event.target as HTMLSelectElement).value as PetState['house']['furnitureStyle']}));
 $('sounds').addEventListener('change',event=>void settings({sounds:(event.target as HTMLInputElement).checked}));
-$('music-dance').addEventListener('change',event=>void settings({musicDance:(event.target as HTMLInputElement).checked}));
-$('music-permission').addEventListener('click',()=>void bridge.requestPermission('capture').then(()=>notice('Die Bildwahrnehmung bleibt separat einstellbar.')));
+$('music-dance').addEventListener('change',event=>{const enabled=(event.target as HTMLInputElement).checked;void settings({musicDance:enabled});if(enabled&&!world.permissions.capture)settingsUI.start();});
 $('sound-volume').addEventListener('input',event=>void settings({soundVolume:Number((event.target as HTMLInputElement).value)/100}));
 $('sound-preview').addEventListener('click',()=>{if(state.settings.sounds)homeSounds.play('bonus');else notice('Schalte die Aktionsgeräusche ein, um sie auszuprobieren.');});
 $('enter-house').addEventListener('click', () => bridge.command('open-house')); $('house-open').addEventListener('click', () => bridge.command('open-house'));

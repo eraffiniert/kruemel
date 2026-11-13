@@ -43,3 +43,8 @@ canvas { display: block; image-rendering: pixelated; }
 #room-designs button{font-size:10px;min-width:164px}
 #room-zones button{font-size:10px;padding:5px 8px}
 .room-design-heading{font-size:9px}
+
+#room-portal,#room-intent{position:absolute;pointer-events:none;z-index:25;background:#f4e7c7ed;border:1px solid #927956;color:#514735;font:10px/1.4 Menlo,monospace;padding:4px 7px;box-shadow:1px 1px #51473555}#room-intent{border-radius:5px;font-size:15px;transform:translate(-50%,-100%);padding:2px 5px}#room-tools details>summary{cursor:pointer;padding:6px 9px;font-size:10px}#room-tools #room-config{max-height:34vh;overflow:auto}#room-palette>div{flex-wrap:wrap}#room-zones{flex-wrap:wrap}#room-palette{gap:8px}#room-caption{font-size:10px;line-height:1.5}#room-more-settings>span{font-size:9px}
+
+#room-weather{margin:0;padding:4px 9px;font:9px/1.4 Menlo,monospace;color:#786c52;border-top:1px solid #d1bc91}#room-weather a{color:inherit}
+#pet-intent{position:absolute;z-index:24;pointer-events:none;background:#fff5dfeb;border:1px solid #8b936e;border-radius:5px;padding:3px 4px}#pet-intent canvas,#room-intent canvas{display:block;width:20px;height:18px;image-rendering:pixelated}#room-intent{padding:3px 4px}

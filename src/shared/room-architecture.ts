@@ -1,9 +1,11 @@
+import { utilityRoomGrid } from './household-art.ts';
 import { ROOM_HEIGHT, ROOM_WIDTH } from '../core/house.ts';
 import type { HouseState, HouseZone } from './types.ts';
 import type { PixelGrid } from './pixels.ts';
 
 /** Architecture gets more space; furniture keeps its own unscaled pixel dimensions. */
 export function expandedZoneGrid(house:HouseState,zone:Exclude<HouseZone,'home'>,night:boolean):PixelGrid{
+ if(zone==='kitchen'||zone==='bathroom')return utilityRoomGrid(house,zone,night);
  const w=ROOM_WIDTH,h=ROOM_HEIGHT,grid:PixelGrid=Array.from({length:h},()=>Array(w).fill(null));
  const ink='#473f3b',wood='#aa7f58',edge='#d8b67e',cream='#f1e1b3';
  const box=(x:number,y:number,width:number,height:number,color:string)=>{for(let yy=Math.round(y);yy<Math.round(y+height);yy++)for(let xx=Math.round(x);xx<Math.round(x+width);xx++)if(grid[yy]&&xx>=0&&xx<w)grid[yy][xx]=color;};

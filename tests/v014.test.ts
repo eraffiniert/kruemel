@@ -1,0 +1,68 @@
+import { nextPermission } from '../src/core/setup.ts';
+import test from 'node:test';import assert from 'node:assert/strict';
+import { MusicSession,emptyMusic } from '../src/core/music.ts';
+import { createState,restoreState,finishGame,sanitizeSettings } from '../src/core/state.ts';
+import { defaultHouse,defaultZone,resolveSupports,RoomLife,sanitizeHouse,zoneHouse } from '../src/core/house.ts';
+import { usePoint,placement,portals,lampOn,roomLightMode } from '../src/core/rooms.ts';
+import { coarse,restoreWeather,daylight,weatherKind,activeWeather } from '../src/core/weather.ts';
+import { WeatherService,searchPlaces } from '../src/services/weather.ts';
+import { validHomePlan,homeContext,naturalHomeSpeech,contradictsHome,contradictsHomePlan } from '../src/core/home-context.ts';
+import { FlightGame } from '../src/core/flight-game.ts';
+import { houseGrid } from '../src/shared/art.ts';
+import type { Furnishing,WeatherReading } from '../src/shared/types.ts';
+const now=Date.UTC(2026,10,13,12),reading:WeatherReading={at:now,observedAt:now,latitude:52.5,longitude:13.4,temperature:7,code:61,cloud:85,wind:15,rain:1,snow:0,sunrise:now-5*3600000,sunset:now+5*3600000,isDay:true};
+function step(life:RoomLife,house=defaultHouse(),seconds=30){for(let t=0;t<seconds;t+=.05)life.tick(.05,house,false,false,false);}
+test('A measured dance session bridges missing kicks for five seconds, never starts on speech, and stops after two seconds silence',()=>{
+ const s=new MusicSession(),start={...emptyMusic('playing'),at:10000,beatAt:10000,confidence:.9,energy:.1,audibleAt:10000};assert.ok(s.update(start,true,true,10000));
+ for(let t=10500;t<=14500;t+=500){const beat=s.update({...start,phase:'listening',at:t,confidence:.2,audibleAt:t},true,true,t);assert.ok(beat);assert.equal(beat.strength,.22);}
+ assert.equal(s.update({...start,phase:'listening',at:15501,audibleAt:15501},true,true,15501),null);
+ assert.equal(s.update({...start,phase:'listening',at:16000,beatAt:0,confidence:0},true,true,16000),null);
+ s.update(start,true,true,10000);assert.ok(s.update({...start,phase:'listening',at:11999,energy:0,audibleAt:10000},true,true,11999));assert.equal(s.update({...start,phase:'listening',at:12001,energy:0,audibleAt:10000},true,true,12001),null);
+ s.update(start,true,true,10000);assert.equal(s.update(start,true,false,10100),null);
+});
+test('Every room has a real return portal, independent furniture and stable save migration',()=>{
+ const s=createState(now),old=structuredClone(s);delete old.house.rooms;const restored=restoreState(old,now);for(const zone of ['home','attic','garden','kitchen','bathroom']as const){assert.ok(zoneHouse(restored.house,zone).furniture.length);assert.ok(portals(zone).length);if(zone!=='home')assert.ok(portals('home').some(p=>p.to===zone));}
+ const a={id:'second-chair',kind:'chair' as const,x:172,y:132,variant:2,design:'rocker'};s.house.rooms!.kitchen!.push(a);s.room={inside:true,zone:'kitchen',x:130,action:'cook'};s.flightHighScore=17;s.weather=reading;const next=restoreState(s,now);assert.deepEqual(next.house.rooms!.kitchen!.find(f=>f.id===a.id),a);assert.equal(next.flightHighScore,17);assert.equal(next.room.zone,'kitchen');assert.deepEqual(sanitizeHouse(next.house),next.house);assert.equal(next.weather!.latitude,52.5);
+});
+test('Actions begin on arrival at the current instance use point; moved and deleted targets remain safe',()=>{
+ const house=defaultHouse(),chair:Furnishing={id:'seat',kind:'chair',x:150,y:130,variant:0},life=new RoomLife();house.furniture.push(chair);life.enter(30);life.interact(chair,house);assert.equal(life.action,'wander');step(life,house,2);assert.equal(life.action,'wander');chair.x=180;step(life,house,4);const point=usePoint(chair,'sit',house);assert.equal(life.x,point.x);assert.equal(life.y,point.y);assert.equal(life.action,'sit');house.furniture=house.furniture.filter(f=>f.id!=='seat');step(life,house,.1);assert.equal(life.targetItem,null);assert.equal(life.action,'wander');
+});
+test('Books are collected, read at an actual seat, and returned; meals and toilet routines are finite',()=>{
+ const house=defaultHouse(),life=new RoomLife(()=>.5);life.enter(55);life.interact(house.furniture.find(f=>f.kind==='bookshelf')!,house);const actions=new Set<string>();for(let i=0;i<1000;i++){life.tick(.05,house,false,false,false);actions.add(life.action);}assert.ok(actions.has('read'));assert.ok(actions.has('admire'));assert.equal(life.targetItem,null);
+ for(const [zone,kind,expected]of [['kitchen','meal',['fetch-food','cook','eat-meal','wash']],['bathroom','bathroom',['toilet','wash','mirror']]]as const){const h=zoneHouse(defaultHouse(),zone),r=new RoomLife();r.enter(25);r.routine(kind,h);const seen=new Set<string>();for(let i=0;i<1600;i++){r.tick(.05,h,false,false,false);seen.add(r.action);}for(const a of expected)assert.ok(seen.has(a),a);assert.equal(r.busy,false);}
+});
+test('Placement keeps exits open, supports duplicate identities, and snaps actual tabletop items',()=>{
+ const h=defaultHouse(),chair:Furnishing={id:'new',kind:'chair',x:95,y:98,variant:0};assert.equal(placement(chair,h,'home').valid,false);const table:Furnishing={id:'desk',kind:'desk',x:180,y:120,variant:0};h.furniture=[table];const computer:Furnishing={id:'device',kind:'computer',x:180,y:104,variant:0};const p=placement(computer,h,'attic');assert.equal(p.item.y,110);assert.equal(p.item.x,180);assert.equal(p.valid,true);assert.notEqual(p.item.id,table.id);
+});
+test('Room light modes and manual individual lamps do not leak into other rooms',()=>{
+ const h=defaultHouse(),lamp=h.furniture.find(f=>f.kind==='lamp')!;h.roomLights={home:'off',kitchen:'on'};assert.equal(lampOn(h,lamp,'home',true),false);assert.equal(lampOn(h,lamp,'kitchen',false),true);h.roomLights.home='auto';h.lampStates={[lamp.id]:false};assert.equal(lampOn(h,lamp,'home',true),false);assert.equal(roomLightMode(h,'attic'),'auto');
+});
+test('Weather validation, day/night at selected place, snow/rain and off-state do not depend on UI dark theme',()=>{
+ assert.equal(coarse(52.52437),52.5);assert.equal(restoreWeather({...reading,temperature:NaN},now),null);assert.equal(weatherKind(reading),'rain');assert.equal(weatherKind({...reading,snow:1}),'snow');assert.ok(daylight(reading,true,now)>.7);assert.ok(daylight(reading,false,now+7*3600000)<.2);const s=createState(now);s.settings.weatherLatitude=52.5;s.settings.weatherLongitude=13.4;s.settings.weatherPlace='Berlin';assert.equal(activeWeather(s.settings,reading),null);s.settings.weatherEnabled=true;assert.equal(activeWeather(s.settings,reading),reading);assert.equal(activeWeather({...s.settings,weatherLatitude:48.1},reading),null);
+});
+test('Weather requests are cached for 45 minutes and use coarse coordinates, with bounded offline retry',async()=>{
+ const state=createState(now);Object.assign(state.settings,{weatherEnabled:true,weatherPlace:'Berlin',weatherLatitude:52.524,weatherLongitude:13.412});let calls=0;let fail=false;let lastURL='';const fetcher=(async(url:URL)=>{calls++;lastURL=String(url);if(fail)throw Error('offline');return new Response(JSON.stringify({current:{time:now/1000,temperature_2m:7,is_day:1,rain:1,snowfall:0,weather_code:61,cloud_cover:85,wind_speed_10m:15},daily:{sunrise:[reading.sunrise/1000],sunset:[reading.sunset/1000]}}));}) as typeof fetch;
+ const w=new WeatherService(()=>state.settings,()=>state.weather,s=>{if(s.phase==='ready')state.weather=s.reading;},fetcher);w.tick(now);await w.refresh(now);assert.equal(calls,1);assert.ok(lastURL.includes('latitude=52.5'));assert.ok(lastURL.includes('longitude=13.4'));w.tick(now+44*60000);assert.equal(calls,1);fail=true;await w.refresh(now+45*60000);assert.equal(w.status.phase,'cached');assert.ok(w.status.reading);state.settings.weatherEnabled=false;w.tick(now+46*60000);assert.equal(w.status.phase,'off');
+ const places=await searchPlaces('Berlin',(async()=>new Response(JSON.stringify({results:[{name:'Berlin',latitude:52.524,longitude:13.411,country:'Deutschland'}]})))as typeof fetch);assert.equal(places[0].latitude,52.5);
+});
+test('AI gets only real room objects and bounded preferences, with no location history or impossible plans',()=>{
+ const s=createState(now);s.room.inside=true;s.room.zone='kitchen';s.house.preferences={'k-chair':5};s.weather=reading;const context=homeContext(s);assert.ok(context.includes('Klecks-Küche'));assert.ok(context.includes('k-chair'));assert.ok(context.includes('Vorlieben'));assert.equal(validHomePlan(s,'k-chair'),'k-chair');assert.equal(validHomePlan(s,'bed'),null);assert.equal(validHomePlan(s,'invented'),null);s.settings.memoryEnabled=false;assert.ok(!homeContext(s).includes('Vorlieben'));s.room.inside=false;assert.equal(validHomePlan(s,'k-chair'),null);
+});
+test('Six house evolutions change architecture while preserving dimensions, door opening and floor anchor in all styles',()=>{
+ for(const style of ['cottage','forest','stone']as const){const hashes=new Set();for(let tier=0;tier<6;tier++){const back=houseGrid('sage',false,false,style,tier),front=houseGrid('sage',true,false,style,tier);assert.equal(back.length,56);assert.equal(back[0].length,64);assert.equal(front[40][32],null);assert.ok(back[55].some(Boolean));hashes.add(JSON.stringify(front));}assert.equal(hashes.size,6);}
+});
+test('Flight physics has gentle launch, lift, deterministic collision, scores only passed gates and separate saved records',()=>{
+ const f=new FlightGame(640,400,()=>.5);f.start();for(let i=0;i<25;i++)f.tick(.05);assert.ok(f.playerY>180&&f.playerY<220);f.flap();assert.ok(f.vy<0);f.age=3;f.playerY=200;f.vy=0;f.obstacles=[{id:1,x:75,center:200,gap:150,passed:false}];f.tick(.05);assert.equal(f.score,1);f.obstacles=[{id:2,x:140,center:80,gap:125,passed:false}];assert.ok(f.tick(.05).some(e=>e.kind==='end'));assert.equal(f.running,false);const s=finishGame(createState(now),17,now,'flight');assert.equal(s.flightHighScore,17);assert.equal(s.highScore,0);assert.equal(s.jumpHighScore,0);
+});
+
+test('House speech keeps identifiers internal and rejects physically impossible wet/table claims',()=>{const s=createState(now);s.room.inside=true;s.room.zone='kitchen';assert.equal(contradictsHome('Das Regenwasser spritzt auf meine Oberfläche.',s),true);assert.equal(contradictsHome('Draußen ist es nass.',s),false);assert.equal(contradictsHomePlan('Ich setze mich auf den Tisch.','k-table',s),true);assert.equal(contradictsHomePlan('Ich trinke eine Tasse am Tisch.','k-table',s),false);assert.ok(!naturalHomeSpeech('Ich nehme k-chair.',s).includes('k-chair'));s.room.zone='garden';assert.equal(contradictsHome('Ich werde nass.',s),false);});
+
+test('Tabletop furniture follows supports and drops safely after deletion; table actions use the neighboring chair',()=>{let h=defaultHouse();const desk:Furnishing={id:'support',kind:'desk',x:180,y:120,variant:0},pc:Furnishing={id:'pc',kind:'computer',x:180,y:104,variant:0};h.furniture=[desk];const p=placement(pc,h,'attic').item;assert.equal(p.supportId,desk.id);h.furniture.push(p);h.furniture[0]={...desk,x:145,y:124};h=resolveSupports(h);assert.equal(h.furniture[1].x,145);assert.equal(h.furniture[1].y,114);const saved=sanitizeHouse({...h,furniture:[{id:'bed',kind:'bed',x:66,y:132,variant:0},...h.furniture]});assert.equal(saved.furniture.find(f=>f.id==='pc')!.supportId,'support');h.furniture=h.furniture.filter(f=>f.id!=='support');h=resolveSupports(h);assert.equal(h.furniture[0].y,132);assert.equal(h.furniture[0].supportId,undefined);const k=zoneHouse(defaultHouse(),'kitchen'),table=k.furniture.find(f=>f.kind==='table')!,chair=k.furniture.find(f=>f.kind==='chair')!;assert.equal(usePoint(table,'drink',k).x,chair.x);});
+
+test('A guided permission flow reuses grants and continues independently after a denial',()=>{assert.equal(nextPermission({capture:false,accessibility:false},new Set()),'capture');assert.equal(nextPermission({capture:false,accessibility:false},new Set(['capture'])),'accessibility');assert.equal(nextPermission({capture:true,accessibility:false},new Set(['accessibility'])),null);assert.equal(nextPermission({capture:false,accessibility:true},new Set()),'capture');assert.equal(nextPermission({capture:true,accessibility:true},new Set()),null);});
+
+test('An emptied kitchen cannot invent a cooked meal or its completed eating event',()=>{for(const missing of ['cook','seat','both']){const house=zoneHouse(defaultHouse(),'kitchen');house.furniture=house.furniture.filter(f=>!(missing!=='seat'&&['stove','counter'].includes(f.kind))&&!(missing!=='cook'&&['chair','table'].includes(f.kind)));const life=new RoomLife();life.routine('meal',house);const completed=[];for(let i=0;i<1000;i++){life.tick(.05,house,false,false,false);const c=life.takeCompleted();if(c)completed.push(c.action);}assert.ok(!completed.includes('eat-meal'));assert.equal(life.busy,false);}});
+
+test('Saved weather coordinates stay coarse and a changed city never reuses another city’s cache',()=>{const s=sanitizeSettings({weatherEnabled:true,weatherPlace:'Berlin',weatherLatitude:52.52437,weatherLongitude:13.41053});assert.equal(s.weatherLatitude,52.5);assert.equal(s.weatherLongitude,13.4);assert.equal(activeWeather(s,reading),reading);const changed=sanitizeSettings({weatherPlace:'München',weatherLatitude:48.137,weatherLongitude:11.575},s);assert.equal(activeWeather(changed,reading),null);});
+
+test('A fresh confirmed native rhythm stays alive even when its phase grid anchor is old',()=>{const session=new MusicSession();for(let t=10000;t<=130000;t+=350){const frame={...emptyMusic('playing'),at:t,beatAt:10000,period:500,confidence:.9,energy:.1,audibleAt:t};assert.ok(session.update(frame,true,true,t));}assert.equal(session.update({...emptyMusic('listening'),at:132100,beatAt:10000,audibleAt:130000},true,true,132100),null);});

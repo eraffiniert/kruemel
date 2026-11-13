@@ -5,7 +5,7 @@ const clean=(v:unknown,n:number)=>typeof v==='string'?v.replace(/[<>\u0000-\u001
 const bounded=(v:unknown,n=100)=>typeof v==='number'&&Number.isFinite(v)?Math.max(0,Math.min(n,v)):0;
 export function restoreLife(value:unknown,now=Date.now()):LifeState{
  const life=createLife();if(!value||typeof value!=='object')return life;const v=value as Record<string,any>;
- const kinds:AlbumKind[]=['welcome','game','jump','home','project','discovery','progress','rabbit','parcours'];
+ const kinds:AlbumKind[]=['welcome','game','jump','home','project','discovery','progress','rabbit','parcours','meal','weather','flight','house-upgrade'];
  if(Array.isArray(v.album)){const ids=new Set<string>();for(const a of v.album.slice(-ALBUM_LIMIT)){if(!a||!kinds.includes(a.kind)||typeof a.id!=='string'||!/^[\w-]{1,100}$/.test(a.id)||ids.has(a.id))continue;ids.add(a.id);life.album.push({id:a.id,kind:a.kind,title:clean(a.title,64),caption:clean(a.caption,180),at:bounded(a.at,now),count:Math.max(1,Math.round(bounded(a.count,9999))),...(typeof a.memoryId==='string'?{memoryId:clean(a.memoryId,100)}:{})});}}
  if(v.humor&&typeof v.humor==='object'){for(const k of ['dry','gentle','absurd']as const)life.humor[k]=bounded(v.humor[k],20);life.humor.seen=Array.isArray(v.humor.seen)?v.humor.seen.filter(Number.isFinite).slice(-48):[];}
  life.framed=typeof v.framed==='string'&&life.album.some(a=>a.id===v.framed)?v.framed:null;

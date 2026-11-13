@@ -1,3 +1,4 @@
+import { evolveHouse } from './house-evolution.ts';
 import { pixelGrid, PALETTE, type PixelGrid } from './pixels.ts';
 import type { HatName, MoodName, OutfitName, PaletteName, Pose, Settings } from './types.ts';
 import { fitHeadwear } from './headwear.ts';
@@ -199,7 +200,7 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
   return grid;
 }
 
-export function houseGrid(color: Settings['houseColor'], front = false, asleep = false, style: Settings['houseStyle'] = 'cottage'): PixelGrid {
+export function houseGrid(color: Settings['houseColor'], front = false, asleep = false, style: Settings['houseStyle'] = 'cottage', tier=0): PixelGrid {
   const grid = empty(HOUSE_WIDTH, HOUSE_HEIGHT), box = painter(grid), ink = '#30352f';
   const roof = color === 'sage' ? '#89a98a' : color === 'blue' ? '#8da7b7' : '#c98b70';
   const roofShade = color === 'sage' ? '#64866e' : color === 'blue' ? '#667f99' : '#9e675a';
@@ -233,7 +234,7 @@ export function houseGrid(color: Settings['houseColor'], front = false, asleep =
     for (const x of [9, 51]) for (let y = 25; y < 49; y += 5) { box(x, y, 3, 5, '#6d8e68'); box(x - 2, y + 1, 3, 2, '#a0b47c'); }
     box(13, 45, 5, 2, '#c9988b'); box(46, 39, 4, 2, '#dec087');
   }
-  return grid;
+  return evolveHouse(grid,tier,color,style,front,asleep);
 }
 export function sleepingFaceGrid(appearance: Appearance, frame = 0, asleep = true): PixelGrid {
   const grid = empty(24, 16), box = painter(grid), p = PALETTES[appearance.palette], ink = '#30352f';

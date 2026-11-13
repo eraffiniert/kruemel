@@ -8,16 +8,17 @@
   <link rel="stylesheet" href="./pet.css">
 </head>
 <body>
+  <div id="room-portal" hidden></div><div id="room-intent" hidden></div>
   <div id="speech" role="status" hidden><button id="dismiss" aria-label="Kommentar schließen">×</button><p id="speech-text"></p><div class="speech-footer"><div id="responses"></div><div id="speech-feedback" role="group" aria-label="Spruch bewerten"></div></div></div>
   <section id="room-tools" aria-label="Krümels Haus einrichten" hidden>
     <div class="room-heading"><span>⌂ KRÜMELS ZUHAUSE</span><div><button id="room-edit" aria-pressed="false">EINRICHTEN</button><button id="room-bed">INS BETT</button><button id="room-leave">RAUSGEHEN</button><button id="room-close" aria-label="Hausansicht zuklappen">×</button></div></div>
-    <nav id="room-zones" aria-label="Räume im Zuhause"><button data-zone="home" aria-pressed="true">WOHNSTUBE</button><button data-zone="attic" aria-pressed="false">DACHSTÜBCHEN</button><button data-zone="garden" aria-pressed="false">KLEINER GARTEN</button></nav>
+    <nav id="room-zones" aria-label="Räume im Zuhause"><button data-zone="home" aria-pressed="true">WOHNSTUBE</button><button data-zone="attic" aria-pressed="false">DACHSTÜBCHEN</button><button data-zone="garden" aria-pressed="false">KLEINER GARTEN</button><button data-zone="kitchen" aria-pressed="false">KÜCHE</button><button data-zone="bathroom" aria-pressed="false">BAD</button></nav>
     <div class="rabbit-tools"><span id="room-rabbit-status">Möhrchen</span><div><button id="room-rabbit-feed">HASE FÜTTERN</button><button id="room-rabbit-play">MIT HASE SPIELEN</button></div></div><div id="room-config" hidden>
-    <div id="room-catalog" aria-label="Möbel hinzufügen" hidden></div>
-    <div class="room-design-heading" id="room-design-label">Möbel und Variante wählen</div><div id="room-designs" aria-label="Möbelvarianten"></div>
-    <div id="room-palette" hidden><div><span>WÄNDE</span><div id="room-walls"></div><span>BODEN</span><div id="room-floors"></div></div><div><button id="room-variant" disabled>FARBE WECHSELN</button><button id="room-delete" disabled>ENTFERNEN</button><button id="room-undo" disabled>ZURÜCK</button></div></div>
+    <details open><summary>MÖBEL HINZUFÜGEN</summary><div id="room-catalog" aria-label="Möbel hinzufügen" hidden></div>
+    </details><div class="room-design-heading" id="room-design-label">Möbel und Variante wählen</div><div id="room-designs" aria-label="Möbelvarianten"></div>
+    <div id="room-palette" hidden><div><span>WÄNDE</span><div id="room-walls"></div><span>BODEN</span><div id="room-floors"></div></div><div><button id="room-use" disabled>BENUTZEN</button><button id="room-duplicate" disabled>DUPLIZIEREN</button><button id="room-move" disabled>VERSCHIEBEN</button><button id="room-variant" disabled>FARBE WECHSELN</button><button id="room-delete" disabled>ENTFERNEN</button><button id="room-undo" disabled>ZURÜCK</button></div></div>
     <div id="room-more-settings"><span>MÖBELSTIL</span><div id="room-styles"></div><span>LICHT</span><div id="room-lights"></div></div></div>
-    <p id="room-caption">Willkommen in Krümels Zuhause.</p>
+    <p id="room-weather" hidden><span></span><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Wetter: Open-Meteo</a></p><p id="room-caption">Willkommen in Krümels Zuhause.</p>
   </section>
   <script type="module" src="./pet.js"></script>
 </body>

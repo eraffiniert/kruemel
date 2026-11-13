@@ -5,6 +5,7 @@ function listen<T>(channel: string, callback: (value: T) => void) {
   ipcRenderer.on(channel, listener); return () => ipcRenderer.removeListener(channel, listener);
 }
 const bridge: DesktopBridge = {
+  searchPlaces:query=>ipcRenderer.invoke('pet:places',query),configureLocation:()=>ipcRenderer.invoke('pet:location'),refreshWeather:()=>ipcRenderer.invoke('pet:weather-refresh'),getWeather:()=>ipcRenderer.invoke('pet:weather'),onWeather:callback=>listen('pet:weather',callback),
   addProp:kind=>ipcRenderer.invoke('pet:add-prop',kind),moveProp:prop=>ipcRenderer.send('pet:move-prop',prop),removeProp:id=>ipcRenderer.send('pet:remove-prop',id),removeToy:id=>ipcRenderer.send('pet:remove-toy',id),
   lifeEvent:(kind,detail)=>ipcRenderer.send('pet:life-event',{kind,detail}),humorFeedback:(id,kind)=>ipcRenderer.invoke('pet:humor-feedback',{id,kind}),frameMemory:id=>ipcRenderer.invoke('pet:frame-memory',id),
   forgetAlbum:id=>ipcRenderer.invoke('pet:forget-album',id),
