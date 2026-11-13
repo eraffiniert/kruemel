@@ -15,14 +15,14 @@ export type AIIntent = 'watch' | 'approach' | 'sit' | 'celebrate' | 'rest' | 'ig
 export interface ScreenScene {
   category: 'document' | 'coding' | 'social' | 'video' | 'game' | 'creative' | 'other' | 'unclear';
   subject: Subject; description: string; focus: { x: number; y: number; label: string };
-  confidence: number; emotion: Emotion; intent: AIIntent; comment: string;
+  confidence: number; emotion: Emotion; intent: AIIntent; comment: string; statusEvidence?:'error'|'success';
 }
 export interface Attention {
   at: number; until: number; phase: 'noticed' | 'thinking' | 'ready'; windowId: number;
   window: Rect; point: { x: number; y: number }; label: string; subject: Subject;
   emotion: Emotion; intent: AIIntent; fromModel: boolean;
 }
-export interface MemoryRecord { id: string; kind: 'observation' | 'preference' | 'shared'; text: string; at: number; lastAt: number; count: number; subject?: Subject; bundle?: string }
+export interface MemoryRecord { id: string; kind: 'observation' | 'preference' | 'shared'; text: string; at: number; lastAt: number; count: number; subject?: Subject; bundle?: string; statusVerified?:true }
 export type Souvenir = 'cat' | 'flower' | 'star' | 'code';
 export interface MemoryState { records: MemoryRecord[]; interests: Partial<Record<Subject, number>>; souvenirs: Souvenir[]; contextSince: number }
 export type FurnitureKind = 'bed' | 'table' | 'chair' | 'bookshelf' | 'plant' | 'lamp' | 'rug' | 'picture' | 'aquarium' | 'cookie-jar' | 'mushroom' | 'clock' | 'sofa' | 'desk' | 'computer' | 'tv' | 'record-player' | 'fireplace' | 'tea-set' | 'wardrobe' | 'carrot-bowl' | 'water-bowl' | 'rabbit-bed' | 'tunnel' | 'guitar' | 'toybox';
@@ -48,7 +48,7 @@ export interface Settings {
   talkativeness: 'quiet' | 'normal' | 'chatty' | 'custom'; roam: boolean; windows: boolean; showEdges: boolean;
   dockSetupDismissed: boolean;
   aiEnabled: boolean; screenEnabled: boolean; allowedApps: string[]; screenMode: 'desktop' | 'selected'; excludedApps: string[];
-  sounds: boolean; soundVolume: number;
+  sounds: boolean; soundVolume: number; musicDance:boolean;
   memoryEnabled: boolean; aiAgency: boolean; visionInterval: number; commentInterval: number; visionQuality: 'fast' | 'balanced' | 'detailed';
   dayNight: boolean; sleepTime: number; wakeTime: number;
   physicalHumor:boolean; stories:boolean; humorStyle:HumorStyle;
@@ -89,6 +89,7 @@ export interface AIStatus {
   lastContext: string; lastLatencyMs: number; activeApp: string;
   lastSeenAt?: number; targetLabel?: string; nextLookAt?: number;
 }
+export interface MusicFrame { phase:'off'|'permission'|'waiting'|'listening'|'playing'|'paused'|'unavailable'; at:number; beatAt:number; period:number; confidence:number; energy:number; source:string }
 export type GameKind = 'catch' | 'jump';
 export interface GameTicket { id: string; duration: number; kind?: GameKind }
 export interface GameResult { id: string; score: number; origin?: Rect }
@@ -99,7 +100,7 @@ export interface DesktopBridge {
   lifeEvent(kind:string,detail?:string):void; humorFeedback(id:number,kind:'more'|'silly'):Promise<void>; frameMemory(id:string|null):Promise<void>;
   forgetAlbum(id:string):Promise<void>;
   recallAlbum(id:string):Promise<string>;
-  getState(): Promise<PetState>; getWorld(): Promise<World>; getAIStatus(): Promise<AIStatus>;
+  getState(): Promise<PetState>; getWorld(): Promise<World>; getAIStatus(): Promise<AIStatus>; getMusic():Promise<MusicFrame>; onMusic(callback:(frame:MusicFrame)=>void):()=>void;
   getApps(): Promise<{ name: string; bundle: string }[]>; getActivity(): Promise<Activity>;
   getAttention(): Promise<Attention | null>; getHouseView(): Promise<boolean>; getClock(): Promise<ClockStatus>;
   command(command: PetCommand): void; setSettings(settings: Partial<Settings>): Promise<Settings>;

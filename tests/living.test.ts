@@ -14,7 +14,7 @@ import { Motion } from '../src/core/motion.ts';
 import type { HatName, LookDirection, ScreenScene, World } from '../src/shared/types.ts';
 
 const at = (hour: number, minute = 0) => new Date(2026, 10, 12, hour, minute).getTime();
-const scene = (subject: ScreenScene['subject'] = 'code'): ScreenScene => ({ category: 'coding', subject, description: 'A deliberately private name@example.com is never persisted as a screen memory.', focus: { x: 750, y: 300, label: 'Code' }, confidence: .9, emotion: 'curious', intent: 'approach', comment: 'Ich zähle die Klammern.' });
+const scene = (subject: ScreenScene['subject'] = 'code'): ScreenScene => ({ category: 'coding', subject,...(subject==='error'||subject==='success'?{statusEvidence:subject}:{}), description: 'A deliberately private name@example.com is never persisted as a screen memory.', focus: { x: 750, y: 300, label: 'Code' }, confidence: .9, emotion: 'curious', intent: 'approach', comment: 'Ich zähle die Klammern.' });
 test('Local clock crosses midnight, respects exact bedtime/morning and a temporary awake override', () => {
   const state = createState(at(22));
   for (const hour of [23, 0, 6]) assert.equal(clockStatus(state.settings, 0, at(hour)).sleeping, true);
@@ -56,7 +56,8 @@ test('A visible error followed by success becomes a shared event rather than two
   const codeWithError = { ...scene('code'), description: 'Build failed due to syntax error.' };
   const first = observeScene(createState(0), codeWithError, 'example.editor', 1000).state;
   const fixed = observeScene(first, { ...scene('code'), description: 'Build successful, no errors.' }, 'example.editor', 2000);
-  assert.match(fixed.transition, /Fortschritt/);
+  assert.equal(fixed.transition, '', 'A model-written build caption without text evidence cannot establish a real failure or success');
+  assert.equal(first.memory.records.at(-1)?.subject,'code');
 });
 test('House edits preserve a bed, clamp furniture to its room and retain independent house sizing', () => {
   const house = sanitizeHouse({ wallpaper: 'night', floor: 'walnut', furniture: [{ id: 'plant', kind: 'plant', x: -500, y: 900, variant: 100 }, { id: 'x', kind: 'execute', x: 0, y: 0, variant: 0 }] });

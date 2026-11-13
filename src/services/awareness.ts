@@ -2,11 +2,12 @@ import { sceneAttention } from '../core/attention.ts';
 import { speechFacts } from '../core/speech.ts';
 import { imageChanged } from '../core/personality.ts';
 import { isAllowedApp, mayCapture } from '../core/privacy.ts';
-import { observeScene, rememberUser } from '../core/memory.ts';
+import { observeScene, rememberUser, textId } from '../core/memory.ts';
 import { currentNeed, localReply, say } from '../core/state.ts';
 import type { Activity, AIStatus, Attention, NativeFrame, PetState, ReactionKind, Rect, ScreenScene, World, Need } from '../shared/types.ts';
 import type { OllamaClient } from './ollama.ts';
 import { StoryDirector } from '../core/stories.ts';
+import { groundScene, statusEvidence, sceneTextHint } from '../core/visual-evidence.ts';
 
 export type Target = NativeFrame['windows'][number] & { displayId?: number; contextKey?: string };
 export interface AwarenessHost {
@@ -21,7 +22,7 @@ export class Awareness {
   private stories=new StoryDirector();
   private busy: 'vision' | 'remark' | 'chat' | null = null;
   private generation = 0; private nextLook = 0; private lastWindow = 0; private lastAttempt = 0; private lastAgency = 0;
-  private lastScene: { value: ScreenScene; windowId: number; bundle: string; at: number; fingerprint: string; cropped: boolean } | null = null;
+  private lastScene: { value: ScreenScene; windowId: number; bundle: string; key:string; at: number; fingerprint: string; textFingerprint:string; cropped: boolean } | null = null;
   private pending: { reason: string; fallback: string; kind: ReactionKind; until: number } | null = null;
   private firstScreenComment = true;
   private noticeKey = ''; private scanCount = 0; private discoveryCount=0;
@@ -38,10 +39,12 @@ export class Awareness {
   private localRect(target: Target): Rect { const bounds = this.host.world().bounds; return { ...target.frame, x: target.frame.x - bounds.x, y: target.frame.y - bounds.y }; }
   private context(now = Date.now()): string {
     const state = this.host.state(), scene = this.lastScene;
-    return state.settings.screenEnabled && scene && (scene.bundle === 'desktop' ? state.settings.screenMode === 'desktop' : isAllowedApp(state.settings, scene.bundle)) && this.host.target(true)?.bundle === scene.bundle && now - scene.at < 180_000 ? `${scene.value.description}; Blickziel: ${scene.value.focus.label}` : '';
+    const target=this.host.target(true);
+    return state.settings.screenEnabled && scene && (scene.bundle === 'desktop' ? state.settings.screenMode === 'desktop' : isAllowedApp(state.settings, scene.bundle)) && target?.bundle === scene.bundle && `${target.id}:${target.contextKey??''}`===scene.key && now - scene.at < (scene.value.statusEvidence?12_000:60_000) ? `${scene.value.statusEvidence==='error'?'Aktuell textgeprüfte Fehlermeldung: ':''}${scene.value.description}; Blickziel: ${scene.value.focus.label}` : '';
   }
   notice(target: Target | null, now = Date.now()) {
     if (!this.canSee(target) || `${target.id}:${target.contextKey ?? ''}` === this.noticeKey) return;
+    if(this.stories.current?.kind==='detective'){this.stories.cancel();this.host.intent('story:stop');}
     this.noticeKey = `${target.id}:${target.contextKey ?? ''}`;
     this.host.trace?.(`notice:${this.noticeKey}`);
     this.lastWindow = target.id;
@@ -110,17 +113,24 @@ export class Awareness {
       if (typeof result.image !== 'string' || typeof result.fingerprint !== 'string') throw new Error('Dieses Fenster lässt sich gerade nicht aufnehmen.');
       if (typeof result.bundle === 'string' && result.bundle !== target.bundle) return;
       if (typeof result.maskedFraction === 'number' && result.maskedFraction >= .98) { this.lastScene = null; this.host.attention(null); this.host.status({ phase: 'ready', message: 'Diese Ansicht ist durch deine App-Ausnahmen abgedeckt. Krümel schaut hier nicht hinein.' }); return; }
-      const cached = this.lastScene;
-      if (!manual && !region && !cached?.cropped && cached?.windowId === target.id && !imageChanged(cached.fingerprint, result.fingerprint)) {
+      const cached = this.lastScene,textFingerprint=textId(sceneTextHint(result.textEvidence));
+      if (!manual && !region && !cached?.cropped && cached?.windowId === target.id && cached.key===`${target.id}:${target.contextKey??''}` && cached.textFingerprint===textFingerprint && !cached.value.statusEvidence && !statusEvidence(result.textEvidence,'error') && !statusEvidence(result.textEvidence,'success') && !imageChanged(cached.fingerprint, result.fingerprint)) {
         this.lastScene = { ...cached, at: Date.now() };
         this.host.attention(this.attentionFor(cached.value, target, null));
         this.host.status({ phase: 'ready', message: 'Krümel beobachtet weiter. Das Bild hat sich kaum verändert.' });
         return;
       }
       this.host.trace?.('model.start');
-      const { context } = await this.ai.describe(result.image, this.host.state(), this.context(), !!region, hint);
+      let { context } = await this.ai.describe(result.image, this.host.state(), this.context(), !!region, hint, result.textEvidence);
       this.host.trace?.('model.done');
       if (ticket !== this.generation || !this.canSee(target, manual) || !privacyMatches()) { this.host.trace?.(`discard.model:${ticket}/${this.generation}`); return; }
+      if(context.statusEvidence==='error'){
+        // A model reply can arrive after the human has already fixed the
+        // problem. Recheck the same permitted pixels before speaking/storing.
+        const latest=await this.host.capture(target,{maxEdge,region});
+        if(ticket!==this.generation||!this.canSee(target,manual)||!privacyMatches())return;
+        if(!statusEvidence(latest.textEvidence,'error')){context=groundScene(context);this.host.status({lastContext:context.description,targetLabel:context.focus.label});}
+      }
       const current = this.host.target(manual);
       if (current?.id !== target.id && !chosen) return;
       const attended = this.attentionFor(context, target, region);
@@ -128,7 +138,7 @@ export class Awareness {
       const memoryBundle = attended && attended.windowId > 0 ? this.host.currentWindow(attended.windowId)?.bundle ?? target.bundle : target.bundle;
       const observed = observeScene(this.host.state(), context, memoryBundle);
       this.host.commit(observed.state);
-      this.lastScene = { value: context, windowId: target.id, bundle: target.bundle, at: Date.now(), fingerprint: result.fingerprint, cropped: !!region };
+      this.lastScene = { value: context, windowId: target.id, bundle: target.bundle,key:`${target.id}:${target.contextKey??''}`, at: Date.now(), fingerprint: result.fingerprint,textFingerprint, cropped: !!region };
       this.host.attention(attended);
       const storyActions=this.stories.observe(context,memoryBundle,attended.windowId,this.host.state(),Date.now(),manual);for(const intent of storyActions)this.host.intent(intent);
       const state = this.host.state(), canSpeak = manual || !state.reaction && (this.firstScreenComment && Date.now() - state.lastSpokeAt > 8000 || Date.now() - state.lastSpokeAt >= state.settings.commentInterval * 1000);

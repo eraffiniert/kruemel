@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import type { NativeFrame } from '../shared/types.ts';
+import { parseMusicFrame } from '../core/music.ts';
 
 export class NativeBridge extends EventEmitter {
   child: ChildProcessWithoutNullStreams | null = null;
@@ -23,6 +24,7 @@ export class NativeBridge extends EventEmitter {
             const frame = value.frame as NativeFrame;
             if (!Array.isArray(frame.windows) || !Array.isArray(frame.screens) || !frame.permissions) continue;
             this.frame = frame; this.emit('world', frame);
+          } else if(value.type==='music'){const frame=parseMusicFrame(value.frame);if(frame)this.emit('music',frame);
           } else if (value.type === 'response' && typeof value.id === 'string') {
             const pending = this.pending.get(value.id);
             if (pending) { clearTimeout(pending.timeout); this.pending.delete(value.id); pending.resolve(value); }
@@ -41,7 +43,7 @@ export class NativeBridge extends EventEmitter {
     if (!this.child || this.child.killed || !this.child.stdin.writable) return Promise.reject(new Error('Der macOS-Helfer läuft nicht.'));
     const id = randomUUID();
     return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => { this.pending.delete(id); reject(new Error('Die macOS-Anfrage hat zu lange gebraucht.')); }, command === 'capture' || command === 'capture-display' ? 20_000 : 5000);
+      const timeout = setTimeout(() => { this.pending.delete(id); reject(new Error('Die macOS-Anfrage hat zu lange gebraucht.')); }, ['capture','capture-display','music'].includes(command) ? 20_000 : 5000);
       this.pending.set(id, { resolve, reject, timeout });
       this.child!.stdin.write(`${JSON.stringify({ ...parameters, id, command })}\n`);
     });

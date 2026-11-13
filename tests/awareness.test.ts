@@ -51,9 +51,19 @@ test('Uncertain screen recognition keeps the model’s cautious words without su
   assert.equal(f.state.reaction?.source,'model');assert.equal(f.state.reaction?.text,f.scene.comment);assert.equal(f.intents.length,0);
 });
 
+test('A changed readable heading invalidates the picture cache even when its tiny grayscale fingerprint is identical',async()=>{
+ const f=fixture();let text='Ein wissenschaftliches Dokument';f.capture=async()=>({image:'OWN TEST FIXTURE',fingerprint:btoa(String.fromCharCode(...Array(256).fill(120))),bundle:'test.editor',textEvidence:{checked:true,lines:[],preview:text,textKind:'document'}});
+ await f.awareness.scan();assert.equal(f.counts.descriptions,1);await f.awareness.scan();assert.equal(f.counts.descriptions,1);text='Ein neues Dokument mit einem anderen Thema';await f.awareness.scan();assert.equal(f.counts.descriptions,2);
+});
+
 test('A multi-step detective story takes precedence over a generic model rest intent',async()=>{
-  const f=fixture();f.scene.subject='error';f.scene.intent='rest';await f.awareness.scan(true);
+  const f=fixture();f.scene.subject='error';f.scene.statusEvidence='error';f.scene.intent='rest';f.capture=async()=>({image:'OWN TEST FIXTURE',fingerprint:btoa(String.fromCharCode(...Array(256).fill(120))),bundle:'test.editor',textEvidence:{checked:true,lines:[{text:'BUILD FAILED',confidence:.99,box:{x:.1,y:.2,width:.5,height:.1}}]}});await f.awareness.scan(true);
   assert.deepEqual(f.intents,['story:detective:7']);assert.ok(f.state.memory.records.some(a=>a.kind==='observation'&&a.subject==='error'));
+});
+
+test('An error fixed while the model thinks is rechecked before speech, a detective action or a durable fault memory',async()=>{
+ const f=fixture();f.scene.subject='error';f.scene.statusEvidence='error';f.scene.comment='Da ist eine Fehlermeldung.';await f.awareness.scan(true);
+ assert.equal(f.counts.captures,2);assert.ok(!f.intents.some(i=>i.includes('detective')));assert.ok(!f.state.memory.records.some(m=>m.subject==='error'));assert.equal(f.state.reaction,null);
 });
 
 test('A manual look after changing privacy settings survives the next notice of the same window', async () => {

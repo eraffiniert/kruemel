@@ -18,6 +18,14 @@ const bridge = window.kruemel;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T;
 let [state, world, aiStatus, activity] = await Promise.all([bridge.getState(), bridge.getWorld(), bridge.getAIStatus(), bridge.getActivity()]);
 let [currentClock, currentAttention] = await Promise.all([bridge.getClock(), bridge.getAttention()]);
+let musicFrame=await bridge.getMusic();
+function renderMusic(){
+  $<HTMLInputElement>('music-dance').checked=state.settings.musicDance;
+  const text={off:'Die Tanzpause gehört dir.',permission:'Für den Beat braucht Krümel die macOS-Freigabe für Bildschirm- und Systemaudio. Die Bildwahrnehmung bleibt separat.',waiting:'Er wartet auf einen erkennbaren Rhythmus.',listening:'Er lauscht auf einen regelmäßigen Beat.',playing:`Beat erkannt · etwa ${Math.round(60000/musicFrame.period)} BPM.`,paused:'Schlaf, Fokus oder eine andere Beschäftigung haben gerade Vorrang.',unavailable:'Systemaudio ist gerade nicht verfügbar. Schalte das Tanzen kurz aus und wieder ein.'};
+  $('music-status').textContent=state.settings.musicDance?text[musicFrame.phase]:text.off;
+  $('music-permission').hidden=!state.settings.musicDance||musicFrame.phase!=='permission';
+}
+bridge.onMusic(frame=>{musicFrame=frame;renderMusic();});renderMusic();
 let currentTab = 'home', previewStage: number | null = null, clock = 0, noticeTimer: ReturnType<typeof setTimeout>;
 let pendingTab = new URL(location.href).searchParams.get('tab') ?? 'home';
 let historyKey = '', iconKey = '', pendingChat = false, wantsScreen = false;
@@ -177,6 +185,7 @@ function renderState(next: PetState) {
   $('mood-help').textContent=mood==='sad'?'Er vermisst ein bisschen Nähe. Streicheln, trösten oder zusammen spielen hilft.':mood==='withdrawn'?'Ein wenig Ruhe und eine Versöhnung tun ihm gerade gut.':mood==='annoyed'?'Zu viel Gepiekse. Ein freundlicher Moment bringt euch wieder näher.':mood==='loving'?'Er fühlt sich bei dir gerade besonders geborgen.':'Kleine Momente machen eure Freundschaft aus.';
   $('app-policy').textContent='Apps ausnehmen: Häkchen decken ihre sichtbaren Fenster ab.';
   $<HTMLInputElement>('sounds').checked=next.settings.sounds; if(document.activeElement!==$('sound-volume'))$<HTMLInputElement>('sound-volume').value=String(Math.round(next.settings.soundVolume*100)); $('sound-volume-value').textContent=`${Math.round(next.settings.soundVolume*100)} %`;
+  renderMusic();
   if(previous.settings.screenMode!==next.settings.screenMode || previous.settings.excludedApps.join()!==next.settings.excludedApps.join())void refreshApps();
   renderWardrobe(); renderHistory(); renderActivity(activity); renderAI(aiStatus); renderMemory(); renderHouse(); renderClock(currentClock);livingUI.render(state);
   $('dock-setup').hidden = world.dock.kind === 'dock' || next.settings.dockSetupDismissed;
@@ -294,6 +303,8 @@ function renderClock(value: ClockStatus) {
 }
 $('furniture-style').addEventListener('change',event=>void bridge.setHouse({...state.house,furnitureStyle:(event.target as HTMLSelectElement).value as PetState['house']['furnitureStyle']}));
 $('sounds').addEventListener('change',event=>void settings({sounds:(event.target as HTMLInputElement).checked}));
+$('music-dance').addEventListener('change',event=>void settings({musicDance:(event.target as HTMLInputElement).checked}));
+$('music-permission').addEventListener('click',()=>void bridge.requestPermission('capture').then(()=>notice('Die Bildwahrnehmung bleibt separat einstellbar.')));
 $('sound-volume').addEventListener('input',event=>void settings({soundVolume:Number((event.target as HTMLInputElement).value)/100}));
 $('sound-preview').addEventListener('click',()=>{if(state.settings.sounds)homeSounds.play('bonus');else notice('Schalte die Aktionsgeräusche ein, um sie auszuprobieren.');});
 $('enter-house').addEventListener('click', () => bridge.command('open-house')); $('house-open').addEventListener('click', () => bridge.command('open-house'));

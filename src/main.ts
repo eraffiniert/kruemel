@@ -24,9 +24,10 @@ import { avatarDestination } from './core/avatar.ts';
 import { albumEntry, humorFeedback } from './core/life.ts';
 import { PROPS, PROP_LIMIT, dropProp, restoreProps, placedProp } from './core/playground.ts';
 import { returnsToPlayer } from './core/toy-return.ts';
+import { emptyMusic, parseMusicFrame } from './core/music.ts';
 import type { PlaygroundProp } from './shared/types.ts';
 import type { AvatarPresence } from './shared/types.ts';
-import type { Activity, AIStatus, Attention, CookieDrop, GameResult, HitReport, NativeFrame, Need, PetCommand, PetState, Rect, Settings, World } from './shared/types.ts';
+import type { Activity, AIStatus, Attention, CookieDrop, GameResult, HitReport, NativeFrame, Need, PetCommand, PetState, Rect, Settings, World, MusicFrame } from './shared/types.ts';
 
 const root = path.resolve(__dirname, '..');
 const dataDirectory = process.env.KRUEMEL_DATA_DIR ?? (app.isPackaged ? app.getPath('userData') : path.resolve(root, '../../work/kruemel-data'));
@@ -41,6 +42,7 @@ let hits: HitReport = { regions: [], dragging: false }, hitsAt = 0, ignoringMous
 let suspended = false, locked = false, quitting = false, houseView = false, pendingWelcome = false, awayAt = 0;
 let attention: Attention | null = null;
 let clockKey = '';
+let musicFrame=emptyMusic(),musicKey='';
 let usingTestFrame = false;
 const cookies = new Map<string, CookieDrop>();
 const toyPlayed = new Map<string,number>();
@@ -63,12 +65,12 @@ const ai = new OllamaClient({ executable: path.join(root, 'runtime/ollama/ollama
   data: path.join(dataDirectory, 'ai'), preload: true, status: updateAI });
 const awareness = new Awareness(ai, {
   state: () => state, world: () => world, activity: () => activity,
-  flags: () => ({ locked, suspended, permission: !!nativeFrame?.permissions.capture, occupied:avatar.phase!=='desktop' }), target: allowedTarget,
+  flags: () => ({ locked, suspended, permission: !!nativeFrame?.permissions.capture, occupied:avatar.phase!=='desktop'||musicFrame.phase==='playing'&&activity.pose==='dance' }), target: allowedTarget,
   currentWindow: id => id < 0 ? desktopTarget() : nativeFrame?.windows.find(window => window.id === id && window.pid !== process.pid) ?? null,
   capture: (target, options) => target.displayId !== undefined ? native.request('capture-display', { displayId: target.displayId, bounds: target.frame,
     excludeBundles: [...new Set([...state.settings.excludedApps, ...(nativeFrame?.windows.filter(w => sensitiveApp(w.bundle)).map(w => w.bundle) ?? [])])], excludePids: [process.pid],
     ...(process.env.KRUEMEL_TESTING === '1' && process.env.KRUEMEL_CAPTURE_ONLY_PIDS ? { includePids: process.env.KRUEMEL_CAPTURE_ONLY_PIDS.split(',').slice(0,20).map(Number).filter(n=>Number.isSafeInteger(n)&&n>0) } : {}),
-    ...options }) : native.request('capture', { windowId: target.id, expectedBundle: target.bundle, ...options }),
+    ...options,withEvidence:true }) : native.request('capture', { windowId: target.id, expectedBundle: target.bundle, ...options,withEvidence:true }),
   commit, attention: setAttention, intent: intent => overlay?.webContents.send('pet:intent', intent), status: updateAI,
   trace: !app.isPackaged && process.env.KRUEMEL_TESTING === '1' ? event => { testTrace.push(`${Date.now()}:${event}`); if (testTrace.length > 50) testTrace.shift(); } : undefined,
 });
@@ -78,6 +80,16 @@ function save() {
   catch (error) { console.error('Spielstand konnte nicht gespeichert werden:', error instanceof Error ? error.message : 'Dateifehler'); }
 }
 function broadcast(channel: string, value: unknown) { for (const win of [overlay, home]) if (win && !win.isDestroyed()) win.webContents.send(channel, value); }
+function musicAvailable(){return state.settings.musicDance&&!state.paused&&!state.focused&&!state.sleeping&&!locked&&!suspended&&avatar.phase==='desktop';}
+function receiveMusic(frame:MusicFrame){musicFrame=musicAvailable()?frame:emptyMusic(state.settings.musicDance?'paused':'off');broadcast('pet:music',musicFrame);}
+function syncMusic(){
+  if(!native.child||native.child.killed||quitting)return;
+  if(musicFrame.phase==='playing'&&Date.now()-musicFrame.at>1300)receiveMusic({...musicFrame,phase:'listening',confidence:0,energy:0});
+  const enabled=musicAvailable(),excludeBundles=state.settings.excludedApps,key=JSON.stringify([enabled,excludeBundles]);
+  if(key===musicKey)return;musicKey=key;
+  if(!enabled)receiveMusic(emptyMusic());
+  void native.request('music',{enabled,excludeBundles,excludePids:[process.pid],...(process.env.KRUEMEL_TESTING==='1'&&process.env.KRUEMEL_MUSIC_ONLY_PIDS?{includePids:process.env.KRUEMEL_MUSIC_ONLY_PIDS.split(',').slice(0,20).map(Number).filter(n=>Number.isSafeInteger(n)&&n>0)}:{})}).catch(()=>{musicKey='';receiveMusic(emptyMusic('unavailable'));});
+}
 function updateAI(patch: Partial<AIStatus>) {
   aiStatus = { ...aiStatus, ...patch, screenAllowed: state.settings.screenEnabled && !!nativeFrame?.permissions.capture };
   broadcast('pet:ai', aiStatus);
@@ -90,7 +102,7 @@ function sendState() {
     if(JSON.stringify(state.house)!==JSON.stringify(old.house))state=albumEntry(state,'home','Unser Zuhause wächst','Zusammen das Haus neu eingerichtet.');
     if(state.rabbit.fed>old.rabbit.fed&&state.rabbit.fed%5===0)state=albumEntry(state,'rabbit','Ein kleines Hasenfest','Möhrchen wird liebevoll versorgt und fühlt sich zu Hause.');
   }
-  milestoneState=state;const routed=speechRouter.route(state);state=routed.state;broadcast('pet:state', state);if(routed.request)awareness.personalize(routed.request);
+  milestoneState=state;const routed=speechRouter.route(state);state=routed.state;broadcast('pet:state', state);syncMusic();if(routed.request)awareness.personalize(routed.request);
 }
 function currentClock() { return clockStatus(state.settings, state.clock.awakeUntil, Date.now(), nativeTheme.shouldUseDarkColors); }
 function commit(next: PetState) { state = next; sendState(); save(); }
@@ -196,8 +208,8 @@ function menuTemplate(): Electron.MenuItemConstructorOptions[] {
 }
 function desktopTarget(): Target | null {
   if (!nativeFrame || !world) return null;
-  const frame = nativeFrame, display = screen.getPrimaryDisplay(), active = frame.windows.find(w => w.bundle === frame.activeApp.bundle);
-  return { id: -Math.max(1, display.id), pid: 0, app: 'Gesamter Bildschirm', bundle: 'desktop', frame: { ...world.bounds }, displayId: display.id, contextKey: `${nativeFrame.activeApp.bundle}:${active?.id ?? 0}` };
+  const frame = nativeFrame, display = screen.getPrimaryDisplay(),bundle=['com.kruemel.desktop','com.github.Electron'].includes(frame.activeApp.bundle)?lastExternal?.bundle??frame.activeApp.bundle:frame.activeApp.bundle,active=frame.windows.find(w=>w.bundle===bundle&&w.pid!==process.pid);
+  return { id: -Math.max(1, display.id), pid: 0, app: 'Gesamter Bildschirm', bundle: 'desktop', frame: { ...world.bounds }, displayId: display.id, contextKey: `${bundle}:${active?.id ?? 0}` };
 }
 function allowedTarget(_manual: boolean): Target | null { return avatar.phase==='desktop'?desktopTarget():null; }
 function dropCookie() {
@@ -311,11 +323,13 @@ function attachIPC() {
     else if(v.kind==='rabbit'&&activity.insideHouse&&rabbitScenes[v.detail]){state=albumEntry(state,'rabbit','Möhrchen hat einen Plan',rabbitMemories[v.detail]);reason=rabbitScenes[v.detail];fallback=v.detail==='cuddle'?'Hier ist noch Platz für zwei kleine Ohren.':'Möhrchen, ich habe Fragen. Und eine Karotte.';}
     else if(v.kind==='room-story'&&activity.insideHouse&&['artist','botanist'].includes(v.detail)){reason=v.detail==='artist'?'Du hast nach einer Bildentdeckung gerade an deiner Staffelei gemalt. Erzähle mir kurz davon.':'Du hast nach einer Pflanzenentdeckung gerade deine eigene Pflanze gegossen.';fallback='Ich habe die Inspiration mal nach Hause getragen.';state=albumEntry(state,'discovery','Eine Idee zieht ein',v.detail==='artist'?'Eine Bildentdeckung wird zur kleinen Zeichnung.':'Nach einer Pflanzenentdeckung den eigenen grünen Mitbewohner gepflegt.');}
     else if(v.kind==='fetch'&&!activity.insideHouse&&returnsToPlayer(cookies.get(v.detail)?.kind)){state=albumEntry(state,'game','Ein Wurf zurück','Gemeinsam Spielzeug zwischen Fensterkanten hin und her geworfen.');}
+    else if(v.kind==='music'&&musicAvailable()&&musicFrame.phase==='playing'&&now-musicFrame.at<1500){if(now-(lastEvents.get('music')??0)<600_000)return;lastEvents.set('music',now);state=albumEntry({...state,joy:Math.min(100,state.joy+1)},'game','Der Klecks hat Rhythmus','Zu laufender Musik mit Sonnenbrille im Takt getanzt.');reason='Du hörst gerade tatsächlich laufende Musik, hast eine schwarze Sonnenbrille aufgesetzt und tanzt zum erkannten Beat. Freue dich kurz mit deinem Menschen.';fallback='Keine Knochen. Trotzdem Rhythmus.';}
     else return;
     lastEvents.set(key,now);if(lastEvents.size>32)lastEvents.delete(lastEvents.keys().next().value!);
     sendState();save();if(v.kind!=='fetch'&&!state.reaction&&now-state.lastSpokeAt>=state.settings.commentInterval*1000)void awareness.remark(reason,fallback,'autonomy');
   });
   ipcMain.handle('pet:get-state', event => trusted(event.sender) ? state : null);
+  ipcMain.handle('pet:get-music',event=>trusted(event.sender)?musicFrame:null);
   ipcMain.handle('pet:get-world', event => trusted(event.sender) ? world : null);
   ipcMain.handle('pet:get-ai', event => trusted(event.sender) ? aiStatus : null);
   ipcMain.handle('pet:get-activity', event => trusted(event.sender) ? activity : null);
@@ -404,6 +418,7 @@ if (!app.isPackaged && process.env.KRUEMEL_TESTING === '1') {
     setFrame(frame: NativeFrame, keepNative = false) { usingTestFrame = true; native.removeAllListeners(); if (!keepNative) native.close(); nativeFrame = frame; lastExternal = frame.activeApp; locked = false; updateWorld(); if (!state.paused) overlay?.showInactive(); },
     command,
     modelSpeech(text:string,wish?:Need){commit(say(state,wish?'wish':'chat',text,Date.now(),{source:'model',wish}));},
+    music(value:unknown){const frame=parseMusicFrame(value);if(frame)receiveMusic(frame);},
     debug() { return { trace: testTrace, target: allowedTarget(false), busy: awareness.active, aiStatus, activity, sleeping: state.sleeping, focused: state.focused, paused: state.paused, locked, suspended, settings: state.settings, permission: nativeFrame?.permissions, native: { pid: native.child?.pid, killed: native.child?.killed, exit: native.child?.exitCode, writable: native.child?.stdin.writable }, modelOperation: Reflect.get(ai, 'operation'), modelKind: Reflect.get(ai, 'activeKind') }; },
   };
 }
@@ -445,7 +460,8 @@ else {
       updateWorld(); updateAI({ activeApp: (lastExternal ?? frame.activeApp).name });
       const target = allowedTarget(false); if (target) awareness.notice(target); else if (attention && !['com.kruemel.desktop', 'com.github.Electron'].includes(frame.activeApp.bundle)) setAttention(null);
     });
-    native.on('unavailable', () => { nativeFrame = null; if (!quitting) updateWorld(); });
+    native.on('music',receiveMusic);
+    native.on('unavailable', () => { nativeFrame = null;musicKey='';receiveMusic(emptyMusic('unavailable')); if (!quitting) updateWorld(); });
     native.start(path.join(root, 'native/bin/KruemelBridge'));
     const icon = nativeImage.createFromPath(path.join(root, 'assets/trayTemplate.png')); icon.setTemplateImage(true);
     tray = new Tray(icon); tray.setToolTip('Krümel · Dein kleiner Desktop-Mitbewohner'); tray.setContextMenu(Menu.buildFromTemplate(menuTemplate()));

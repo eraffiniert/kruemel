@@ -48,7 +48,8 @@ for (const [key, value] of Object.entries({ CFBundleName: 'Krümel', CFBundleDis
 }
 execFileSync('/usr/bin/plutil', ['-replace', 'LSUIElement', '-bool', 'YES', plist]);
 execFileSync('/usr/bin/plutil', ['-replace', 'LSMinimumSystemVersion', '-string', '14.0', plist]);
-execFileSync('/usr/bin/plutil', ['-replace', 'NSScreenCaptureUsageDescription', '-string', 'Krümel betrachtet auf Wunsch den sichtbaren Desktop mit einem lokalen Bildmodell. Einzelne Apps können ausgeschlossen werden. Die Bilder verlassen diesen Mac nicht und werden nicht gespeichert.', plist]);
+execFileSync('/usr/bin/plutil', ['-replace', 'NSScreenCaptureUsageDescription', '-string', 'Krümel betrachtet auf Wunsch den sichtbaren Desktop oder erkennt den Musik-Beat im Systemton. Bilder und Ton verlassen diesen Mac nicht und werden nicht gespeichert. Ausgenommene Apps bleiben ausgeschlossen.', plist]);
+execFileSync('/usr/bin/plutil', ['-replace', 'NSAudioCaptureUsageDescription', '-string', 'Krümel erkennt auf Wunsch den Beat im Systemton und tanzt dazu. Kein Mikrofon und keine Tonaufzeichnung.', plist]);
 // Finder metadata can be inherited when copying a bundle in Documents.
 // Remove only the two attributes that invalidate a new code signature.
 for (const attribute of ['com.apple.FinderInfo', 'com.apple.ResourceFork']) {

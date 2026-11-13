@@ -10,6 +10,7 @@ const bridge: DesktopBridge = {
   forgetAlbum:id=>ipcRenderer.invoke('pet:forget-album',id),
   recallAlbum:id=>ipcRenderer.invoke('pet:recall-album',id),
   getState: () => ipcRenderer.invoke('pet:get-state'), getWorld: () => ipcRenderer.invoke('pet:get-world'), getAIStatus: () => ipcRenderer.invoke('pet:get-ai'),
+  getMusic:()=>ipcRenderer.invoke('pet:get-music'),onMusic:callback=>listen('pet:music',callback),
   getApps: () => ipcRenderer.invoke('pet:get-apps'), getActivity: () => ipcRenderer.invoke('pet:get-activity'),
   getAttention: () => ipcRenderer.invoke('pet:get-attention'), getHouseView: () => ipcRenderer.invoke('pet:get-house-view'), getClock: () => ipcRenderer.invoke('pet:get-clock'),
   command: command => ipcRenderer.send('pet:command', command), setSettings: settings => ipcRenderer.invoke('pet:settings', settings),

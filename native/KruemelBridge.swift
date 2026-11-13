@@ -3,6 +3,7 @@ import ApplicationServices
 import ScreenCaptureKit
 
 let outputLock = NSLock()
+func captureTrace(_ stage:String) { if ProcessInfo.processInfo.environment["KRUEMEL_CAPTURE_TRACE"]=="1" { fputs("capture:"+stage+"\n",stderr) } }
 func emit(_ value: [String: Any]) {
     guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]), let string = String(data: data, encoding: .utf8) else { return }
     outputLock.lock(); print(string); fflush(stdout); outputLock.unlock()
@@ -43,6 +44,7 @@ func accessibleDock(_ frame: CGRect) -> CGRect? {
 }
 var previous = "", lastEmitted = Date.distantPast
 func snapshot(force: Bool = false) {
+    Task { @MainActor in await MusicCapture.shared.refresh() }
     let screens: [[String: Any]] = NSScreen.screens.map { screen in
         ["id": (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0,
          "frame": rectObject(quartzRect(screen.frame)), "visible": rectObject(quartzRect(screen.visibleFrame)), "scaleFactor": screen.backingScaleFactor]
@@ -90,10 +92,12 @@ func snapshot(force: Bool = false) {
 }
 @available(macOS 14.0, *)
 func capture(_ command: [String: Any], id: String) async {
+    captureTrace("window.start")
     guard CGPreflightScreenCaptureAccess() else { emit(["type": "response", "id": id, "error": "permission"]); return }
     guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier != "com.apple.loginwindow" else { emit(["type": "response", "id": id, "error": "locked"]); return }
     do {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        captureTrace("window.content")
         let windowId = command["windowId"] as? UInt32 ?? 0
         guard let window = content.windows.first(where: { $0.windowID == windowId }) else { emit(["type": "response", "id": id, "error": "window-unavailable"]); return }
         if let expected = command["expectedBundle"] as? String, window.owningApplication?.bundleIdentifier != expected { emit(["type": "response", "id": id, "error": "window-changed"]); return }
@@ -106,13 +110,18 @@ func capture(_ command: [String: Any], id: String) async {
             region = CGRect(x: x, y: y, width: min(w, 1 - x), height: min(h, 1 - y))
         }
         let selectedEdge = max(window.frame.width * region.width, window.frame.height * region.height)
-        let ratio = min(2, maxEdge / max(1, selectedEdge), 2048 / max(window.frame.width, window.frame.height))
+        let withEvidence = command["withEvidence"] as? Bool ?? false
+        let ratio = min(2, (withEvidence ? max(1600,maxEdge) : maxEdge) / max(1, selectedEdge), 2048 / max(window.frame.width, window.frame.height))
         config.width = max(64, Int(window.frame.width * ratio)); config.height = max(64, Int(window.frame.height * ratio))
         config.showsCursor = false; config.capturesAudio = false
         config.ignoreShadowsSingleWindow = true
         let fullImage = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+        captureTrace("window.image")
         let crop = CGRect(x: region.minX * Double(fullImage.width), y: region.minY * Double(fullImage.height), width: region.width * Double(fullImage.width), height: region.height * Double(fullImage.height)).integral
-        let image = fullImage.cropping(to: crop) ?? fullImage
+        let selected = fullImage.cropping(to: crop) ?? fullImage
+        let evidence = await screenTextEvidence(selected,enabled:withEvidence)
+        captureTrace("window.evidence")
+        let image = reducedImage(selected,maxEdge:maxEdge)
         let bitmap = NSBitmapImageRep(cgImage: image)
         guard let jpeg = bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.65]) else { throw NSError(domain: "encode", code: 1) }
         var gray = [UInt8](repeating: 0, count: 256)
@@ -121,7 +130,7 @@ func capture(_ command: [String: Any], id: String) async {
                 ctx.draw(image, in: CGRect(x: 0, y: 0, width: 16, height: 16))
             }
         }
-        emit(["type": "response", "id": id, "image": jpeg.base64EncodedString(), "fingerprint": Data(gray).base64EncodedString(), "windowId": windowId, "bundle": window.owningApplication?.bundleIdentifier ?? "", "width": image.width, "height": image.height])
+        emit(["type": "response", "id": id, "image": jpeg.base64EncodedString(), "fingerprint": Data(gray).base64EncodedString(), "windowId": windowId, "bundle": window.owningApplication?.bundleIdentifier ?? "", "width": image.width, "height": image.height, "textEvidence": evidence])
     } catch { emit(["type": "response", "id": id, "error": "capture-failed", "message": error.localizedDescription]) }
 }
 @available(macOS 14.0, *)
@@ -157,6 +166,7 @@ func visibleMasks(_ windows: [SCWindow], blocked: Set<String>, extra: Set<UInt32
 }
 @available(macOS 14.0, *)
 func captureDisplay(_ command: [String: Any], id: String) async {
+    captureTrace("display.start")
     guard CGPreflightScreenCaptureAccess() else { emit(["type": "response", "id": id, "error": "permission"]); return }
     guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier != "com.apple.loginwindow" else { emit(["type": "response", "id": id, "error": "locked"]); return }
     do {
@@ -182,11 +192,13 @@ func captureDisplay(_ command: [String: Any], id: String) async {
         }
         let selected = CGRect(x: bounds.minX + bounds.width * region.minX, y: bounds.minY + bounds.height * region.minY, width: bounds.width * region.width, height: bounds.height * region.height)
         let maxEdge = min(1024.0, max(384.0, command["maxEdge"] as? Double ?? 640))
-        let ratio = min(2, maxEdge / max(selected.width, selected.height), 2048 / max(display.frame.width, display.frame.height))
+        let withEvidence = command["withEvidence"] as? Bool ?? false
+        let ratio = min(2, (withEvidence ? max(1600,maxEdge) : maxEdge) / max(selected.width, selected.height), 2048 / max(display.frame.width, display.frame.height))
         let config = SCStreamConfiguration()
         config.width = max(64, Int(display.frame.width * ratio)); config.height = max(64, Int(display.frame.height * ratio))
         config.showsCursor = false; config.capturesAudio = false
         let original = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+        captureTrace("display.image")
         guard let ctx = CGContext(data: nil, width: original.width, height: original.height, bitsPerComponent: 8, bytesPerRow: original.width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { throw NSError(domain: "bitmap", code: 1) }
         let sx = Double(original.width) / display.frame.width, sy = Double(original.height) / display.frame.height
         let ownedWindows = content.windows.filter { includePids?.contains($0.owningApplication?.processID ?? -1) == true && !blocked.contains($0.owningApplication?.bundleIdentifier ?? "") }
@@ -212,7 +224,11 @@ func captureDisplay(_ command: [String: Any], id: String) async {
         }
         guard let masked = ctx.makeImage() else { throw NSError(domain: "mask", code: 1) }
         let rect = CGRect(x: (selected.minX - display.frame.minX) * sx, y: (selected.minY - display.frame.minY) * sy, width: selected.width * sx, height: selected.height * sy).integral.intersection(CGRect(x: 0, y: 0, width: masked.width, height: masked.height))
-        guard let image = masked.cropping(to: rect), let jpeg = NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: 0.7]) else { throw NSError(domain: "encode", code: 1) }
+        guard let cropped = masked.cropping(to: rect) else { throw NSError(domain: "crop", code: 1) }
+        let evidence = await screenTextEvidence(cropped,enabled:withEvidence)
+        captureTrace("display.evidence")
+        let image = reducedImage(cropped,maxEdge:maxEdge)
+        guard let jpeg = NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: 0.7]) else { throw NSError(domain: "encode", code: 1) }
         var gray = [UInt8](repeating: 0, count: 256)
         gray.withUnsafeMutableBytes { bytes in if let small = CGContext(data: bytes.baseAddress, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 16, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) { small.draw(image, in: CGRect(x: 0, y: 0, width: 16, height: 16)) } }
         let covered = masks.map { $0.intersection(selected) }.filter { !$0.isNull && $0.width > 0 && $0.height > 0 }
@@ -225,7 +241,7 @@ func captureDisplay(_ command: [String: Any], id: String) async {
             for (start, bottom) in spans { height += max(0, bottom - max(start, end)); end = max(end, bottom) }
             area += (edges[i + 1] - edges[i]) * height
         } }
-        emit(["type": "response", "id": id, "image": jpeg.base64EncodedString(), "fingerprint": Data(gray).base64EncodedString(), "bundle": "desktop", "displayId": displayId, "width": image.width, "height": image.height, "redactedWindows": hiddenWindows.count, "maskedFraction": includePids != nil && ownedWindows.isEmpty ? 1 : min(1, area / (selected.width * selected.height))])
+        emit(["type": "response", "id": id, "image": jpeg.base64EncodedString(), "fingerprint": Data(gray).base64EncodedString(), "bundle": "desktop", "displayId": displayId, "width": image.width, "height": image.height, "redactedWindows": hiddenWindows.count, "maskedFraction": includePids != nil && ownedWindows.isEmpty ? 1 : min(1, area / (selected.width * selected.height)), "textEvidence": evidence])
     } catch { emit(["type": "response", "id": id, "error": "capture-failed", "message": error.localizedDescription]) }
 }
 func handle(_ command: [String: Any]) {
@@ -244,6 +260,8 @@ func handle(_ command: [String: Any]) {
     case "capture-display":
         if #available(macOS 14.0, *) { Task { await captureDisplay(command, id: id) } }
         else { emit(["type": "response", "id": id, "error": "macos-version"] ) }
+    case "music":
+        Task { @MainActor in await MusicCapture.shared.configure(command);emit(["type":"response","id":id,"ok":true]) }
     case "refresh": snapshot(force: true); emit(["type": "response", "id": id, "ok": true])
     default: emit(["type": "response", "id": id, "error": "unknown-command"])
     }

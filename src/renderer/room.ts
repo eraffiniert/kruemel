@@ -7,9 +7,10 @@ import { furnitureGrid, rabbitGrid, roomGrid, souvenirGrid } from '../shared/int
 import { sleepingFaceGrid } from '../shared/art.ts';
 import { albumGrid, zoneGrid } from '../shared/living-art.ts';
 import { animationSample } from '../shared/animation.ts';
+import { musicBeat } from '../core/music.ts';
 import type { SoundBank } from './sound.ts';
 import { contains } from '../shared/geometry.ts';
-import type { ClockStatus, DesktopBridge, FurnitureKind, HouseState, HouseZone, PetState, Pose, Rect, World } from '../shared/types.ts';
+import type { ClockStatus, DesktopBridge, FurnitureKind, HouseState, HouseZone, PetState, Pose, Rect, World, MusicFrame } from '../shared/types.ts';
 import { gridTexture, makeGlyph, PixelPet } from './sprite.ts';
 
 export class HouseInterior extends Container {
@@ -18,6 +19,7 @@ export class HouseInterior extends Container {
   zone:HouseZone='home';readonly duo=new RabbitDuo();private crossing:{to:HouseZone;from:HouseZone;after?:HouseZone;phase:number;age:number;duration:number;startY:number;exitY:number;entryY:number}|null=null;
   private atmosphere=new Graphics();private postcard=new Sprite();private stepAt=0;private zoneAge=0;private book:{x:number;y:number;until:number;zone:HouseZone;holder:string}|null=null;
   private inspired:{kind:'artist'|'botanist';started:boolean;age:number}|null=null;private atmosphereAt=-1;
+  private beat:ReturnType<typeof musicBeat>=null;
   private background = new Sprite(); private actor = new PixelPet(.7); private face = new Sprite(); private bunny = new Sprite(); private selection = new Graphics();
   private objects = new Map<string, { sprite: Sprite; key: string }>(); private souvenirs = new Map<string, Sprite>(); private zeds = [makeGlyph('z'), makeGlyph('Z')];
   private roomEffects = [makeGlyph('music'), makeGlyph('music'), makeGlyph('dust'), makeGlyph('dust'), makeGlyph('dust'), makeGlyph('ball')];
@@ -78,8 +80,10 @@ export class HouseInterior extends Container {
     if(key===this.designKey)return;this.designKey=key;const root=document.getElementById('room-designs')!;root.replaceChildren();document.getElementById('room-design-label')!.textContent=this.pickingNew?'VARIANTE WÄHLEN UND HINZUFÜGEN':'DESIGN DES AUSGEWÄHLTEN MÖBELS';
     for(const design of furnitureDesigns(kind)){const button=document.createElement('button');button.dataset.design=design.id;button.setAttribute('aria-pressed',String(!this.pickingNew&&(item?.design??'classic')===design.id));button.title=`${design.name} · ${design.width} × ${design.height}`;const canvas=document.createElement('canvas'),grid=furnitureGrid(kind,0,0,false,12,0,this.current.furnitureStyle,design.id);canvas.width=design.width;canvas.height=design.height;const c=canvas.getContext('2d')!;grid.forEach((row,y)=>row.forEach((color,x)=>{if(color){c.fillStyle=color;c.fillRect(x,y,1,1);}}));const label=document.createElement('span');label.textContent=design.name;button.append(canvas,label);button.addEventListener('click',()=>{if(this.pickingNew||!item)this.add(kind,design.id);else this.save({...this.current,furniture:this.current.furniture.map(f=>f.id===item.id?clampFurniture({...f,design:design.id}):f)});this.designKey='';this.renderDesigns();});root.appendChild(button);}
   }
-  get residentPose():Pose{const a=this.life.action,target=this.current.furniture.find(f=>f.id===this.life.targetItem),seat=target&&furnitureSeat(target);if(this.crossing?.phase===1&&(this.zone==='attic'||this.crossing.to==='attic'))return'climb';return this.life.moving||this.crossing?.phase===0?'walk':this.duo.pose??(a==='paint'?'paint':a==='stretch'?(seat?'recline':'stretch'):a==='play-toy'?'proud':a==='read'?(seat?'read-seated':'read'):a==='sit'?(seat?'perch':'sit'):a==='watch-tv'?'sit':a==='drink'?'drink':a==='type'?'type':a==='guitar'?'guitar':a==='listen'||a==='rabbit-play'?'dance':a==='water'||a==='feed-fish'||a==='rabbit-feed'?'wave':a==='warm'?'stretch':'look');}
-  get residentFrame(){return animationSample(this.residentPose,this.frameClock).frame;}
+  get residentPose():Pose{if(this.beat)return'dance';const a=this.life.action,target=this.current.furniture.find(f=>f.id===this.life.targetItem),seat=target&&furnitureSeat(target);if(this.crossing?.phase===1&&(this.zone==='attic'||this.crossing.to==='attic'))return'climb';return this.life.moving||this.crossing?.phase===0?'walk':this.duo.pose??(a==='paint'?'paint':a==='stretch'?(seat?'recline':'stretch'):a==='play-toy'?'proud':a==='read'?(seat?'read-seated':'read'):a==='sit'?(seat?'perch':'sit'):a==='watch-tv'?'sit':a==='drink'?'drink':a==='type'?'type':a==='guitar'?'guitar':a==='listen'||a==='rabbit-play'?'dance':a==='water'||a==='feed-fish'||a==='rabbit-feed'?'wave':a==='warm'?'stretch':'look');}
+  get residentFrame(){return this.beat?Math.floor(this.beat.phase*8):animationSample(this.residentPose,this.frameClock).frame;}
+  get dancing(){return !!this.beat;}
+  get music(){return this.beat;}
   footPoint(){return{x:this.x+this.actor.x*this.scale.x,y:this.y+this.actor.y*this.scale.y};}
   snapshot(){const target=this.current.furniture.find(f=>f.id===this.life.targetItem),c=this.crossing;return{zone:this.zone,width:ROOM_WIDTH,height:ROOM_HEIGHT,rect:this.rect,actor:{x:this.actor.x,y:this.actor.y,pose:this.residentPose},crossing:c?{from:c.from,to:c.to,phase:c.phase,age:c.age,exitY:c.exitY}:null,target:target?{id:target.id,x:target.x,y:target.y,kind:target.kind,design:target.design,seat:furnitureSeat(target)}:null};}
   rabbitAction(action: 'feed' | 'play') {this.duo.cancel();if (action === 'feed') this.rabbit.feed(this.state?this.current.furniture.find(f => f.kind === 'carrot-bowl')?.x??143:143); else {this.rabbit.play();this.duo.request();} }
@@ -91,14 +95,15 @@ export class HouseInterior extends Container {
     this.zoneAge=0;this.crossing={to,from:this.zone,after,phase:0,age:0,startY,exitY,entryY:ROOM_FLOOR,duration:Math.max(.4,Math.abs(x-this.life.x)/24,Math.abs(exitY-startY)/24)};this.life.walkTo(x);
   }
   inspiration(kind:'artist'|'botanist'){this.inspired={kind,started:false,age:0};const zone=kind==='artist'?'attic':'garden';if(this.zone!==zone)this.requestZone(zone);}
-  update(state: PetState, world: World, clock: ClockStatus, dt: number, inside: boolean) {
+  update(state: PetState, world: World, clock: ClockStatus, dt: number, inside: boolean, music?:MusicFrame) {
     this.state = state; const paused = state.paused || !!world.locked; if (!paused) this.frameClock += dt;
     if (this.localHouse && JSON.stringify(state.house) === JSON.stringify(this.localHouse)) this.localHouse = null;
     if(inside&&!paused)this.zoneAge+=dt;
     if(state.sleeping){this.inspired=null;if(this.crossing?.to!=='home')this.crossing=null;}
     if(inside&&state.sleeping&&this.zone!=='home'&&!this.crossing)this.requestZone('home',true);
-    if(inside&&!paused&&!state.sleeping&&!this.editing&&!this.crossing&&!this.duo.kind&&!this.inspired&&!this.life.moving&&this.zoneAge>90)this.requestZone(this.zone==='home'?'attic':this.zone==='attic'?'garden':'home');
-    if (inside) this.life.tick(dt, this.current, state.sleeping&&this.zone==='home'&&!this.crossing, paused,!this.duo.kind&&!this.crossing&&!this.inspired);
+    this.beat=music?musicBeat(music,state.settings.musicDance,inside&&!paused&&!state.sleeping&&!state.focused&&!this.editing&&!this.crossing&&!this.duo.kind&&!this.inspired&&!this.life.moving&&['wander','listen'].includes(this.life.action)):null;
+    if(inside&&!paused&&!state.sleeping&&!this.editing&&!this.crossing&&!this.duo.kind&&!this.inspired&&!this.life.moving&&!this.beat&&this.zoneAge>90)this.requestZone(this.zone==='home'?'attic':this.zone==='attic'?'garden':'home');
+    if (inside) this.life.tick(dt, this.current, state.sleeping&&this.zone==='home'&&!this.crossing, paused,!this.duo.kind&&!this.crossing&&!this.inspired&&!this.beat);
     if(inside&&this.crossing&&!paused){
       const c=this.crossing;c.age+=dt;
       if(c.phase===0&&!this.life.moving&&c.age>=c.duration){c.phase=1;c.age=0;}
@@ -153,7 +158,7 @@ export class HouseInterior extends Container {
     this.actor.configure(.7 * state.settings.size * (1 + stage * .06), appearance); this.actor.body.tint = dark ? '#e4d3ba' : '#ffffff';
     const action = this.life.action, target = house.furniture.find(f => f.id === this.life.targetItem);
     const pose=this.residentPose;
-    this.actor.animate(pose,paused?0:dt,this.life.facing,this.life.moving||action==='read'||pose==='recline'||pose==='type'?'front':action==='admire'||action==='watch-tv'?'back':'quarter');
+    this.actor.music(this.beat?.phase??null,this.beat?.strength??0);this.actor.animate(pose,paused?0:dt,this.life.facing,this.beat||this.life.moving||action==='read'||pose==='recline'||pose==='type'?'front':action==='admire'||action==='watch-tv'?'back':'quarter');
     const seat=!this.life.moving&&target&&['sit','read','stretch'].includes(action)?furnitureSeat(target):null;
     let walkY=ROOM_FLOOR;const crossing=this.crossing;
     if(crossing){const p=Math.min(1,crossing.age/crossing.duration),ease=p*p*(3-2*p);walkY=crossing.phase===0?crossing.startY+(crossing.exitY-crossing.startY)*ease:crossing.phase===1?crossing.exitY:crossing.entryY+(ROOM_FLOOR-crossing.entryY)*ease;if(crossing.phase===1&&this.zone==='home'&&crossing.to==='attic')walkY-=Math.min(1,crossing.age/.35)*30;}
@@ -162,7 +167,7 @@ export class HouseInterior extends Container {
     if(action==='read'&&!this.life.moving&&target)this.book={x:target.x,y:seat?seat.y-2:target.y-furnitureInfo(target).height*fs+1,until:this.frameClock+22,zone:this.zone,holder:target.id};
     this.roomEffects.forEach((effect,i) => {
       if(i===5){effect.visible=active&&!this.life.moving&&action==='play-toy';effect.position.set(this.life.x+10,ROOM_FLOOR-12-Math.abs(Math.sin(this.frameClock*5))*9);effect.scale.set(.45);return;}
-      const music = i < 2, visible = active && !this.life.moving && (music ? action === 'listen' || action === 'guitar' : action === 'water' || action === 'feed-fish' || action === 'rabbit-feed');
+      const music = i < 2, visible = active && !this.life.moving && (music ? action === 'listen' || action === 'guitar'||!!this.beat : action === 'water' || action === 'feed-fish' || action === 'rabbit-feed');
       effect.visible = visible; const t = (this.frameClock * (music ? .3 : .65) + i * .3) % 1;
       effect.position.set(this.life.x + (music ? 8 + t * 12 : 10 + i * 2), ROOM_FLOOR - (music ? 19 + t * 18 : 20 - t * 16)); effect.alpha = 1 - t; effect.tint = action === 'water' ? '#82b5ca' : action === 'rabbit-feed' ? '#d3a46b' : '#d8bb75';
     });

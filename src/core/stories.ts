@@ -1,4 +1,5 @@
 import type { PetState, ScreenScene } from '../shared/types.ts';
+import { verifiedFault, verifiedSuccess } from './visual-evidence.ts';
 export type StoryKind='detective'|'artist'|'botanist';
 export interface Story {kind:StoryKind;bundle:string;windowId:number;at:number;step:number}
 /** A single bounded plan. Inference chooses the observed motif; the clock runs its physical beats. */
@@ -6,11 +7,14 @@ export class StoryDirector{
  current:Story|null=null;private lastStart=0;
  observe(scene:ScreenScene,bundle:string,windowId:number,state:PetState,now=Date.now(),requested=false):string[]{
   if(!state.settings.stories||!state.settings.aiAgency||state.focused||scene.confidence<.6)return[];
-  if(this.current?.kind==='detective'&&this.current.bundle===bundle&&scene.subject==='success'){
+  if(this.current?.kind==='detective'&&this.current.bundle===bundle&&verifiedSuccess(scene)){
    this.current=null;this.lastStart=now;return['story:solved'];
   }
+  if(this.current?.kind==='detective'&&this.current.bundle===bundle&&!verifiedFault(scene)){
+   this.current=null;this.lastStart=now;return['story:stop'];
+  }
   if(this.current||now-this.lastStart<180_000||!requested&&scene.intent==='ignore'||scene.intent==='rest'&&state.energy<25)return[];
-  const kind=scene.subject==='error'?'detective':scene.subject==='art'?'artist':scene.subject==='nature'?'botanist':null;
+  const kind=verifiedFault(scene)?'detective':scene.subject==='art'?'artist':scene.subject==='nature'?'botanist':null;
   if(!kind)return[];this.current={kind,bundle,windowId,at:now,step:0};this.lastStart=now;
   return[`story:${kind}:${windowId}`];
  }

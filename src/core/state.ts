@@ -14,7 +14,7 @@ export const DEFAULT_SETTINGS: Settings = {
   palette: 'biscuit', hat: 'leaf', size: 1, houseColor: 'terracotta', housePosition: .78, houseSize: 1, houseStyle: 'cottage',
   talkativeness: 'normal', roam: true, windows: true, showEdges: false,
   dockSetupDismissed: false,
-  aiEnabled: false, screenEnabled: false, allowedApps: [], screenMode: 'desktop', excludedApps: [], outfit: 'none', sounds: false, soundVolume: .25,
+  aiEnabled: false, screenEnabled: false, allowedApps: [], screenMode: 'desktop', excludedApps: [], outfit: 'none', sounds: false, soundVolume: .25, musicDance:false,
   memoryEnabled: true, aiAgency: true, visionInterval: 25, commentInterval: 90, visionQuality: 'fast',
   dayNight: true, sleepTime: 23 * 60, wakeTime: 7 * 60,
   physicalHumor:true,stories:true,humorStyle:'dry',
@@ -64,7 +64,7 @@ export function sanitizeSettings(value: unknown, base: Settings = DEFAULT_SETTIN
   for (const [key, values] of Object.entries(enums)) if (typeof data[key] === 'string' && values.includes(data[key] as string)) Object.assign(next, { [key]: data[key] });
   for (const key of ['roam', 'windows', 'showEdges', 'dockSetupDismissed', 'aiEnabled', 'screenEnabled', 'memoryEnabled', 'aiAgency', 'dayNight', 'sounds'] as const) if (typeof data[key] === 'boolean') next[key] = data[key];
   if (typeof data.soundVolume === 'number' && Number.isFinite(data.soundVolume)) next.soundVolume = clamp(data.soundVolume, 1);
-  for(const key of ['physicalHumor','stories']as const)if(typeof data[key]==='boolean')next[key]=data[key];
+  for(const key of ['physicalHumor','stories','musicDance']as const)if(typeof data[key]==='boolean')next[key]=data[key];
   if (typeof data.size === 'number' && Number.isFinite(data.size)) next.size = clamp(data.size, 1.3, .75);
   if (typeof data.housePosition === 'number' && Number.isFinite(data.housePosition)) next.housePosition = clamp(data.housePosition, .94, .06);
   for (const [key, min, max] of [['houseSize', .65, 1.5], ['visionInterval', 8, 120], ['commentInterval', 15, 900], ['sleepTime', 0, 1439], ['wakeTime', 0, 1439]] as const) {
