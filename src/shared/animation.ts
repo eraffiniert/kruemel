@@ -30,6 +30,6 @@ export function animationSample(pose:Pose,age:number){
  }else if(pose==='read'||pose==='read-seated')frame=Math.floor(t*1.5)%8;
  else if(pose==='recline'){frame=Math.floor(t*1.2)%8;y=1-breath*.006;}
  else if(pose==='perch'||pose==='sit')frame=Math.floor(t*2.5)%8;
- else if(['dance','shuffle','twist','disco'].includes(pose)){frame=Math.floor(t*8)%8;x=1+Math.abs(step)*.025;y=1-Math.abs(step)*.04;}
+ else if(['dance','shuffle','twist','disco','robot'].includes(pose)){frame=Math.floor(t*8)%8;x=1+Math.abs(step)*.025;y=1-Math.abs(step)*.04;}
  return{frame,scaleX:x,scaleY:y};
 }

@@ -276,7 +276,7 @@ app.ticker.add(ticker => {
   const view = gaze.sample(dt, motion.x, motion.y, body().height, !['held', 'fall', 'jump', 'climb'].includes(motion.mode) && !motion.insideHouse && !state.focused);
   lastView = view.direction;
   const moving = ['walk', 'leaving', 'entering'].includes(motion.mode);
-  if(beat)pose='dance';if(houseFlight)pose='jump';pet.music(beat?.phase??null,beat?.strength??0);
+  if(beat)pose='dance';if(houseFlight)pose='jump';pet.music(beat?.phase??null,beat?.strength??0,state.energy);
   if(gag&&clock-gag.at>1.7)gag=null;
   pet.humor(gag?.kind??null,gag?(clock-gag.at)/1.7:0);
   pet.story(episode&&episode.phase!=='home'&&episode.phase!=='solved'?(episode.phase==='notes'?'notes':episode.kind==='detective'?'detective':episode.kind==='artist'?'brush':'plant'):null,episode?.kind==='detective'&&episode.phase!=='solved');
@@ -286,7 +286,7 @@ app.ticker.add(ticker => {
   pet.visible = avatarIsAt(avatar,'desktop')&&!(avatar.phase==='departing'&&!journey)&&!motion.insideHouse && !state.paused;pet.alpha=journey?Math.min(1,(1-journey.elapsed/.9)*4):1; pet.scale.set(houseFlight?1+(Math.min(1,houseFlight.age/houseFlight.duration))*(.7*state.settings.size*(1+appearance().stage*.06)*interior.scale.x/petScale(state)-1):motion.mode === 'entering' ? 1 - motion.enteringProgress * .35 : motion.mode === 'leaving' ? .65 + Math.min(1, motion.elapsed) * .35 : 1);
   pet.zIndex = ['entering', 'leaving'].includes(motion.mode) && !interior.expanded ? 3 : 8;
   const asleep = motion.insideHouse && interior.life.resting && state.sleeping;
-  house.update(state.settings, appearance(), motion.insideHouse, Math.floor(clock * .8) % 2, asleep, daylight(activeWeather(state.settings,state.weather),clockStatus.night)<.45,{x:interior.life.x,pose:interior.residentPose,frame:interior.residentFrame,facing:interior.life.facing,music:interior.music}); house.position(world.house.x, world.house.y);
+  house.update(state.settings, appearance(), motion.insideHouse, Math.floor(clock * .8) % 2, asleep, daylight(activeWeather(state.settings,state.weather),clockStatus.night)<.45,{x:interior.life.x,pose:interior.residentPose,frame:interior.residentFrame,facing:interior.life.facing,music:interior.music,energy:state.energy}); house.position(world.house.x, world.house.y);
   house.back.visible = house.front.visible = !interior.expanded; house.face.visible = desktop&&asleep && !interior.expanded && !state.paused;house.resident.visible=desktop&&motion.insideHouse&&!asleep&&!interior.expanded&&!state.paused;
   const under = world.surfaces.filter(surface => motion.x >= surface.x && motion.x <= surface.right && surface.y >= motion.y - 1).sort((a, b) => a.y - b.y)[0];
   shadow.visible = avatarIsAt(avatar,'desktop')&&!!under && !motion.insideHouse && !dragging;
@@ -300,7 +300,7 @@ app.ticker.add(ticker => {
   app.canvas.dataset.view = lastView; app.canvas.dataset.inside = String(motion.insideHouse); app.canvas.dataset.room = interior.life.action;
   app.canvas.dataset.flight=motion.flight;app.canvas.dataset.avatar=avatar.phase;app.canvas.dataset.petVisible=String(pet.visible);app.canvas.dataset.edges=String(state.settings.showEdges);app.canvas.dataset.pet=JSON.stringify({x:motion.x,y:motion.y,mode:motion.mode,flight:motion.flight,rotation:motion.swingAngle});
   app.canvas.dataset.houseResident=JSON.stringify({awake:house.resident.visible,sleeping:house.face.visible,x:house.resident.x,roomX:interior.life.x,pose:interior.residentPose});
-  app.canvas.dataset.props=JSON.stringify(playground.snapshots());app.canvas.dataset.story=episode?`${episode.kind}:${episode.phase}`:'';app.canvas.dataset.gag=gag?.kind??'';app.canvas.dataset.houseFlight=String(!!houseFlight);app.canvas.dataset.roomZone=interior.zone;app.canvas.dataset.roomActor=JSON.stringify(interior.snapshot());app.canvas.dataset.music=JSON.stringify({dancing,phase:beat?.phase??null,beatAt:musicFrame.beatAt,period:musicFrame.period,sunglasses:dancing,stage:dance.stage,engaged:dance.engaged});
+  app.canvas.dataset.props=JSON.stringify(playground.snapshots());app.canvas.dataset.story=episode?`${episode.kind}:${episode.phase}`:'';app.canvas.dataset.gag=gag?.kind??'';app.canvas.dataset.houseFlight=String(!!houseFlight);app.canvas.dataset.roomZone=interior.zone;app.canvas.dataset.roomActor=JSON.stringify(interior.snapshot());app.canvas.dataset.music=JSON.stringify({dancing,phase:beat?.phase??null,beatAt:musicFrame.beatAt,period:musicFrame.period,sunglasses:dancing,choice:pet.danceChoice,stage:dance.stage,engaged:dance.engaged});
   const intention=motion.homeGoal&&state.sleeping?'bed':items.target?'play-toy':null;thought.hidden=!intention||!pet.visible||motion.insideHouse||actions.open||paused;if(intention&&thoughtKey!==intention){thoughtKey=intention;paintIntention(thoughtCanvas,intention);}if(!thought.hidden){thought.style.left=`${Math.max(5,Math.min(innerWidth-35,motion.x+body().footHalfWidth*.5))}px`;thought.style.top=`${Math.max(5,motion.y-body().height-20)}px`;}
   updateSpeech(); if (clock - lastReport > (items.dragging || snacks.some(i => !i.physics.settled) ? .025 : .12)) { lastReport = clock; report(); }
 });

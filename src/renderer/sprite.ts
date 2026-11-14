@@ -1,3 +1,4 @@
+import { paintPixelCanvas } from './canvas-pixels.ts';
 import { DanceSequence } from '../core/dance-moves.ts';
 import { Container, Sprite, Texture } from 'pixi.js';
 import 'pixi.js/unsafe-eval';
@@ -15,8 +16,8 @@ export function gridTexture(grid: PixelGrid, key: string): Texture {
   const cached = cache.get(key);
   if (cached) { cache.delete(key); cache.set(key, cached); return cached; }
   const canvas = document.createElement('canvas'); canvas.width = grid[0].length; canvas.height = grid.length;
-  const context = canvas.getContext('2d')!;
-  grid.forEach((row, y) => row.forEach((color, x) => { if (color) { context.fillStyle = color; context.fillRect(x, y, 1, 1); } }));
+  if(canvas.width*canvas.height>=9600)paintPixelCanvas(canvas,grid);
+  else{const context = canvas.getContext('2d')!;grid.forEach((row, y) => row.forEach((color, x) => { if (color) { context.fillStyle = color; context.fillRect(x, y, 1, 1); } }));}
   const texture = Texture.from(canvas,true); texture.source.scaleMode = 'nearest'; cache.set(key, texture);
   // An evicted texture can still belong to a visible sprite. Pixi's texture GC
   // handles the GPU resource after its users disappear; never destroy it here.
@@ -50,6 +51,7 @@ export class PixelPet extends Container {
   private animationPose:Pose='idle';private animationAge=0;
   private choreography=new DanceSequence();
   get danceMove(){return this.choreography.pose;}
+  get danceChoice(){return{move:this.choreography.pose,duration:this.choreography.duration,nextIn:this.choreography.nextIn,beats:this.choreography.beats};}
   private musicPhase:number|null=null;private musicStrength=0;
   constructor(scale = 3, appearance: Appearance = { palette: 'biscuit', hat: 'leaf', stage: 0 }) {
     super(); this.pixelScale = scale; this.appearance = appearance;
@@ -60,7 +62,7 @@ export class PixelPet extends Container {
   configure(scale: number, appearance: Appearance) { this.pixelScale = scale; this.appearance = appearance; }
   humor(kind:'hat'|'lean'|'squeak'|null,t=0){this.gag=kind?{kind,t:Math.max(0,Math.min(1,t))}:null;}
   story(kind:'detective'|'notes'|'plant'|'brush'|null,detective=false){this.accessoryKind=kind;this.detective=detective;}
-  music(phase:number|null,strength=0){this.choreography.update(phase);this.musicPhase=phase;this.musicStrength=strength;}
+  music(phase:number|null,strength=0,energy=75){this.choreography.update(phase,{energy,mood:this.appearance.mood});this.musicPhase=phase;this.musicStrength=strength;}
   equip(kind:'none'|'jetpack'|'parachute',frame=0){this.gear.visible=kind!=='none';if(kind==='none')return;this.gear.texture=gridTexture(gearGrid(kind,frame%2),`gear:${kind}:${frame%2}`);this.gear.scale.set(this.pixelScale*.9*Math.sign(this.body.scale.x),this.pixelScale*.9);}
   pose(pose: Pose, frame: number, facing = 1, direction: LookDirection = 'front', eyeX = 0, eyeY = 0) {
     frame = Math.max(0,Math.floor(frame)) % 8;
@@ -80,7 +82,7 @@ export class PixelPet extends Container {
     if(pose!==this.animationPose){this.animationPose=pose;this.animationAge=0;}else this.animationAge+=Math.max(0,Math.min(.1,dt));
     if(this.musicPhase!==null&&pose==='dance')pose=this.choreography.pose;const sample=animationSample(pose,this.animationAge);this.pose(pose,this.musicPhase!==null?Math.floor(this.musicPhase*8):mealFrame??sample.frame,facing,direction,eyeX,eyeY);
     if(this.musicPhase===null){this.body.scale.x*=sample.scaleX;this.body.scale.y*=sample.scaleY;}
-    if(this.musicPhase!==null){const sway=Math.sin(this.musicPhase*Math.PI*2),bounce=Math.exp(-this.musicPhase*9)*this.musicStrength;this.body.rotation=0;this.body.skew.x=sway*.03;this.body.scale.x*=1+bounce*.05;this.body.scale.y*=1-bounce*.07;}
+    if(this.musicPhase!==null){const sway=Math.sin(this.musicPhase*Math.PI*2),bounce=Math.exp(-this.musicPhase*9)*this.musicStrength;this.body.rotation=0;this.body.skew.x=pose==='robot'?(Math.floor(this.musicPhase*4)%2?-.025:.025):sway*.03;this.body.scale.x*=1+bounce*.05;this.body.scale.y*=1-bounce*.07;}
   }
 }
 export class PixelHouse {
@@ -92,9 +94,9 @@ export class PixelHouse {
     this.face.anchor.set(.5, 1); this.face.scale.set(2.5);
     this.face.visible=false;this.resident.visible=false;
   }
-  update(settings: Settings, appearance: Appearance, occupied: boolean, frame = 0, asleep = false, night = false,room?:{x:number;pose:Pose;frame:number;facing:number;music?:{phase:number;strength:number}|null}) {
+  update(settings: Settings, appearance: Appearance, occupied: boolean, frame = 0, asleep = false, night = false,room?:{x:number;pose:Pose;frame:number;facing:number;music?:{phase:number;strength:number}|null;energy?:number}) {
     this.scale = settings.houseSize;
-    this.roomX=room?.x??ROOM_WIDTH/2;this.resident.configure(.65*settings.houseSize*(1+appearance.stage*.03),appearance);this.resident.music(room?.music?.phase??null,room?.music?.strength??0);this.resident.animate(room?.pose??'idle',0,room?.facing??1,'front',0,0,room?.frame??frame);this.resident.visible=occupied&&!asleep;
+    this.roomX=room?.x??ROOM_WIDTH/2;this.resident.configure(.65*settings.houseSize*(1+appearance.stage*.03),appearance);this.resident.music(room?.music?.phase??null,room?.music?.strength??0,room?.energy??75);this.resident.animate(room?.pose??'idle',0,room?.facing??1,'front',0,0,room?.frame??frame);this.resident.visible=occupied&&!asleep;
     for (const sprite of [this.back, this.front, this.face]) sprite.scale.set(2.5 * settings.houseSize);
     const tier=settings.houseTier<0?appearance.stage:Math.min(settings.houseTier,appearance.stage);
     const houseKey = `${tier}:${settings.houseColor}:${settings.houseStyle}:${asleep || night}`;

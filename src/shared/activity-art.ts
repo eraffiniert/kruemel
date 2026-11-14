@@ -16,6 +16,12 @@ export function activityArt(g:PixelGrid,pose:Pose,frame:number,c:{body:string;de
     const s=[0,1,2,1,0,-1,-2,-1][frame];b(0,34,48,2,null);b(16+s,34,6,2,ink);b(27-s,frame<4?33:34,6,frame<4?2:2,ink);b(17+s,34,4,1,c.deep);b(28-s,frame<4?33:34,4,1,c.deep);paw(8,27-s);paw(36,27+s);b(14,29,4,2,ink);b(32,29,4,2,ink);
   }else if(pose==='twist'){
     const s=[0,1,2,1,0,-1,-2,-1][frame];b(0,34,48,2,null);b(17-s,34,6,2,ink);b(27-s,34,6,2,ink);b(18-s,34,3,1,c.deep);b(28-s,34,3,1,c.deep);paw(8+s,24);paw(35+s,25);b(12+s,27,5,2,ink);b(31+s,28,5,2,ink);
+  }else if(pose==='robot'){
+    const a=Math.floor(frame/2)%4,high=[12,21,27,20][a],low=[27,22,13,20][a];
+    b(7,high+2,3,Math.max(2,29-high),ink);b(8,27,9,3,ink);paw(6,high);
+    b(37,low+2,3,Math.max(2,29-low),ink);b(31,27,9,3,ink);paw(36,low);
+    b(0,34,48,2,null);b(16,34,6,2,ink);b(28,34,6,2,ink);b(17,34,4,1,c.deep);b(29,34,4,1,c.deep);
+    b(a<2?4:42,19,2,2,c.accent);
   }else if(pose==='disco'){
     const up=frame<4,px=up?39:7,py=up?12:14;b(px+1,py+3,2,14,ink);paw(px,py);b(px+2,py-3,1,4,ink);paw(up?11:35,29);b(0,34,48,2,null);b(16,34,6,2,ink);b(28,34,6,2,ink);b(17,34,4,1,c.deep);b(29,34,4,1,c.deep);
   }

@@ -1,7 +1,7 @@
 import { restoreWeather, coarse } from './weather.ts';
 import type { Message, Need, PetCommand, PetState, ReactionKind, Settings } from '../shared/types.ts';
 import { defaultHouse, sanitizeHouse, roomPoint, ROOM_WIDTH } from './house.ts';
-import { emptyMemory, restoreMemory } from './memory.ts';
+import { emptyMemory, restoreMemory, memoryAliases } from './memory.ts';
 import { keepAwake } from './clock.ts';
 import { affect, advanceSocial, emptySocial, moodOf, MOOD_NAMES } from './emotions.ts';
 import { advanceRabbit, careForRabbit, createRabbit } from './rabbit.ts';
@@ -54,7 +54,7 @@ export function createState(now = Date.now()): PetState {
 }
 
 export function sanitizeSettings(value: unknown, base: Settings = DEFAULT_SETTINGS): Settings {
-  const next = { ...base, allowedApps: [...base.allowedApps], excludedApps: [...base.excludedApps] };
+  const next = { ...base, memoryEnabled:true, allowedApps: [...base.allowedApps], excludedApps: [...base.excludedApps] };
   if (!value || typeof value !== 'object') return next;
   const data = value as Record<string, unknown>;
   const enums = {
@@ -65,7 +65,7 @@ export function sanitizeSettings(value: unknown, base: Settings = DEFAULT_SETTIN
     humorStyle:['dry','gentle','absurd'],
   };
   for (const [key, values] of Object.entries(enums)) if (typeof data[key] === 'string' && values.includes(data[key] as string)) Object.assign(next, { [key]: data[key] });
-  for (const key of ['roam', 'windows','insideApps', 'showEdges', 'dockSetupDismissed', 'aiEnabled', 'screenEnabled', 'memoryEnabled', 'aiAgency', 'dayNight', 'sounds'] as const) if (typeof data[key] === 'boolean') next[key] = data[key];
+  for (const key of ['roam', 'windows','insideApps', 'showEdges', 'dockSetupDismissed', 'aiEnabled', 'screenEnabled', 'aiAgency', 'dayNight', 'sounds'] as const) if (typeof data[key] === 'boolean') next[key] = data[key];
   if (typeof data.soundVolume === 'number' && Number.isFinite(data.soundVolume)) next.soundVolume = clamp(data.soundVolume, 1);
   for(const key of ['physicalHumor','stories','musicDance']as const)if(typeof data[key]==='boolean')next[key]=data[key];
   if (typeof data.size === 'number' && Number.isFinite(data.size)) next.size = clamp(data.size, 1.3, .75);
@@ -102,7 +102,7 @@ export function restoreState(value: unknown, now = Date.now()): PetState {
   }
   state.weather=restoreWeather(saved.weather,now);
   state.house = sanitizeHouse(saved.house); state.memory = restoreMemory(saved.memory, now);
-  state.life=restoreLife(saved.life,now);state.playground=restoreProps(saved.playground);
+  state.life=restoreLife(saved.life,now);const aliases=memoryAliases(saved.memory,state.memory);state.life.album=state.life.album.map(a=>a.memoryId&&aliases.has(a.memoryId)?{...a,memoryId:aliases.get(a.memoryId)}:a);state.playground=restoreProps(saved.playground);
   if (saved.social && typeof saved.social === 'object') {
     const social = saved.social as Record<string, unknown>;
     for (const key of ['unpettedMs', 'annoyance', 'comfort', 'lastTeasedAt', 'lastMischiefAt', 'teaseStreak'] as const) if (typeof social[key] === 'number' && Number.isFinite(social[key])) state.social[key] = clamp(social[key] as number, key === 'annoyance' || key === 'comfort' ? 100 : key === 'unpettedMs' ? 86_400_000 : key === 'teaseStreak' ? 20 : now);

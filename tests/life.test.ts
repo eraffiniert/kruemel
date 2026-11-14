@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createState, restoreState, say } from '../src/core/state.ts';
 import { albumEntry, humorFeedback, humorStyle, restoreLife } from '../src/core/life.ts';
-import { forgetMemory, rememberUser, memoryPrompt } from '../src/core/memory.ts';
+import { forgetMemory, forgetEverything, rememberUser, memoryPrompt } from '../src/core/memory.ts';
 import { persona } from '../src/core/personality.ts';
 import { dropProp, placedProp, restoreProps } from '../src/core/playground.ts';
 import { StoryDirector } from '../src/core/stories.ts';
@@ -19,17 +19,17 @@ test('Version 0.9 saves retain care, levels and furniture and get bounded option
  const old=createState(100);old.xp=9000;old.meals=24;const{life:_life,playground:_props,...legacy}=old;const next=restoreState(legacy,1000);
  assert.equal(next.xp,9000);assert.equal(next.meals,24);assert.deepEqual(next.house.furniture.map(f=>f.id),old.house.furniture.map(f=>f.id));assert.deepEqual(next.playground,[]);assert.deepEqual(next.life.album,[]);assert.equal(next.settings.humorStyle,'dry');
 });
-test('Album stays bounded, coalesces events, restores a frame and forgets personal notes together',()=>{
+test('Album stays bounded, coalesces repeat moments, restores a frame and is separate from notes',()=>{
  let s=createState(0);s=rememberUser(s,'Merke dir, mein geheimes Projekt heißt Wolkenbeet.',100);const record=s.memory.records[0];assert.ok(s.life.album.some(a=>a.memoryId===record.id));s.life.framed=s.life.album[0].id;
  const restored=restoreState(JSON.parse(JSON.stringify(s)),1000);assert.equal(restored.life.framed,s.life.framed);assert.match(persona(restored),/Wolkenbeet/);
- const forgotten=forgetMemory(restored,record.id,1100);assert.equal(forgotten.life.album.length,0);assert.equal(forgotten.life.framed,null);assert.doesNotMatch(persona(forgotten),/Wolkenbeet/);
- for(let i=0;i<70;i++)s=albumEntry(s,'game','Gemeinsam gespielt','Ein lustiger Sprung.',i*86_400_000+1000);
+ const forgotten=forgetMemory(restored,record.id,1100);assert.equal(forgotten.life.album.length,1);assert.equal(forgotten.life.framed,s.life.framed);assert.equal(forgotten.life.album[0].memoryId,undefined);assert.doesNotMatch(persona(forgotten),/Wolkenbeet/);
+ for(let i=0;i<70;i++)s=albumEntry(s,'game','Gemeinsam gespielt',`Ein lustiger Sprung Nummer ${i}.`,i*86_400_000+1000);
  assert.equal(s.life.album.length,24);assert.equal(s.life.framed,null);const paused={...s,settings:{...s.settings,memoryEnabled:false}};assert.equal(albumEntry(paused,'home','Haus','Neue Möbel.'),paused);
 });
 test('Feedback learns a voice once per real utterance and survives a restart; forgetting resets learning',()=>{
  let s=createState(0);s.settings.humorStyle='absurd';
  for(let i=1;i<=4;i++){s=say(s,'chat','Ein kleiner Spruch.',i*100,{source:'model'});const id=s.reaction!.id;s=humorFeedback(s,id,'silly');const once=s;s=humorFeedback(s,id,'silly');assert.equal(s,once);}
- assert.equal(humorStyle(s),'dry');assert.equal(humorStyle(restoreState(s,1000)),'dry');assert.match(persona(s),/trocken/);assert.equal(forgetMemory(s).life.humor.seen.length,0);
+ assert.equal(humorStyle(s),'dry');assert.equal(humorStyle(restoreState(s,1000)),'dry');assert.match(persona(s),/trocken/);assert.equal(forgetEverything(s).life.humor.seen.length,0);
  const paused={...s,settings:{...s.settings,memoryEnabled:false}};assert.equal(humorFeedback(paused,paused.reaction!.id,'more'),paused);
 });
 test('Older relevant preferences remain available after newer notes and factual questions keep all requested facts in scope',async()=>{
@@ -43,7 +43,7 @@ test('Older relevant preferences remain available after newer notes and factual 
  }finally{client.close();globalThis.fetch=original;}
 });
 test('Malformed album, feedback and props cannot grow durable state without bounds',()=>{
- const life=restoreLife({album:Array.from({length:100},(_,i)=>({id:'item-'+i,kind:'home',title:'x'.repeat(500),caption:'y'.repeat(2000),at:1,count:1})),humor:{seen:Array(200).fill(1),dry:Infinity},routines:Object.fromEntries(Array.from({length:100},(_,i)=>['r'+i,1]))},100);
+ const life=restoreLife({album:Array.from({length:100},(_,i)=>({id:'item-'+i,kind:'home',title:i+'x'.repeat(500),caption:'y'.repeat(2000),at:1,count:1})),humor:{seen:Array(200).fill(1),dry:Infinity},routines:Object.fromEntries(Array.from({length:100},(_,i)=>['r'+i,1]))},100);
  assert.equal(life.album.length,24);assert.ok(life.album.every(a=>a.caption.length<=180));assert.equal(life.humor.seen.length,48);assert.equal(Object.keys(life.routines).length,12);
  const props=restoreProps(Array.from({length:99},(_,i)=>({id:'p-'+i,kind:'trampoline',x:1,offset:500,surfaceId:'dock'})));assert.equal(props.length,8);assert.ok(props.every(p=>p.offset===1));assert.equal(restoreProps([{id:'bad',kind:'shell',x:0,offset:0}]).length,0);
 });

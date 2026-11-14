@@ -4,9 +4,7 @@ import { Application, Graphics, Sprite } from 'pixi.js';
 import { levelInfo, petScale, STAGES, stateLabel } from '../core/state.ts';
 import { Arcade } from './arcade.ts';
 import { characterGrid, HATS, OUTFITS, houseGrid, PALETTES, sleepingFaceGrid } from '../shared/art.ts';
-import { roomGrid, furnitureGrid, rabbitGrid } from '../shared/interior-art.ts';
 import { SUBJECT_NAMES } from '../core/memory.ts';
-import { furnitureInfo, ROOM_FLOOR, ROOM_WIDTH, ROOM_HEIGHT } from '../core/house.ts';
 import { moodOf, MOOD_NAMES } from '../core/emotions.ts';
 import { SoundBank } from './sound.ts';
 import { avatarIsAt } from '../core/avatar.ts';
@@ -31,7 +29,7 @@ bridge.onMusic(frame=>{musicFrame=frame;renderMusic();});renderMusic();
 let currentTab = 'home', previewStage: number | null = null, clock = 0, noticeTimer: ReturnType<typeof setTimeout>;
 let pendingTab = new URL(location.href).searchParams.get('tab') ?? 'home';
 let historyKey = '', iconKey = '', pendingChat = false, wantsScreen = false;
-let memoryKey = '', housePreviewKey = '', houseIconKey = '';
+let memoryKey = '', houseIconKey = '';
 const homeSounds = new SoundBank(() => state.settings, () => state.paused || !!world.locked);
 let avatar=await bridge.getAvatar();
 const previewApp = new Application();
@@ -75,11 +73,12 @@ function setTab(tab: string) {
   arcade.setVisible(tab === 'game');
   if (tab === 'mind') void refreshApps();
   if (tab === 'house') renderHouse();
+  livingUI.activate(tab==='album');
   window.scrollTo(0, 0);
   if(tab==='wardrobe')requestAnimationFrame(()=>{if(currentTab==='wardrobe')void bridge.mountAvatar('wardrobe',previewRect()).catch(e=>{if(currentTab==='wardrobe')notice(e instanceof Error?e.message:'Krümel braucht kurz einen Moment.');});});
 }
 document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(button => button.addEventListener('click', () => setTab(button.dataset.tab!)));
-document.querySelectorAll<HTMLButtonElement>('[data-open]').forEach(button => button.addEventListener('click', () => setTab(button.dataset.open!)));
+document.querySelectorAll<HTMLButtonElement>('[data-open]').forEach(button => button.addEventListener('click', () => {setTab(button.dataset.open!);if(button.dataset.open==='mind'&&button.closest('.comment')){document.querySelector<HTMLDetailsElement>('.conversation')!.open=true;requestAnimationFrame(()=>{$('chat-input').focus();$('chat-form').scrollIntoView({block:'center'});});}}));
 document.querySelector('.tabs')!.addEventListener('keydown', event => {
   const key = (event as KeyboardEvent).key;
   if (!['ArrowLeft', 'ArrowRight'].includes(key)) return;
@@ -266,27 +265,20 @@ function renderHouse() {
   $<HTMLInputElement>('day-night').checked = state.settings.dayNight;
   const time = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   for (const [id, value] of [['sleep-time', state.settings.sleepTime], ['wake-time', state.settings.wakeTime]] as const) if (document.activeElement !== $(id)) $<HTMLInputElement>(id).value = time(value);
-  const fs=state.house.furnitureScale??.8,dark=daylight(activeWeather(state.settings,state.weather),currentClock.night)<.45,lit=state.house.lights==='on'||state.house.lights!=='off'&&dark;
   $<HTMLSelectElement>('furniture-style').value=state.house.furnitureStyle??'country';
+  const position=$<HTMLInputElement>('house-position-alltag');if(document.activeElement!==position)position.value=String(Math.round(state.settings.housePosition*100));
   $('rabbit-summary').textContent=`Möhrchen · Futter ${Math.round(state.rabbit.hunger)} % · Spiellaune ${Math.round(state.rabbit.joy)} % · Freundschaft ${Math.round(state.rabbit.bond)} %`;
-  const key=JSON.stringify([state.house,state.settings.palette,state.settings.hat,state.settings.outfit,levelInfo(state.xp).stage,state.sleeping,currentClock.time,dark]);if(key===housePreviewKey)return;housePreviewKey=key;
-  const canvas=$<HTMLCanvasElement>('house-preview'),ctx=canvas.getContext('2d')!;canvas.width=ROOM_WIDTH*4;canvas.height=ROOM_HEIGHT*4;ctx.clearRect(0,0,canvas.width,canvas.height);drawPixels(ctx,roomGrid(state.house,dark),4);
-  const hour=Number(currentClock.time.slice(0,2)),minute=Number(currentClock.time.slice(3));
-  const items=[...state.house.furniture].sort((a,b)=>(a.kind==='rug'?0:a.y)-(b.kind==='rug'?0:b.y));
-  for(const item of items){const info=furnitureInfo(item);drawPixels(ctx,furnitureGrid(item.kind,item.variant,0,lit,hour,minute,state.house.furnitureStyle,item.design),4*fs,(item.x-info.width*fs/2)*4,(item.y-info.height*fs)*4);}
-  drawPixels(ctx,rabbitGrid(0,state.sleeping?'sleep':'idle'),2,162*4-20,104*4-32);
 }
 
 function renderMemory() {
   const key = JSON.stringify([state.memory, state.settings.memoryEnabled]); if (key === memoryKey) return; memoryKey = key;
-  $<HTMLInputElement>('memory-enable').checked = state.settings.memoryEnabled;
-  $('memory-count').textContent = `${state.memory.records.length} ERINNERUNGEN${state.settings.memoryEnabled ? '' : ' · PAUSIERT'}`;
+  $('memory-count').textContent = `${state.memory.records.length} NOTIZEN`;
   const list = $('memory-list'); list.replaceChildren();
   if (!state.memory.records.length) { const p = document.createElement('p'); p.className = 'tiny'; p.textContent = 'Hier sammeln sich eure gemeinsamen Entdeckungen und Dinge, die du ihm erzählst.'; list.appendChild(p); }
   for (const record of [...state.memory.records].reverse()) {
     const item = document.createElement('div'); item.className = 'memory-record';
     const content = document.createElement('div'), label = document.createElement('small'), text = document.createElement('p'), forget = document.createElement('button');
-    label.textContent = `${record.kind === 'preference' ? 'VON DIR GEMERKT' : record.kind === 'shared' ? 'GEMEINSAM ERLEBT' : 'ENTDECKT'}${record.count > 1 ? ` · ${record.count}×` : ''}`;
+    label.textContent = `${record.kind === 'preference' ? 'VON DIR GEMERKT' : record.kind === 'shared' ? 'GEMEINSAM ERLEBT' : 'ENTDECKT'}${record.kind!=='observation'&&record.count>1?` · ${record.count}×`:''}`;
     text.textContent = record.text; forget.textContent = '×'; forget.setAttribute('aria-label', `Erinnerung löschen: ${record.text}`); forget.addEventListener('click', () => void bridge.forgetMemory(record.id)); content.append(label, text); item.append(content, forget); list.appendChild(item);
   }
   const interests = $('memory-interests'); interests.replaceChildren();
@@ -305,9 +297,10 @@ $('music-dance').addEventListener('change',event=>{const enabled=(event.target a
 $('sound-volume').addEventListener('input',event=>void settings({soundVolume:Number((event.target as HTMLInputElement).value)/100}));
 $('sound-preview').addEventListener('click',()=>{if(state.settings.sounds)homeSounds.play('bonus');else notice('Schalte die Aktionsgeräusche ein, um sie auszuprobieren.');});
 $('enter-house').addEventListener('click', () => bridge.command('open-house')); $('house-open').addEventListener('click', () => bridge.command('open-house'));
+$('house-position-alltag').addEventListener('input',event=>void settings({housePosition:Number((event.target as HTMLInputElement).value)/100}));
 $('stay-awake').addEventListener('click', () => bridge.command('stay-awake'));
-$('memory-clear').addEventListener('click', () => void bridge.forgetMemory()); $('memory-enable').addEventListener('change', event => void settings({ memoryEnabled: (event.target as HTMLInputElement).checked }));
-$('memory-open').addEventListener('click', () => $('memory-card').scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+$('memory-clear').addEventListener('click', () => void bridge.forgetMemory());
+$('memory-open').addEventListener('click', () => {setTab('album');livingUI.showMemories();});
 $('ai-agency').addEventListener('change', event => void settings({ aiAgency: (event.target as HTMLInputElement).checked }));
 $('day-night').addEventListener('change', event => void settings({ dayNight: (event.target as HTMLInputElement).checked }));
 for (const [id, field] of [['sleep-time', 'sleepTime'], ['wake-time', 'wakeTime']] as const) $(id).addEventListener('change', event => { const parts = (event.target as HTMLInputElement).value.split(':').map(Number); if (parts.length === 2 && parts.every(Number.isFinite)) void settings({ [field]: parts[0] * 60 + parts[1] }); });

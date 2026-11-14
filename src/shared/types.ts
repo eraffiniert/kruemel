@@ -1,6 +1,6 @@
 export type ReactionKind = 'hello' | 'pet' | 'feed' | 'play' | 'sleep' | 'wake' | 'focus' | 'held' | 'wish' | 'ai' | 'evolve' | 'chat' | 'autonomy' | 'tease' | 'comfort' | 'mischief' | 'rabbit';
 export type PetCommand = 'pet' | 'feed' | 'play' | 'sleep' | 'wake' | 'focus' | 'recall' | 'pause' | 'resume' | 'home' | 'explore' | 'trick' | 'wish' | 'later' | 'clear-chat' | 'open-house' | 'close-house' | 'stay-awake' | 'tease' | 'tickle' | 'comfort' | 'apologize' | 'hang' | 'rabbit-feed' | 'rabbit-play';
-export type Pose = 'cook' | 'knead' | 'reach' | 'shuffle' | 'twist' | 'disco' | 'idle' | 'walk' | 'run' | 'happy' | 'eat' | 'sleep' | 'held' | 'sulk' | 'jump' | 'fall' | 'land' | 'wave' | 'dance' | 'stretch' | 'roll' | 'sneeze' | 'look' | 'think' | 'yawn' | 'proud' | 'climb' | 'sit' | 'perch' | 'hang' | 'glide' | 'read' | 'read-seated' | 'recline' | 'throw' | 'sad' | 'annoyed' | 'love' | 'drink' | 'type' | 'guitar' | 'paint';
+export type Pose = 'robot' | 'cook' | 'knead' | 'reach' | 'shuffle' | 'twist' | 'disco' | 'idle' | 'walk' | 'run' | 'happy' | 'eat' | 'sleep' | 'held' | 'sulk' | 'jump' | 'fall' | 'land' | 'wave' | 'dance' | 'stretch' | 'roll' | 'sneeze' | 'look' | 'think' | 'yawn' | 'proud' | 'climb' | 'sit' | 'perch' | 'hang' | 'glide' | 'read' | 'read-seated' | 'recline' | 'throw' | 'sad' | 'annoyed' | 'love' | 'drink' | 'type' | 'guitar' | 'paint';
 export type PaletteName = 'biscuit' | 'mint' | 'peach' | 'lavender' | 'midnight';
 export type HatName = 'leaf' | 'cowboy' | 'beanie' | 'crown' | 'none' | 'wizard' | 'beret' | 'headphones' | 'flower' | 'cap' | 'frog' | 'detective';
 export type OutfitName = 'none' | 'scarf' | 'overalls' | 'raincoat' | 'pajamas' | 'cape' | 'sweater';
@@ -24,7 +24,7 @@ export interface Attention {
 }
 export interface MemoryRecord { id: string; kind: 'observation' | 'preference' | 'shared'; text: string; at: number; lastAt: number; count: number; subject?: Subject; bundle?: string; statusVerified?:true }
 export type Souvenir = 'cat' | 'flower' | 'star' | 'code';
-export interface MemoryState { records: MemoryRecord[]; interests: Partial<Record<Subject, number>>; souvenirs: Souvenir[]; contextSince: number }
+export interface MemoryState { records: MemoryRecord[]; interests: Partial<Record<Subject, number>>; souvenirs: Souvenir[]; contextSince: number; dismissed?:Record<string,number> }
 export type FurnitureKind = 'bed' | 'table' | 'chair' | 'bookshelf' | 'plant' | 'lamp' | 'rug' | 'picture' | 'aquarium' | 'cookie-jar' | 'mushroom' | 'clock' | 'sofa' | 'desk' | 'computer' | 'tv' | 'record-player' | 'fireplace' | 'tea-set' | 'wardrobe' | 'carrot-bowl' | 'water-bowl' | 'rabbit-bed' | 'tunnel' | 'guitar' | 'toybox' | 'fridge' | 'counter' | 'stove' | 'sink' | 'toilet' | 'mirror' | 'bath' | 'towel';
 export interface Furnishing { id: string; kind: FurnitureKind; x: number; y: number; variant: number; design?:string; supportId?:string }
 export interface HouseState { wallpaper: 'linen' | 'sage' | 'night'; floor: 'oak' | 'walnut' | 'stone'; furniture: Furnishing[]; rooms?:Partial<Record<Exclude<HouseZone,'home'>,Furnishing[]>>; furnitureScale?: number; furnitureStyle?: 'country' | 'scandi' | 'arcade' | 'forest'; lights?: 'auto' | 'on' | 'off'; layoutVersion?: number; roomLights?:Partial<Record<HouseZone,'auto'|'on'|'off'>>; lampStates?:Record<string,boolean>; preferences?:Record<string,number> }
@@ -37,7 +37,14 @@ export type HouseZone = 'home' | 'attic' | 'garden' | 'kitchen' | 'bathroom';
 export type PropKind = 'trampoline' | 'seesaw' | 'hoop' | 'swing' | 'slide' | 'carousel';
 export interface PlaygroundProp { id:string; kind:PropKind; x:number; surfaceId:string; windowId?:number; offset:number }
 export type AlbumKind = 'welcome' | 'game' | 'jump' | 'home' | 'project' | 'discovery' | 'progress' | 'rabbit' | 'parcours' | 'meal' | 'weather' | 'flight' | 'house-upgrade';
-export interface AlbumEntry { id:string; kind:AlbumKind; title:string; caption:string; at:number; count:number; memoryId?:string }
+export interface AlbumArt {
+ v:1;seed:number;zone:HouseZone|'desktop';night:boolean;
+ look:{palette:PaletteName;hat:HatName;outfit:OutfitName;stage:number};
+ house:{color:Settings['houseColor'];style:Settings['houseStyle'];tier:number;wall:HouseState['wallpaper'];floor:HouseState['floor'];furniture:NonNullable<HouseState['furnitureStyle']>};
+ pieces?:Array<Pick<Furnishing,'kind'|'variant'|'design'>>;subject?:Subject;activity?:string;toy?:ToyKind;game?:'catch'|'jump'|'flight';score?:number;record?:boolean;
+ dish?:'toast'|'soup'|'pancake'|'snack';weather?:{code:number;rain:number;snow:number};
+}
+export interface AlbumEntry { id:string; kind:AlbumKind; title:string; caption:string; at:number; lastAt?:number;count:number;memoryId?:string;family?:string;art?:AlbumArt }
 export interface LifeState { album:AlbumEntry[]; humor:{dry:number;gentle:number;absurd:number;seen:number[]}; framed:string|null; routines:Record<string,number>; playgroundRuns:number }
 export interface CookieDrop { id: string; x: number; y: number; at: number; surfaceId?: string | null; kind?: ToyKind }
 export interface CookiePosition { id: string; x: number; y: number; surfaceId: string | null; held: boolean }
@@ -104,7 +111,7 @@ export interface AvatarPresence { place: AvatarPlace; phase: 'desktop' | 'depart
 export interface DesktopBridge {
   addProp(kind:PropKind):Promise<void>; moveProp(prop:PlaygroundProp):void; removeProp(id:string):void; removeToy(id:string):void;
   lifeEvent(kind:string,detail?:string):void; humorFeedback(id:number,kind:'more'|'silly'):Promise<void>; frameMemory(id:string|null):Promise<void>;
-  forgetAlbum(id:string):Promise<void>;
+  forgetAlbum(id?:string):Promise<void>;
   recallAlbum(id:string):Promise<string>;
   searchPlaces(query:string):Promise<WeatherPlace[]>; configureLocation():Promise<WeatherPlace>; refreshWeather():Promise<WeatherStatus>; getWeather():Promise<WeatherStatus>; onWeather(callback:(status:WeatherStatus)=>void):()=>void;
   getState(): Promise<PetState>; getWorld(): Promise<World>; getAIStatus(): Promise<AIStatus>; getMusic():Promise<MusicFrame>; onMusic(callback:(frame:MusicFrame)=>void):()=>void;

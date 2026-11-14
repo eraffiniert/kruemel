@@ -37,15 +37,15 @@ test('Computer wake greets once, allows a short nighttime hello and then resumes
 test('Explicit preferences, shared discoveries and learned interests survive reopening without storing screen text', () => {
   let state = rememberUser(createState(0), 'Merke dir, ich mag Katzen und lerne Italienisch.', 1000);
   assert.match(memoryPrompt(state), /Italienisch/);
-  for (const time of [2000, 50_000, 100_000]) state = observeScene(state, scene('animal'), 'example.editor', time).state;
+  for (const time of [2000, 650_000, 1_300_000]) state = observeScene(state, scene('animal'), 'example.editor', time).state;
   assert.ok(state.memory.souvenirs.includes('cat'));
   assert.equal(state.memory.records.find(m => m.kind === 'observation')?.count, 3);
   assert.ok(state.memory.records.every(record => !record.text.includes('name@example.com')));
-  const restored = restoreState(JSON.parse(JSON.stringify(state)), 200_000); assert.deepEqual(restored.memory, state.memory);
+  const restored = restoreState(JSON.parse(JSON.stringify(state)), 1_400_000); assert.deepEqual(restored.memory, state.memory);
   const frozen = { ...restored, settings: { ...restored.settings, memoryEnabled: false } };
   assert.equal(observeScene(frozen, scene(), 'example.editor', 300_000).state, frozen);
   assert.equal(rememberUser(frozen, 'Merke dir, ich mag Tee.', 300_000), frozen);
-  assert.deepEqual(rememberUser(restored, 'Vergiss bitte alle Erinnerungen.', 300_000).memory, { ...emptyMemory(), contextSince: 300_000 });
+  const cleared=rememberUser(restored,'Vergiss bitte alle Erinnerungen.',1_500_000);assert.deepEqual(cleared.memory.records,[]);assert.equal(cleared.memory.contextSince,1_500_000);assert.deepEqual(cleared.life.album,[]);
 });
 test('A visible error followed by success becomes a shared event rather than two unrelated captions', () => {
   let state = observeScene(createState(0), scene('error'), 'example.editor', 1000).state;

@@ -90,10 +90,10 @@ test('Cooking tools and all four dance moves have distinct frames, grounded feet
   assert.notDeepEqual(characterGrid('knead',0),characterGrid('type',0));
 });
 
-test('Dance changes happen on eight-beat phrases and pause clears the phrase clock',()=>{
-  const dance=new DanceSequence();dance.update(.1);assert.equal(dance.pose,'dance');
-  for(let beat=1;beat<=32;beat++){dance.update(.95);dance.update(.01);assert.equal(dance.pose,DANCE_MOVES[Math.floor(beat/8)%4]);}
-  dance.update(null);assert.equal(dance.beats,0);assert.equal(dance.pose,'dance');
+test('Dance phrases keep their choice during a beat and reset the decision clock on pause',()=>{
+  const dance=new DanceSequence(()=>.99);dance.update(.1);const first=dance.pose;assert.ok(DANCE_MOVES.includes(first));const duration=dance.duration;
+  for(let beat=1;beat<duration;beat++){dance.update(.95);dance.update(.01);assert.equal(dance.pose,first);}
+  dance.update(.95);dance.update(.01);assert.notEqual(dance.pose,first);dance.update(null);assert.equal(dance.beats,0);assert.equal(dance.nextIn,0);
 });
 
 const reading=(code=0):WeatherReading=>({at:Date.now(),observedAt:Date.now(),latitude:52.5,longitude:13.4,temperature:6,code,cloud:0,wind:20,rain:0,snow:0,sunrise:Date.now()-6*3600_000,sunset:Date.now()+6*3600_000,isDay:true});

@@ -20,7 +20,6 @@ export function persona(state: PetState, includeHouse = true, includeMemory = tr
     factual?'':`Du bist ein kleiner freundschaftlicher Begleiter. Deine Stimmung: ${mood}. ${state.affection>35?'Du bist deinem Menschen sehr zugetan.':'Du lernst deinen Menschen neugierig kennen.'}`,
     !factual&&state.settings.hat==='cowboy'?'Dein Cowboyhut erlaubt gelegentlich ein Howdy oder Partner.':'',
     home,homeContext(state),factual||!includeClock?'':clockPrompt(state),includeMemory?memoryPrompt(state,query).slice(0,factual?850:420):'',
-    !factual&&includeMemory&&state.settings.memoryEnabled&&state.life.album.length&&state.life.album.at(-1)!.kind!=='progress'?`Gemeinsames Erlebnis: ${state.life.album.at(-1)!.kind==='project'?'Dein Mensch erzählte: ':''}${state.life.album.at(-1)!.caption.slice(0,120)}.`:'',
     'Du kannst schauen, spielen und fragen. Du bedienst keine Programme und behebst keine Fehler selbst.',
   ].filter(Boolean).join(' ');
 }
