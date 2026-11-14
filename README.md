@@ -1,6 +1,22 @@
-# Krümel 0.14.1
+# Krümel 0.14.2
 
 Ein frecher Pixel-Klecks für deinen Mac: Er entdeckt interessante Dinge auf dem sichtbaren Desktop, schaut gezielt hin, spielt mit dir und wohnt mit seinem kleinen Hasen Möhrchen in einem einrichtbaren Haus an der Dock- oder Bildschirmkante. Für Apple-Silicon-Macs ab macOS 14.
+
+## Korrigiert und belebt in 0.14.2
+
+Alle gewöhnlichen Innentüren verwenden dieselben Rahmen, Türblätter und acht Öffnungsphasen. Grafik, Klickfläche und Laufziel teilen sich die tatsächliche Türschwelle. Die Rücktüren in Küche und Bad reichen bis zum Wandboden; die alten zusätzlich gezeichneten Türen und die alte dunkle Wandöffnung entfallen.
+
+Teppiche, Picknickdecken und flache Hasenkissen liegen hinter den Bewohnern. Bei festen Möbeln entscheidet der tatsächliche Fußpunkt über davor und dahinter; beim Sitzen zählt die zugehörige Sitzfläche. Krümel kann auf dem Boden weiter nach vorne laufen. Im Garten bleibt er beim Wetterbeobachten auf der Terrasse.
+
+Ein Kühlschrankklick öffnet die untere Tür. Krümel greift hinein, holt einen sichtbaren Keks, geht einen Schritt zur Seite und isst ihn. Erst das abgeschlossene Essen erhöht Nahrung und Mahlzeiten und erzeugt eine tatsächliche Erinnerung. Arbeitsplatte und Herd haben eigene Knet- und Rühranimationen statt der Computerpose. Ein kleiner klappbarer Kochtritt bringt Hände, Brett und Topf auf die echte Arbeitshöhe. Das vollständige Kochprogramm mit Essen am Tisch bleibt erhalten.
+
+Zur bisherigen Tanzbewegung kommen **Shuffle, Twist und Disco**. Krümel wechselt alle acht erkannte Schläge die Figur und behält dabei seinen Fußpunkt. Das gilt für Desktop-Musik und den Plattenspieler. Sonnenbrille, Pflegevorrang und die gemeinsame Figurenidentität bleiben erhalten.
+
+Das Gartenwetter bekommt windschräge Tropfen in zwei Tiefen, Aufpraller und Pfützen, unterschiedlich große Schneeflocken mit leichtem Belag, Wolkenzüge und Nebel mit räumlicher Tiefe. Nieselregen, Schauer, gefrierender Niederschlag, Schneeregen, Gewitter und Hagel werden unterschieden. Gewitter zeigen seltene Blitze und ein weich auslaufendes Aufhellen; Hagelkörner springen auf der Terrasse. Innen bleiben Wettereffekte auf den Fensterscheiben. Auf Wunsch laufen leiser Regen- oder Windton und Donner über die vorhandene Geräusch-Einstellung. Wetterbeschreibungen und gemeinsame Erinnerungen benennen den tatsächlichen Wettertyp. Die Zuordnung folgt der [Open-Meteo-Wetterdokumentation](https://open-meteo.com/en/docs#weather_variable_documentation); Windrichtung kommt im vorhandenen Wetterabruf mit.
+
+Die Schindeln der Außenhütte bleiben in der Dachkontur. Seitliche Ranken, Zierdetails und Verandapfosten sind mit dem Gebäude verbunden. Alle sechs Hausstufen, Farben und Hausstile bleiben verfügbar.
+
+Der Wetterpartikelspeicher ist auf 320 Teilchen begrenzt und wird wiederverwendet. Dazu kommt genau eine wiederverwendete 144-KiB-Wetterkarte, neben den beiden vorhandenen Lichtkarten. Keine Wetter-Bildfolgen, zusätzlichen Modelle oder zusätzlichen Wetterabrufe. Die Messung einschließlich Electron und GPU steht unter [Ressourcen für 0.14.2](../Kruemel-0.14.2-Ressourcen.txt).
 
 ## Korrigiert und verschönert in 0.14.1
 
@@ -281,7 +297,7 @@ Für KI aus dem Quellprojekt eine laufende Krümel-App zuerst schließen und ein
 
 `Starten.command` öffnet die Entwicklungsfassung mit der auf diesem Mac verfügbaren Node-Laufzeit. Entwicklungsdaten liegen in `work/kruemel-data`; die fertige App nutzt ihren macOS-Anwendungsdatenordner. `KRUEMEL_DATA_DIR` erlaubt einen isolierten Testspielstand.
 
-Die **162 gezielten automatischen Prüfungen** decken unter anderem Migration, Pflege, alle sechs Entwicklungen, Jetpack- und Fallschirmphysik, schwierige Dock-Landungen, Schwung mit echter Handverankerung, Mehrmonitor-Kanten, Kleidung, passende Kopfbedeckungen, Spielzeuge, alleinige Figurenpräsenz, Sprachbereinigung, KI-Warteschlangen und Modellwechsel, Raumleben, Möbelvarianten, Gedächtnis, Rechnerzeit und Aufnahmeabbrüche ab. Hinzu kommen Parcours, Geschichten, unabhängige Räume, Hasen-Tausch, begrenztes Humorlernen, Raum-Migration, Sitzpunkte, Bodenhaftung aller acht Animationsphasen, echte Essensdauer und Rückwurf-Physik. Neue Prüfungen betreffen belegte Bildschirmmeldungen, veraltete Fehlermutmaßungen, Textänderungen im Bildcache, Zubehör am Körper und den tatsächlichen Swift-Beatdetektor mit synthetischen Audiodaten bei 90, 120 und 150 BPM einschließlich Schwankungen und Zwischenschlag. Weitere Prüfungen sichern Tanzplätze, neue Gerätetrajektorien, Ruhegutschriften und rasches erneutes Aufwachen ab.
+Die **174 gezielten automatischen Prüfungen** decken unter anderem Migration, Pflege, alle sechs Entwicklungen, Jetpack- und Fallschirmphysik, schwierige Dock-Landungen, Schwung mit echter Handverankerung, Mehrmonitor-Kanten, Kleidung, passende Kopfbedeckungen, Spielzeuge, alleinige Figurenpräsenz, Sprachbereinigung, KI-Warteschlangen und Modellwechsel, Raumleben, Möbelvarianten, Gedächtnis, Rechnerzeit und Aufnahmeabbrüche ab. Hinzu kommen Parcours, Geschichten, unabhängige Räume, Hasen-Tausch, begrenztes Humorlernen, Raum-Migration, Sitzpunkte, Bodenhaftung aller acht Animationsphasen, echte Essensdauer und Rückwurf-Physik. Neue Prüfungen betreffen belegte Bildschirmmeldungen, veraltete Fehlermutmaßungen, Textänderungen im Bildcache, Zubehör am Körper und den tatsächlichen Swift-Beatdetektor mit synthetischen Audiodaten bei 90, 120 und 150 BPM einschließlich Schwankungen und Zwischenschlag. Weitere Prüfungen sichern Tanzplätze, neue Gerätetrajektorien, Ruhegutschriften und rasches erneutes Aufwachen ab.
 
 Die echte Electron-Oberfläche wird zusätzlich mit kontrollierten Fenstergeometrien und ausschließlich eigenen Testfenstern durchlaufen. Für 0.12 wurden native Aufnahme einschließlich Farben und Ausrichtung, Textprüfung, App-Ausnahmen, Abdeckungen und die tatsächlichen lokalen Modelle erneut geprüft. Ein vollständiger App-Durchlauf in 0.12 erfasst Dokument, echte Fehlermeldung und deren Verschwinden. Reales Systemaudio aus einem eigenen Metronomfenster prüft Tempowechsel, Sonnenbrille, Taktbindung, Pflege- und Spielprioritäten, Haus und Neustart. Für 0.13 kamen feste Tanzplätze, sichere Musikfenster, die drei neuen Geräte, Zeitgutschriften sowie Idle-/Sperr-/Aufwachabläufe einschließlich fortsetzbarer Spielrunde hinzu. Die native Aufnahme und der reale Systemton wurden erneut geprüft. Dafür wurden weder private Fenster noch Musik aus einem persönlichen Streamingkonto aufgenommen. Die Details und Grenzen stehen im Prüfprotokoll.
 

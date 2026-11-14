@@ -1,3 +1,4 @@
+import { DanceSequence } from '../core/dance-moves.ts';
 import { Container, Sprite, Texture } from 'pixi.js';
 import 'pixi.js/unsafe-eval';
 import { characterGrid, FOOT_BASELINE, houseGrid, sleepingFaceGrid, type Appearance } from '../shared/art.ts';
@@ -47,6 +48,8 @@ export class PixelPet extends Container {
   appearance: Appearance;
   private current = '';
   private animationPose:Pose='idle';private animationAge=0;
+  private choreography=new DanceSequence();
+  get danceMove(){return this.choreography.pose;}
   private musicPhase:number|null=null;private musicStrength=0;
   constructor(scale = 3, appearance: Appearance = { palette: 'biscuit', hat: 'leaf', stage: 0 }) {
     super(); this.pixelScale = scale; this.appearance = appearance;
@@ -57,7 +60,7 @@ export class PixelPet extends Container {
   configure(scale: number, appearance: Appearance) { this.pixelScale = scale; this.appearance = appearance; }
   humor(kind:'hat'|'lean'|'squeak'|null,t=0){this.gag=kind?{kind,t:Math.max(0,Math.min(1,t))}:null;}
   story(kind:'detective'|'notes'|'plant'|'brush'|null,detective=false){this.accessoryKind=kind;this.detective=detective;}
-  music(phase:number|null,strength=0){this.musicPhase=phase;this.musicStrength=strength;}
+  music(phase:number|null,strength=0){this.choreography.update(phase);this.musicPhase=phase;this.musicStrength=strength;}
   equip(kind:'none'|'jetpack'|'parachute',frame=0){this.gear.visible=kind!=='none';if(kind==='none')return;this.gear.texture=gridTexture(gearGrid(kind,frame%2),`gear:${kind}:${frame%2}`);this.gear.scale.set(this.pixelScale*.9*Math.sign(this.body.scale.x),this.pixelScale*.9);}
   pose(pose: Pose, frame: number, facing = 1, direction: LookDirection = 'front', eyeX = 0, eyeY = 0) {
     frame = Math.max(0,Math.floor(frame)) % 8;
@@ -75,9 +78,9 @@ export class PixelPet extends Container {
   }
   animate(pose:Pose,dt:number,facing=1,direction:LookDirection='front',eyeX=0,eyeY=0,mealFrame?:number){
     if(pose!==this.animationPose){this.animationPose=pose;this.animationAge=0;}else this.animationAge+=Math.max(0,Math.min(.1,dt));
-    const sample=animationSample(pose,this.animationAge);this.pose(pose,this.musicPhase!==null?Math.floor(this.musicPhase*8):mealFrame??sample.frame,facing,direction,eyeX,eyeY);
+    if(this.musicPhase!==null&&pose==='dance')pose=this.choreography.pose;const sample=animationSample(pose,this.animationAge);this.pose(pose,this.musicPhase!==null?Math.floor(this.musicPhase*8):mealFrame??sample.frame,facing,direction,eyeX,eyeY);
     if(this.musicPhase===null){this.body.scale.x*=sample.scaleX;this.body.scale.y*=sample.scaleY;}
-    if(this.musicPhase!==null){const sway=Math.sin(this.musicPhase*Math.PI*2),bounce=Math.exp(-this.musicPhase*9)*this.musicStrength;this.body.rotation=sway*.075;this.body.skew.x=sway*.045;this.body.scale.x*=1+bounce*.05;this.body.scale.y*=1-bounce*.07;}
+    if(this.musicPhase!==null){const sway=Math.sin(this.musicPhase*Math.PI*2),bounce=Math.exp(-this.musicPhase*9)*this.musicStrength;this.body.rotation=0;this.body.skew.x=sway*.03;this.body.scale.x*=1+bounce*.05;this.body.scale.y*=1-bounce*.07;}
   }
 }
 export class PixelHouse {

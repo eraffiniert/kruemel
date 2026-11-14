@@ -1,6 +1,7 @@
 import type { AppLayout } from './shared/types.ts';
 import { WeatherService, searchPlaces } from './services/weather.ts';
-import { coarse } from './core/weather.ts';
+import { coarse, restoreWeather } from './core/weather.ts';
+import { weatherProfile, WEATHER_NAMES } from './core/weather-effects.ts';
 import { zoneHouse, furnitureInfo } from './core/house.ts';
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, net, powerMonitor, protocol, screen, session, shell, systemPreferences, Tray } from 'electron';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -370,17 +371,20 @@ function attachIPC() {
       const dish=['Toast','Suppe','Pfannkuchen'][state.meals%3];state={...state,fullness:Math.min(100,state.fullness+24),joy:Math.min(100,state.joy+2),affection:Math.min(100,state.affection+.3),meals:state.meals+1};
       if(state.settings.memoryEnabled)state={...state,memory:remember(state.memory,'shared',`Krümel hat in seiner Küche ${dish} gekocht und am Tisch gegessen.`,now)};state=albumEntry(state,'meal','Die kleine Klecks-Küche',`Krümel hat ${dish} zubereitet und am Tisch gegessen.`);reason=`Du hast gerade in deiner Küche ${dish} zubereitet und am Tisch gegessen. Jetzt räumst du auf.`;fallback='Mein Kochlöffel beantragt einen Stern.';
     }
+    else if(v.kind==='fridge-snack'&&activity.insideHouse&&activity.roomZone==='kitchen'&&zoneHouse(state.house,'kitchen').furniture.some(f=>f.id===v.detail&&f.kind==='fridge')){
+      state={...state,fullness:Math.min(100,state.fullness+12),joy:Math.min(100,state.joy+1),meals:state.meals+1};const caption='Krümel hat den Kühlschrank geöffnet, einen Keks herausgeholt und gegessen.';if(state.settings.memoryEnabled)state={...state,memory:remember(state.memory,'shared',caption,now)};state=albumEntry(state,'meal','Vorratskontrolle',caption);reason=caption+' Kommentiere deine gerade beendete kleine Vorratskontrolle.';fallback='Vorräte geprüft. Stichprobe erfolgreich vernichtet.';
+    }
     else if(v.kind==='furniture'&&activity.insideHouse){
       const [zone,id,action]=String(v.detail).split(':');if(zone!==activity.roomZone||!['read','drink','sit','type','cook','wash','bathe','mirror','toilet'].includes(action))return;
       const item=zoneHouse(state.house,zone as keyof typeof ZONE_NAMES).furniture.find(f=>f.id===id);if(!item)return;
       if(state.settings.memoryEnabled){const preferences=Object.fromEntries(Object.entries({...state.house.preferences,[id]:Math.min(20,(state.house.preferences?.[id]??0)+1)}).sort((a,b)=>b[1]-a[1]).slice(0,24));state={...state,house:{...state.house,preferences}};if(preferences[id]===3){state={...state,memory:remember(state.memory,'preference',`Krümel benutzt gern ${furnitureInfo(item).name} in ${ZONE_NAMES[zone as keyof typeof ZONE_NAMES]}.`,now)};}}
       reason=`Du hast gerade in ${ZONE_NAMES[zone as keyof typeof ZONE_NAMES]} dein Möbel ${furnitureInfo(item).name} benutzt. Tatsächliche Handlung: ${action}.`;fallback=action==='toilet'?'Meine Privatsphäre hat gerade gespült.':action==='read'?'Das Lesezeichen hat heute Überstunden.':'Ein bisschen Alltag. Sehr klecksfein.';
     }
-    else if(v.kind==='weather-scene'&&activity.insideHouse&&state.settings.weatherEnabled&&state.weather&&['rain','snow','cloud'].includes(v.detail)){
-      const kind=state.weather.snow>0||[71,73,75,77,85,86].includes(state.weather.code)?'snow':state.weather.rain>0||state.weather.code>=51?'rain':'cloud';if(kind!==v.detail)return;
+    else if(v.kind==='weather-scene'&&activity.insideHouse&&state.settings.weatherEnabled&&state.weather){
+      const kind=weatherProfile(state.weather).type;if(kind==='clear'||kind!==v.detail)return;
       if(now-(lastEvents.get('weather-scene')??0)<30*60_000)return;lastEvents.set('weather-scene',now);
-      const caption=kind==='snow'?'Krümel und Möhrchen haben gemeinsam die Schneeflocken angeschaut.':kind==='rain'?'Krümel und Möhrchen haben gemeinsam den Regen am Fenster beobachtet.':'Krümel und Möhrchen haben gemeinsam Wolken angeschaut.';
-      if(state.settings.memoryEnabled)state={...state,memory:remember(state.memory,'shared',caption,now)};state=albumEntry(state,'weather','Wetter für zwei',caption);reason=caption;fallback=kind==='snow'?'Möhrchen, der Himmel fusselt.':'Wir zählen heute Regentropfen. Sehr anspruchsvoll.';
+      const caption=`Krümel und Möhrchen haben gemeinsam ${WEATHER_NAMES[kind]} ${activity.roomZone==='garden'?'im Garten':'durch das Fenster'} beobachtet.`;
+      if(state.settings.memoryEnabled)state={...state,memory:remember(state.memory,'shared',caption,now)};state=albumEntry(state,'weather','Wetter für zwei',caption);reason=caption;fallback=kind==='snow'?'Möhrchen, der Himmel fusselt.':kind==='cloud'?'Die da sieht aus wie dein linkes Ohr.':kind==='fog'?'Möhrchen, jemand hat die Aussicht weichgezeichnet.':['thunder','hail'].includes(kind)?'Draußen trommelt jemand ohne Taktgefühl.':'Wir zählen heute Tropfen. Sehr anspruchsvoll.';
     }
     else if(v.kind==='fetch'&&!activity.insideHouse&&returnsToPlayer(cookies.get(v.detail)?.kind)){state=albumEntry(state,'game','Ein Wurf zurück','Gemeinsam Spielzeug zwischen Fensterkanten hin und her geworfen.');}
     else if(v.kind==='music'&&musicAvailable()&&musicFrame.phase==='playing'&&now-musicFrame.at<1500){if(now-(lastEvents.get('music')??0)<600_000)return;lastEvents.set('music',now);state=albumEntry({...state,joy:Math.min(100,state.joy+1)},'game','Der Klecks hat Rhythmus','Zu laufender Musik mit Sonnenbrille im Takt getanzt.');reason='Du hörst gerade tatsächlich laufende Musik, hast eine schwarze Sonnenbrille aufgesetzt und tanzt zum erkannten Beat. Freue dich kurz mit deinem Menschen.';fallback='Keine Knochen. Trotzdem Rhythmus.';}
@@ -415,7 +419,7 @@ function attachIPC() {
     if (typeof candidate.mode !== 'string' || !Number.isFinite(candidate.x) || !Number.isFinite(candidate.y) || typeof candidate.insideHouse !== 'boolean') return;
     activity = candidate; home?.webContents.send('pet:activity', activity);
     state.room = { inside: candidate.insideHouse, zone:['home','attic','garden','kitchen','bathroom'].includes(String(candidate.roomZone))?candidate.roomZone:'home',x: Number.isFinite(candidate.roomX) ? Math.max(15, Math.min(ROOM_WIDTH-15, candidate.roomX!)) : state.room.x,
-      action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch','fetch-food','cook','eat-meal','wash','toilet','bathe','mirror','switch','flush'].includes(String(candidate.roomAction)) ? candidate.roomAction! : 'wander' };
+      action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch','fetch-food','cook','eat-meal','eat-snack','wash','toilet','bathe','mirror','switch','flush'].includes(String(candidate.roomAction)) ? candidate.roomAction! : 'wander' };
   });
   ipcMain.on('pet:move-cookie', (event, value: unknown) => {
     if (event.sender !== overlay?.webContents || !value || typeof value !== 'object') return;
@@ -482,6 +486,7 @@ if (!app.isPackaged && process.env.KRUEMEL_TESTING === '1') {
   (globalThis as typeof globalThis & { __kruemelTest?: unknown }).__kruemelTest = {
     setFrame(frame: NativeFrame, keepNative = false) { usingTestFrame = true; native.removeAllListeners(); if (!keepNative) native.close(); nativeFrame = frame; lastExternal = frame.activeApp; locked = false; updateWorld(); if (!state.paused) overlay?.showInactive(); },
     command,
+    weather(value:unknown){const reading=restoreWeather(value);state={...state,weather:reading};sendState();},
     modelSpeech(text:string,wish?:Need){commit(say(state,wish?'wish':'chat',text,Date.now(),{source:'model',wish}));},
     music(value:unknown){const frame=parseMusicFrame(value);if(frame)receiveMusic(frame);},
     idle(seconds:number,now?:number){process.env.KRUEMEL_IDLE_SECONDS=String(seconds);idleRest(seconds,now);},

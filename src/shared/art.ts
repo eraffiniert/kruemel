@@ -1,3 +1,5 @@
+import { activityArt } from './activity-art.ts';
+import { isDancePose } from '../core/dance-moves.ts';
 import { evolveHouse } from './house-evolution.ts';
 import { pixelGrid, PALETTE, type PixelGrid } from './pixels.ts';
 import type { HatName, MoodName, OutfitName, PaletteName, Pose, Settings } from './types.ts';
@@ -66,7 +68,7 @@ function painter(grid: PixelGrid) {
 export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appearance = { palette: 'biscuit', hat: 'leaf', stage: 0 }): PixelGrid {
   frame=Math.max(0,Math.floor(frame))%8;
   const perching=pose==='perch'||pose==='read-seated'||pose==='recline';
-  const mapped: Pose = perching?'idle':pose === 'run' ? 'walk' : ['climb', 'think', 'proud', 'look', 'wave', 'stretch', 'dance'].includes(pose) ? 'idle'
+  const mapped: Pose = perching?'idle':pose === 'run' ? 'walk' : ['climb', 'think', 'proud', 'look', 'wave', 'stretch', 'cook', 'knead', 'reach'].includes(pose)||isDancePose(pose) ? 'idle'
     : ['fall', 'held'].includes(pose) ? 'held' : ['yawn', 'sneeze'].includes(pose) ? 'happy'
     : ['sit', 'roll', 'perch','read-seated'].includes(pose) ? 'eat' : pose === 'sad' || pose === 'annoyed' ? 'sulk' : pose === 'love' ? 'happy' : ['land','eat','throw','hang', 'glide', 'read', 'drink', 'type', 'guitar', 'paint'].includes(pose) ? 'idle' : pose;
   const squish = ['sit', 'roll'].includes(pose);
@@ -109,7 +111,7 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
     if (!color || perching && y >= 25) return;
     let px = x + 8, py = y + 8 + (perching ? 3 : 0);
     if (pose === 'stretch' && y < 26) py -= Math.round((26 - y) / 10);
-    if (pose === 'dance' && y < 25) px += [0,1,1,0,-1,-1,0,0][frame];
+    if (isDancePose(pose) && y < 25) px += [0,1,1,0,-1,-1,0,0][frame];
     if (grid[py]?.[px] !== undefined) grid[py][px] = remap[color] ?? color;
   }));
   const box = painter(grid), ink = p.outline;
@@ -178,6 +180,7 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
     box(35,27,5,4,ink);box(hx,hy,5,5,ink);box(hx+1,hy,3,3,colors.body);box(12,30,4,3,ink);box(13,30,2,2,colors.body);
   }
   if(pose==='recline'){box(17,26,5,1,ink);box(27,26,5,1,ink);box(23,30,3,1,ink);box(10,25,4,4,ink);box(11,25,2,2,colors.body);}
+  activityArt(grid,pose,frame,colors);
   fitHeadwear(grid,appearance.hat,[colors.body,colors.light,colors.shade],perching?'perch':pose);
   if (perching) {
     const left = [0,0,1,2,2,1,0,0][frame];
@@ -231,7 +234,7 @@ export function houseGrid(color: Settings['houseColor'], front = false, asleep =
     grid.forEach((row, y) => row.forEach((pixel, x) => { if (pixel === '#e8d8af') grid[y][x] = (Math.floor(y / 5) + Math.floor(x / 8)) % 2 ? '#a8b3b1' : '#c2c9bc'; if (pixel === '#cfbc92') grid[y][x] = '#889b95'; }));
     box(10, 27, 9, 2, '#d3d8c4'); box(44, 43, 8, 2, '#d3d8c4');
   } else if (style === 'forest') {
-    for (const x of [9, 51]) for (let y = 25; y < 49; y += 5) { box(x, y, 3, 5, '#6d8e68'); box(x - 2, y + 1, 3, 2, '#a0b47c'); }
+    for (const x of [12, 49]) for (let y = 27; y < 46; y += 5) { box(x, y, 1, 6, '#6d8e68'); box(x - 1, y + 1, 3, 2, '#a0b47c'); }
     box(13, 45, 5, 2, '#c9988b'); box(46, 39, 4, 2, '#dec087');
   }
   return evolveHouse(grid,tier,color,style,front,asleep);

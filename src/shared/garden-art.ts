@@ -1,8 +1,9 @@
+import { paintDoors } from './door-art.ts';
 import type { PixelGrid } from './pixels.ts';
 import type { HouseState } from './types.ts';
 
 /** Hand-built patio: distant trees, planted borders, joinery, paving and real switchable lanterns. */
-export function gardenGrid(house:HouseState,night:boolean):PixelGrid {
+export function gardenGrid(house:HouseState,night:boolean,doors=true):PixelGrid {
   const w=256,h=144,g:PixelGrid=Array.from({length:h},()=>Array(w).fill(null));
   const b=(x:number,y:number,ww:number,hh:number,c:string)=>{for(let j=Math.round(y);j<Math.round(y+hh);j++)for(let i=Math.round(x);i<Math.round(x+ww);i++)if(g[j]&&i>=0&&i<w)g[j][i]=c;};
   const f=(x:number,y:number,ww:number,hh:number,c:string)=>{b(x,y,ww,hh,'#514d3f');b(x+1,y+1,ww-2,hh-2,c);};
@@ -21,7 +22,6 @@ export function gardenGrid(house:HouseState,night:boolean):PixelGrid {
   // The house wall and its inset door have real trim, hinges and a worn threshold.
   b(0,37,35,102,'#e5cda6');for(let y=41;y<138;y+=7){b(0,y,34,1,'#bca07b');b(0,y+1,34,1,'#f0ddb7');for(let x=3;x<32;x+=15)b(x,y+4,5,1,'#d8bd95');}
   b(32,37,4,102,'#987552');b(33,38,1,98,'#d9b788');b(0,36,37,4,'#6f5b45');b(0,36,36,1,'#e2c393');
-  f(6,77,25,58,'#987552');f(9,80,19,51,'#c4a273');b(10,81,1,48,'#e2c697');f(12,84,13,17,'#9ec6bf');b(18,85,1,15,'#987552');b(13,92,11,1,'#987552');b(14,85,1,5,'#e8e9cb');f(12,107,12,20,'#b2926b');b(13,108,10,1,'#d6b98b');b(25,108,2,5,'#745d45');b(25,109,2,2,'#e7c47f');for(const y of[89,121])b(9,y,1,3,'#6e5b46');b(5,132,28,4,'#806e56');b(6,132,26,1,'#d0b48e');
   // Pergola, woody vines, braided cable and lantern cages.
   for(const x of[37,228]){f(x,9,5,129,'#ac855e');b(x+1,10,1,122,'#e1bf8c');b(x+3,12,1,116,'#8d7053');f(x-2,133,9,5,'#a38c6b');}
   f(34,7,202,5,'#a6825c');b(35,7,200,1,'#e8cb96');
@@ -31,5 +31,5 @@ export function gardenGrid(house:HouseState,night:boolean):PixelGrid {
   // Planted borders, terracotta rims, flowers and a little water tap.
   for(const[x,y]of[[44,115],[235,116]]){f(x,y,13,17,'#b28465');b(x-1,y,15,3,'#dab38a');b(x,y,13,1,'#efd0a2');b(x+2,y+4,2,10,'#c79f7c');b(x+5,y-11,2,12,'#769363');for(const [dx,dy]of[[0,-9],[6,-12],[2,-17]]){leaf(x+dx,y+dy,'#8eac72');b(x+dx+2,y+dy-1,3,3,'#d7a18a');b(x+dx+3,y+dy,1,1,'#f1d28b');}}
   f(7,65,9,6,'#c5c2a0');b(10,61,2,5,'#8faaa0');b(9,62,6,2,'#bbccba');b(13,65,1,3,'#829c91');
-  b(0,139,w,5,'#514d3f');b(2,139,w-4,2,'#dec092');b(3,142,w-6,1,'#8e795b');return g;
+  b(0,139,w,5,'#514d3f');b(2,139,w-4,2,'#dec092');b(3,142,w-6,1,'#8e795b');return doors?paintDoors(g,'garden',night):g;
 }

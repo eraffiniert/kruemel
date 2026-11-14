@@ -5,9 +5,9 @@ import type { HouseState, HouseZone } from './types.ts';
 import type { PixelGrid } from './pixels.ts';
 
 /** Architecture gets more space; furniture keeps its own unscaled pixel dimensions. */
-export function expandedZoneGrid(house:HouseState,zone:Exclude<HouseZone,'home'>,night:boolean):PixelGrid{
- if(zone==='garden')return gardenGrid(house,night);
- if(zone==='kitchen'||zone==='bathroom')return utilityRoomGrid(house,zone,night);
+export function expandedZoneGrid(house:HouseState,zone:Exclude<HouseZone,'home'>,night:boolean,doors=true):PixelGrid{
+ if(zone==='garden')return gardenGrid(house,night,doors);
+ if(zone==='kitchen'||zone==='bathroom')return utilityRoomGrid(house,zone,night,doors);
  const w=ROOM_WIDTH,h=ROOM_HEIGHT,grid:PixelGrid=Array.from({length:h},()=>Array(w).fill(null));
  const ink='#473f3b',wood='#aa7f58',edge='#d8b67e',cream='#f1e1b3';
  const box=(x:number,y:number,width:number,height:number,color:string)=>{for(let yy=Math.round(y);yy<Math.round(y+height);yy++)for(let xx=Math.round(x);xx<Math.round(x+width);xx++)if(grid[yy]&&xx>=0&&xx<w)grid[yy][xx]=color;};
@@ -27,20 +27,6 @@ export function expandedZoneGrid(house:HouseState,zone:Exclude<HouseZone,'home'>
   frame(10,107,32,28,wood);frame(13,110,26,21,'#514a41');box(13,110,26,2,'#302f2b');
   for(const x of[17,33]){box(x,105,3,31,wood);box(x+1,106,1,28,edge);}for(let y=111;y<134;y+=7){box(20,y,13,2,wood);box(20,y,13,1,edge);}box(9,134,34,2,edge);
   for(const f of house.furniture)if(f.kind==='lamp'||f.kind==='fireplace')lamps.push(f.x);
- }else{
-  const sky=night?'#34465d':'#bdded3';box(0,3,w,h-8,sky);box(3,83,w-6,54,'#adc58a');
-  for(let x=34;x<w;x+=19){box(x,73+x%7,24,24,night?'#657f69':'#8aab78');box(x+4,69+x%7,15,7,night?'#789373':'#a1be87');box(x+6,78+x%7,3,2,night?'#91a47d':'#c0d69a');}
-  for(let x=6;x<w-4;x+=14){box(x,75,5,35,'#c6a77d');box(x+1,72,3,4,'#e2c799');box(x+1,77,1,31,'#e9d0a3');box(x+4,77,1,31,'#ac8b67');box(x+2,92,1,1,ink);}
-  for(const y of[88,104]){box(3,y,w-6,3,wood);box(3,y,w-6,1,edge);}
-  boards(115);
-  const posts=[37,w-28];for(const x of posts){box(x,9,4,126,wood);box(x+1,10,1,122,edge);frame(x-2,132,8,6,wood);}box(34,7,w-57,5,ink);box(35,7,w-59,1,edge);
-  for(let x=41;x<w-30;x+=10){box(x,12,6,4,night?'#789271':'#86a96e');box(x+3,15,5,5,'#94ac79');box(x+4,20,3,3,night?'#a9bd88':'#bfd493');box(x,13,2,1,'#bed49a');}
-  for(const x of[65,109,153,197]){box(x,22,1,8,ink);frame(x-4,30,9,10,night&&house.lights!=='off'?'#edcd83':'#9ba993');box(x-2,32,2,6,night&&house.lights!=='off'?'#fff0b7':'#c5ceb5');box(x-4,29,9,2,wood);lamps.push(x);}
-  box(w-56,22,12,12,night?'#eddfaa':'#edce82');if(night){box(w-51,19,11,11,sky);for(const[x,y]of[[79,49],[129,31],[177,62]])box(x,y,1,1,cream);}
-  // The garden door sits in a complete little facade, on the patio.
-  box(0,38,35,101,'#e7cd9d');for(let y=42;y<137;y+=7){box(0,y,34,1,'#b89b75');box(0,y+1,34,1,'#ddc59a');}box(33,38,3,101,wood);box(0,37,37,4,wood);box(0,37,36,1,edge);
-  frame(6,77,25,58,wood);frame(9,80,19,51,night?'#9e835f':'#c9a977');frame(12,84,13,17,sky);box(18,85,1,15,wood);box(13,92,11,1,wood);box(26,109,1,4,edge);box(6,132,26,3,'#755b42');box(7,132,24,1,edge);
-  for(const[x,y]of[[44,112],[235,116]]){frame(x,y,13,16,'#b17e58');box(x+2,y+2,9,1,'#dbb183');box(x+5,y-13,2,14,'#92a777');box(x,y-8,7,4,'#abc28b');box(x+6,y-12,7,4,'#83a171');for(const dx of[1,6,10]){box(x+dx,y-17,3,3,'#d9a497');box(x+dx+1,y-16,1,1,edge);}}
  }
  box(0,h-5,w,5,ink);box(2,h-5,w-4,2,edge);return grid;
 }

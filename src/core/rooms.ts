@@ -1,13 +1,8 @@
 import { roomBounds, utilityZone } from './room-layout.ts';
 import type { Furnishing, HouseState, HouseZone, Rect, RoomAction } from '../shared/types.ts';
 import { clampFurniture, clampZoneFurniture, FURNITURE_SCALE as S, furnitureInfo, furnitureTop, furnitureSeat, ROOM_FLOOR } from './house.ts';
-export interface Portal extends Rect { to:HouseZone; x:number; y:number; foot:{x:number;y:number}; climb?:boolean }
-export const portals=(zone:HouseZone):Portal[]=>zone==='home'?[
- {x:9,y:35,width:29,height:56,to:'garden',foot:{x:24,y:94}},
- {x:83,y:40,width:25,height:52,to:'kitchen',foot:{x:95,y:97}},
- {x:128,y:40,width:25,height:52,to:'bathroom',foot:{x:140,y:97}},
- {x:222,y:34,width:27,height:103,to:'attic',foot:{x:235,y:132},climb:true},
-]:[{x:zone==='attic'?10:utilityZone(zone)?roomBounds(zone).x+5:6,y:zone==='attic'?105:zone==='garden'?77:42,width:32,height:zone==='attic'?31:58,to:'home',foot:{x:utilityZone(zone)?roomBounds(zone).x+20:24,y:zone==='attic'||zone==='garden'?132:103},climb:zone==='attic'}];
+import { portals } from './portals.ts';
+export { portals, type Portal } from './portals.ts';
 export function usePoint(item:Furnishing,action:RoomAction,house:HouseState){
  const info=furnitureInfo(item),seat=furnitureSeat(item);
  if(seat&&['sit','read','stretch','eat-meal','drink'].includes(action))return {...seat,facing:1};
@@ -18,8 +13,10 @@ export function usePoint(item:Furnishing,action:RoomAction,house:HouseState){
   const chair=house.furniture.filter(f=>f.kind==='chair'&&Math.abs(f.x-item.x)<27&&Math.abs(f.y-item.y)<38).sort((a,b)=>Math.abs(a.x-item.x)-Math.abs(b.x-item.x))[0];
   if(chair){const p=furnitureSeat(chair)!;return {...p,facing:item.x>=p.x?1:-1};}
  }
+ if(action==='cook'&&['stove','counter'].includes(item.kind))return{x:item.x+info.width*S*.5+3,y:Math.min(138,item.y+3),facing:-1};
+ if(action==='eat-snack')return{x:Math.min(241,item.x+info.width*S*.5+22),y:Math.min(138,item.y+4),facing:-1};
  const side=['watch-tv','listen','warm'].includes(action)?-1:1;
- return{x:Math.max(15,Math.min(241,item.x+side*(info.width*S*.5+8))),y:Math.max(98,Math.min(ROOM_FLOOR,item.y+3)),facing:-side};
+ return{x:Math.max(15,Math.min(241,item.x+side*(info.width*S*.5+8))),y:Math.max(98,Math.min(138,item.y+3)),facing:-side};
 }
 export function placement(item:Furnishing,house:HouseState,zone:HouseZone){
  const {supportId:_old,...plain}=item;let next=clampZoneFurniture(plain,zone);const info=furnitureInfo(next),w=info.width*S;

@@ -44,8 +44,8 @@ export function albumGrid(kind:AlbumKind):PixelGrid{
  if(kind==='house-upgrade')for(const[x,y]of [[16,16],[75,13],[80,35]]){b(x,y,2,8,gold);b(x-3,y+3,8,2,gold);}
  return g;
 }
-export function zoneGrid(house:HouseState,zone:HouseZone,night:boolean):PixelGrid{
- return zone==="home"?roomGrid(house,night):expandedZoneGrid(house,zone,night);
+export function zoneGrid(house:HouseState,zone:HouseZone,night:boolean,doors=true):PixelGrid{
+ return zone==="home"?roomGrid(house,night,doors):expandedZoneGrid(house,zone,night,doors);
 }
 export function storyGear(kind:'detective'|'notes'|'plant'|'brush'):PixelGrid{
  const{g,b,f}=drawing(32,32);

@@ -1,6 +1,6 @@
 export type ReactionKind = 'hello' | 'pet' | 'feed' | 'play' | 'sleep' | 'wake' | 'focus' | 'held' | 'wish' | 'ai' | 'evolve' | 'chat' | 'autonomy' | 'tease' | 'comfort' | 'mischief' | 'rabbit';
 export type PetCommand = 'pet' | 'feed' | 'play' | 'sleep' | 'wake' | 'focus' | 'recall' | 'pause' | 'resume' | 'home' | 'explore' | 'trick' | 'wish' | 'later' | 'clear-chat' | 'open-house' | 'close-house' | 'stay-awake' | 'tease' | 'tickle' | 'comfort' | 'apologize' | 'hang' | 'rabbit-feed' | 'rabbit-play';
-export type Pose = 'idle' | 'walk' | 'run' | 'happy' | 'eat' | 'sleep' | 'held' | 'sulk' | 'jump' | 'fall' | 'land' | 'wave' | 'dance' | 'stretch' | 'roll' | 'sneeze' | 'look' | 'think' | 'yawn' | 'proud' | 'climb' | 'sit' | 'perch' | 'hang' | 'glide' | 'read' | 'read-seated' | 'recline' | 'throw' | 'sad' | 'annoyed' | 'love' | 'drink' | 'type' | 'guitar' | 'paint';
+export type Pose = 'cook' | 'knead' | 'reach' | 'shuffle' | 'twist' | 'disco' | 'idle' | 'walk' | 'run' | 'happy' | 'eat' | 'sleep' | 'held' | 'sulk' | 'jump' | 'fall' | 'land' | 'wave' | 'dance' | 'stretch' | 'roll' | 'sneeze' | 'look' | 'think' | 'yawn' | 'proud' | 'climb' | 'sit' | 'perch' | 'hang' | 'glide' | 'read' | 'read-seated' | 'recline' | 'throw' | 'sad' | 'annoyed' | 'love' | 'drink' | 'type' | 'guitar' | 'paint';
 export type PaletteName = 'biscuit' | 'mint' | 'peach' | 'lavender' | 'midnight';
 export type HatName = 'leaf' | 'cowboy' | 'beanie' | 'crown' | 'none' | 'wizard' | 'beret' | 'headphones' | 'flower' | 'cap' | 'frog' | 'detective';
 export type OutfitName = 'none' | 'scarf' | 'overalls' | 'raincoat' | 'pajamas' | 'cape' | 'sweater';
@@ -28,7 +28,7 @@ export interface MemoryState { records: MemoryRecord[]; interests: Partial<Recor
 export type FurnitureKind = 'bed' | 'table' | 'chair' | 'bookshelf' | 'plant' | 'lamp' | 'rug' | 'picture' | 'aquarium' | 'cookie-jar' | 'mushroom' | 'clock' | 'sofa' | 'desk' | 'computer' | 'tv' | 'record-player' | 'fireplace' | 'tea-set' | 'wardrobe' | 'carrot-bowl' | 'water-bowl' | 'rabbit-bed' | 'tunnel' | 'guitar' | 'toybox' | 'fridge' | 'counter' | 'stove' | 'sink' | 'toilet' | 'mirror' | 'bath' | 'towel';
 export interface Furnishing { id: string; kind: FurnitureKind; x: number; y: number; variant: number; design?:string; supportId?:string }
 export interface HouseState { wallpaper: 'linen' | 'sage' | 'night'; floor: 'oak' | 'walnut' | 'stone'; furniture: Furnishing[]; rooms?:Partial<Record<Exclude<HouseZone,'home'>,Furnishing[]>>; furnitureScale?: number; furnitureStyle?: 'country' | 'scandi' | 'arcade' | 'forest'; lights?: 'auto' | 'on' | 'off'; layoutVersion?: number; roomLights?:Partial<Record<HouseZone,'auto'|'on'|'off'>>; lampStates?:Record<string,boolean>; preferences?:Record<string,number> }
-export type RoomAction = 'wander' | 'bed' | 'read' | 'admire' | 'water' | 'sit' | 'drink' | 'feed-fish' | 'type' | 'watch-tv' | 'listen' | 'warm' | 'guitar' | 'rabbit-feed' | 'rabbit-play' | 'paint' | 'play-toy' | 'stretch' | 'fetch-food' | 'cook' | 'eat-meal' | 'wash' | 'toilet' | 'bathe' | 'mirror' | 'switch' | 'flush';
+export type RoomAction = 'eat-snack' | 'wander' | 'bed' | 'read' | 'admire' | 'water' | 'sit' | 'drink' | 'feed-fish' | 'type' | 'watch-tv' | 'listen' | 'warm' | 'guitar' | 'rabbit-feed' | 'rabbit-play' | 'paint' | 'play-toy' | 'stretch' | 'fetch-food' | 'cook' | 'eat-meal' | 'wash' | 'toilet' | 'bathe' | 'mirror' | 'switch' | 'flush';
 export interface RoomState { inside: boolean; x: number; action: RoomAction; zone?:HouseZone }
 export interface ClockStatus { time: string; phase: 'morning' | 'day' | 'evening' | 'night'; night: boolean; sleeping: boolean; awakeUntil: number; zone: string; dark?: boolean }
 export type ToyKind = 'ball' | 'frisbee' | 'plane' | 'plush' | 'mouse';
@@ -95,7 +95,7 @@ export interface AIStatus {
 export interface MusicFrame { phase:'off'|'permission'|'waiting'|'listening'|'playing'|'paused'|'unavailable'; at:number; beatAt:number; period:number; confidence:number; energy:number; source:string; audibleAt?:number }
 export type GameKind = 'catch' | 'jump' | 'flight';
 export interface WeatherPlace { name:string; latitude:number; longitude:number; country:string }
-export interface WeatherReading { at:number; observedAt:number; latitude:number; longitude:number; temperature:number; code:number; cloud:number; wind:number; rain:number; snow:number; sunrise:number; sunset:number; isDay:boolean }
+export interface WeatherReading { windDirection?:number; at:number; observedAt:number; latitude:number; longitude:number; temperature:number; code:number; cloud:number; wind:number; rain:number; snow:number; sunrise:number; sunset:number; isDay:boolean }
 export interface WeatherStatus { phase:'off'|'loading'|'ready'|'cached'|'error'; message:string; reading:WeatherReading|null }
 export interface GameTicket { id: string; duration: number; kind?: GameKind }
 export interface GameResult { id: string; score: number; origin?: Rect }

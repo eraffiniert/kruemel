@@ -1,10 +1,16 @@
+import { WeatherScene } from './weather-scene.ts';
+import { weatherProfile } from '../core/weather-effects.ts';
+import { fridgeSample, kitchenStep } from '../core/kitchen.ts';
+import { mealSample } from '../shared/animation.ts';
+import { doorOpenness } from '../core/portals.ts';
+import { doorGrid } from '../shared/door-art.ts';
+import { furnitureDepth, residentDepth } from '../core/room-depth.ts';
 import { roomBounds, utilityZone, gardenLanterns } from '../core/room-layout.ts';
 import { fillRoomLighting } from '../shared/room-lighting.ts';
 import type { PixelGrid } from '../shared/pixels.ts';
 import { paintIntention, hasIntention, intentionLabel } from '../shared/intention-art.ts';
 import { portals, placement, roomLightMode, lampOn } from '../core/rooms.ts';
 import { activeWeather, daylight, weatherKind, weatherLabel } from '../core/weather.ts';
-import { windowPanes } from '../shared/household-art.ts';
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { clampFurniture, clampZoneFurniture, resolveSupports, defaultHouse, FURNITURE, furnitureInfo, furnitureDesigns, furnitureSeat, FURNITURE_SCALE, MAX_FURNITURE, ROOM_FLOOR, ROOM_HEIGHT, ROOM_WIDTH, ROOM_DOOR_X, ROOM_LADDER_X, RoomLife, zoneHouse, ZONE_NAMES } from '../core/house.ts';
 import { RabbitLife, RabbitDuo } from '../core/rabbit.ts';
@@ -24,8 +30,8 @@ export class HouseInterior extends Container {
   expanded = false; editing = false; rect: Rect = { x: 0, y: 0, width: 1, height: 1 };
   readonly life = new RoomLife(); readonly rabbit = new RabbitLife();
   zone:HouseZone='home';readonly duo=new RabbitDuo();private crossing:{to:HouseZone;from:HouseZone;after?:HouseZone;phase:number;age:number;duration:number;startY:number;exitY:number;entryY:number}|null=null;
-  private weatherEffects=new Graphics();private shadeLayer=new PixelLayer(ROOM_WIDTH,ROOM_HEIGHT);private warmLayer=new PixelLayer(ROOM_WIDTH,ROOM_HEIGHT);private shade=new Sprite(this.shadeLayer.texture);private warmth=new Sprite(this.warmLayer.texture);private doors=new Graphics();private backgroundGrid:PixelGrid=[];private hoverItem:string|null=null;private hoverAt=0;private remove=document.getElementById('room-remove') as HTMLButtonElement;private ghost=new Sprite();private preview:Furnishing|null=null;private previewValid=false;private hoverPortal:ReturnType<typeof portals>[number]|null=null;private autoLit=new Set<HouseZone>();private record:string|null=null;private quietMusicUntil=0;private recordBeat=0;private session=new MusicSession();private mealAt=-600;private weatherSceneAt=-600;private roomEventAt=0;private enteredState=false;private pointer={x:-100,y:-100};private shadeKey='';private intentKey='';private outdoorLight=1;private weatherWatching=0;private warmAfterWeather=false;private shadeAt=-120;
-  private atmosphere=new Graphics();private postcard=new Sprite();private stepAt=0;private zoneAge=0;private book:{x:number;y:number;until:number;zone:HouseZone;holder:string}|null=null;
+  private weatherScene:WeatherScene;private weatherEffects=new Graphics();private shadeLayer=new PixelLayer(ROOM_WIDTH,ROOM_HEIGHT);private warmLayer=new PixelLayer(ROOM_WIDTH,ROOM_HEIGHT);private shade=new Sprite(this.shadeLayer.texture);private warmth=new Sprite(this.warmLayer.texture);private doors=new Container();private doorSprites=new Map<string,Sprite>();private backgroundGrid:PixelGrid=[];private hoverItem:string|null=null;private hoverAt=0;private remove=document.getElementById('room-remove') as HTMLButtonElement;private ghost=new Sprite();private preview:Furnishing|null=null;private previewValid=false;private hoverPortal:ReturnType<typeof portals>[number]|null=null;private autoLit=new Set<HouseZone>();private record:string|null=null;private quietMusicUntil=0;private recordBeat=0;private session=new MusicSession();private mealAt=-600;private weatherSceneAt=-600;private roomEventAt=0;private enteredState=false;private pointer={x:-100,y:-100};private shadeKey='';private intentKey='';private outdoorLight=1;private weatherWatching=0;private warmAfterWeather=false;private shadeAt=-120;
+  private workLift=0;private atmosphere=new Graphics();private heldProps=new Graphics();private postcard=new Sprite();private stepAt=0;private zoneAge=0;private book:{x:number;y:number;until:number;zone:HouseZone;holder:string}|null=null;
   private inspired:{kind:'artist'|'botanist';started:boolean;age:number}|null=null;private atmosphereAt=-1;
   private beat:ReturnType<typeof musicBeat>=null;
   private background = new Sprite(); private actor = new PixelPet(.7); private face = new Sprite(); private bunny = new Sprite(); private selection = new Graphics();
@@ -39,10 +45,10 @@ export class HouseInterior extends Container {
   private catalogKind:FurnitureKind='bed';private pickingNew=true;private designKey='';
   private careAction = ''; private careAt = 0; private catalogKey = '';
   constructor(private bridge: DesktopBridge,private sounds?:SoundBank) {
-    super(); this.sortableChildren = true; this.visible = false;
+    super();this.weatherScene=new WeatherScene(sounds);this.addChild(...this.weatherScene.layers); this.sortableChildren = true; this.visible = false;
     this.background.zIndex = 0; this.actor.zIndex = ROOM_HEIGHT + 2; this.face.zIndex = ROOM_HEIGHT + 3; this.bunny.zIndex = ROOM_HEIGHT + 4; this.selection.zIndex = 150;
     this.face.anchor.set(.5, 1); this.bunny.anchor.set(.5, 1); this.addChild(this.background, this.actor, this.face, this.bunny, this.selection);
-    this.atmosphere.zIndex=132;this.postcard.zIndex=10;this.postcard.anchor.set(.5,1);this.postcard.visible=false;this.addChild(this.postcard,this.atmosphere,this.weatherEffects,this.doors,this.shade,this.warmth,this.ghost);this.weatherEffects.zIndex=4;this.doors.zIndex=3;this.shade.zIndex=148;this.warmth.zIndex=149;for(const effect of[this.weatherEffects,this.doors,this.shade,this.warmth,this.atmosphere])effect.eventMode='none';this.ghost.zIndex=151;this.ghost.anchor.set(.5,1);this.ghost.scale.set(FURNITURE_SCALE);this.ghost.visible=false;
+    this.atmosphere.zIndex=132;this.postcard.zIndex=10;this.postcard.anchor.set(.5,1);this.postcard.visible=false;this.addChild(this.postcard,this.atmosphere,this.heldProps,this.weatherEffects,this.doors,this.shade,this.warmth,this.ghost);this.weatherEffects.zIndex=4;this.doors.zIndex=3;this.shade.zIndex=148;this.warmth.zIndex=149;for(const effect of[this.weatherEffects,this.doors,this.shade,this.warmth,this.atmosphere,this.heldProps])effect.eventMode='none';this.ghost.zIndex=151;this.ghost.anchor.set(.5,1);this.ghost.scale.set(FURNITURE_SCALE);this.ghost.visible=false;
     for (const z of this.zeds) { z.zIndex = 140; z.scale.set(.5); this.addChild(z); }
     for (const effect of this.roomEffects) { effect.zIndex = 135; effect.scale.set(.4); this.addChild(effect); }
     const action = (id: string, fn: () => void) => document.getElementById(id)!.addEventListener('click', fn);
@@ -74,8 +80,8 @@ export class HouseInterior extends Container {
   private get current() { return zoneHouse(this.full,this.zone); }
   private get behaviorHouse(){const house=this.current;return this.state.settings.memoryEnabled?house:{...house,preferences:undefined};}
   private mergeZone(house:HouseState){return this.zone==='home'?house:{...house,furniture:this.full.furniture,rooms:{...this.full.rooms,[this.zone]:house.furniture}};}
-  setExpanded(expanded: boolean) { this.expanded = expanded; this.visible = expanded; this.tools.hidden = !expanded; this.editing=false;this.catalog.hidden=true;document.getElementById('room-config')!.hidden=true;document.getElementById('room-palette')!.hidden=true;document.getElementById('room-edit')!.setAttribute('aria-pressed','false');document.getElementById('room-edit')!.textContent='EINRICHTEN ▾';this.remove.hidden=true;if (!expanded) { this.drag = null; this.draft = null;this.preview=null;document.getElementById('room-portal')!.hidden=true;document.getElementById('room-intent')!.hidden=true; } }
-  private setLifeBounds(){const b=roomBounds(this.zone);this.life.bounds={left:b.x+16,right:b.x+b.width-16,top:utilityZone(this.zone)?104:98,bottom:134};}
+  setExpanded(expanded: boolean) { this.expanded = expanded;if(!expanded)this.weatherScene.stop(); this.visible = expanded; this.tools.hidden = !expanded; this.editing=false;this.catalog.hidden=true;document.getElementById('room-config')!.hidden=true;document.getElementById('room-palette')!.hidden=true;document.getElementById('room-edit')!.setAttribute('aria-pressed','false');document.getElementById('room-edit')!.textContent='EINRICHTEN ▾';this.remove.hidden=true;if (!expanded) { this.drag = null; this.draft = null;this.preview=null;document.getElementById('room-portal')!.hidden=true;document.getElementById('room-intent')!.hidden=true; } }
+  private setLifeBounds(){const b=roomBounds(this.zone);this.life.bounds={left:b.x+16,right:b.x+b.width-16,top:utilityZone(this.zone)?104:this.zone==='garden'?121:98,bottom:138};}
   entered(x?: number,y=ROOM_FLOOR) { this.setLifeBounds();this.life.enter(x,y); if (this.pendingX !== null) { this.life.walkTo(this.pendingX); this.pendingX = null; } }
   entrance(){const p=portals(this.zone)[0];return{local:{...p.foot},x:this.x+p.foot.x*this.scale.x,y:this.y+p.foot.y*this.scale.y};}
   private save(house: HouseState, rememberUndo = true,whole=false) {
@@ -85,7 +91,7 @@ export class HouseInterior extends Container {
     void this.bridge.setHouse(house).then(saved => { if (version === this.editVersion) { this.localHouse = saved; this.draft = null; } }).catch(() => { if (version === this.editVersion) { this.localHouse = null; this.draft = null; document.getElementById('room-caption')!.textContent = 'Konnte gerade nicht speichern. Versuch es noch einmal.'; } });
   }
   private removeItem(id:string|null){const house=this.current,item=house.furniture.find(f=>f.id===id);if(!item||this.zone==='home'&&item.kind==='bed'&&house.furniture.filter(f=>f.kind==='bed').length<2)return;this.selected=null;this.hoverItem=null;this.remove.hidden=true;this.save({...house,furniture:house.furniture.filter(f=>f.id!==id)});}
-  private hitFurniture(x:number,y:number){return [...this.current.furniture].sort((a,b)=>(furnitureInfo(a).wall?0:a.y)-(furnitureInfo(b).wall?0:b.y)).reverse().find(item=>{const info=furnitureInfo(item);return contains({x:item.x-info.width*FURNITURE_SCALE/2,y:item.y-info.height*FURNITURE_SCALE,width:info.width*FURNITURE_SCALE,height:info.height*FURNITURE_SCALE},x,y);});}
+  private hitFurniture(x:number,y:number){return [...this.current.furniture].sort((a,b)=>furnitureDepth(a)-furnitureDepth(b)).reverse().find(item=>{const info=furnitureInfo(item);return contains({x:item.x-info.width*FURNITURE_SCALE/2,y:item.y-info.height*FURNITURE_SCALE,width:info.width*FURNITURE_SCALE,height:info.height*FURNITURE_SCALE},x,y);});}
   private newId(){return `f-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`;}
   private add(kind:FurnitureKind,design='classic'){
     if(this.current.furniture.length>=MAX_FURNITURE)return;
@@ -105,12 +111,18 @@ export class HouseInterior extends Container {
     if(key===this.designKey)return;this.designKey=key;const root=document.getElementById('room-designs')!;root.replaceChildren();document.getElementById('room-design-label')!.textContent=this.pickingNew?'HINZUFÜGEN · VARIANTE WÄHLEN, IM RAUM PLATZIEREN · ESC BEENDET':'DESIGN DES AUSGEWÄHLTEN MÖBELS';
     for(const design of furnitureDesigns(kind)){const button=document.createElement('button');button.dataset.design=design.id;button.setAttribute('aria-pressed',String(!this.pickingNew&&(item?.design??'classic')===design.id));button.title=`${design.name} · ${design.width} × ${design.height}`;const canvas=document.createElement('canvas'),grid=furnitureGrid(kind,0,0,false,12,0,this.current.furnitureStyle,design.id);canvas.width=design.width;canvas.height=design.height;const c=canvas.getContext('2d')!;grid.forEach((row,y)=>row.forEach((color,x)=>{if(color){c.fillStyle=color;c.fillRect(x,y,1,1);}}));const label=document.createElement('span');label.textContent=design.name;button.append(canvas,label);button.addEventListener('click',()=>{if(this.pickingNew||!item)this.add(kind,design.id);else this.save({...this.current,furniture:this.current.furniture.map(f=>f.id===item.id?clampZoneFurniture({...f,design:design.id},this.zone):f)});this.designKey='';this.renderDesigns();});root.appendChild(button);}
   }
-  get residentPose():Pose{if(this.life.action==='eat-meal')return'eat';if(this.life.action==='cook')return'type';if(['wash','bathe','flush'].includes(this.life.action))return'wave';if(this.life.action==='toilet')return'sit';if(this.beat)return'dance';const a=this.life.action,target=this.current.furniture.find(f=>f.id===this.life.targetItem),seat=target&&furnitureSeat(target);if((this.crossing?.phase===1&&(this.zone==='attic'||this.crossing.to==='attic'))||(this.crossing?.phase===2&&this.zone==='home'&&this.crossing.from==='attic'&&this.crossing.age<1))return'climb';return this.life.moving||this.crossing?.phase===0?'walk':this.duo.pose??(a==='paint'?'paint':a==='stretch'?(seat?'recline':'stretch'):a==='play-toy'?'proud':a==='read'?(seat?'read-seated':'read'):a==='sit'?(seat?'perch':'sit'):a==='watch-tv'?'sit':a==='drink'?'drink':a==='type'?'type':a==='guitar'?'guitar':a==='listen'||a==='rabbit-play'?'dance':a==='water'||a==='feed-fish'||a==='rabbit-feed'?'wave':a==='warm'?'stretch':'look');}
+  get residentPose():Pose{
+    const a=this.life.action,target=this.current.furniture.find(f=>f.id===this.life.targetItem),seat=target&&furnitureSeat(target);
+    if((this.crossing?.phase===1&&(this.zone==='attic'||this.crossing.to==='attic'))||(this.crossing?.phase===2&&this.zone==='home'&&this.crossing.from==='attic'&&this.crossing.age<1))return'climb';
+    if(this.life.moving||this.crossing?.phase===0)return'walk';
+    if(a==='eat-meal'||a==='eat-snack')return'eat';if(a==='cook')return target?.kind==='counter'?'knead':'cook';if(a==='fetch-food')return'reach';if(['wash','bathe','flush'].includes(a))return'wave';if(a==='toilet')return'sit';if(this.beat)return'dance';
+    return this.duo.pose??(a==='paint'?'paint':a==='stretch'?(seat?'recline':'stretch'):a==='play-toy'?'proud':a==='read'?(seat?'read-seated':'read'):a==='sit'?(seat?'perch':'sit'):a==='watch-tv'?'sit':a==='drink'?'drink':a==='type'?'type':a==='guitar'?'guitar':a==='listen'||a==='rabbit-play'?'dance':a==='water'||a==='feed-fish'||a==='rabbit-feed'?'wave':a==='warm'?'stretch':'look');
+  }
   get residentFrame(){return this.beat?Math.floor(this.beat.phase*8):animationSample(this.residentPose,this.frameClock).frame;}
   get dancing(){return !!this.beat;}
   get music(){return this.beat;}
   footPoint(){return{x:this.x+this.actor.x*this.scale.x,y:this.y+this.actor.y*this.scale.y};}
-  snapshot(){const target=this.current.furniture.find(f=>f.id===this.life.targetItem),c=this.crossing;return{zone:this.zone,pointer:this.pointer,hoverPortal:this.hoverPortal?.to,editing:this.editing,width:ROOM_WIDTH,height:ROOM_HEIGHT,rect:this.rect,origin:{x:this.x,y:this.y,scale:this.scale.x},bounds:roomBounds(this.zone),lightMode:roomLightMode(this.current,this.zone),actor:{x:this.actor.x,y:this.actor.y,pose:this.residentPose},crossing:c?{from:c.from,to:c.to,phase:c.phase,age:c.age,exitY:c.exitY}:null,target:target?{id:target.id,x:target.x,y:target.y,kind:target.kind,design:target.design,seat:furnitureSeat(target)}:null};}
+  snapshot(){const target=this.current.furniture.find(f=>f.id===this.life.targetItem),c=this.crossing;return{zone:this.zone,pointer:this.pointer,hoverPortal:this.hoverPortal?.to,editing:this.editing,width:ROOM_WIDTH,height:ROOM_HEIGHT,rect:this.rect,origin:{x:this.x,y:this.y,scale:this.scale.x},bounds:roomBounds(this.zone),lightMode:roomLightMode(this.current,this.zone),actor:{x:this.actor.x,y:this.actor.y,moving:this.life.moving,destination:{x:this.life.target,y:this.life.targetY},pose:this.residentPose,depth:this.actor.zIndex,workStep:this.workLift,danceMove:this.actor.danceMove},action:this.life.action,actionElapsed:this.life.actionElapsed,carryingSnack:this.life.carryingSnack,weather:this.weatherScene.snapshot(),crossing:c?{from:c.from,to:c.to,phase:c.phase,age:c.age,exitY:c.exitY}:null,target:target?{id:target.id,x:target.x,y:target.y,kind:target.kind,design:target.design,seat:furnitureSeat(target)}:null};}
   rabbitAction(action: 'feed' | 'play') {this.duo.cancel();if (action === 'feed') this.rabbit.feed(this.state?this.current.furniture.find(f => f.kind === 'carrot-bowl')?.x??143:143); else {this.rabbit.play();this.duo.request();} }
   requestZone(to:HouseZone,sleeping=false){
     if(to===this.zone||this.crossing)return;this.duo.cancel();this.drag=null;this.draft=null;this.selected=null;this.preview=null;
@@ -123,7 +135,7 @@ export class HouseInterior extends Container {
   plan(id:string){if(!this.state||!this.state.settings.aiAgency||this.state.paused||this.state.focused||this.state.sleeping||this.crossing||this.editing||this.life.busy||this.beat)return;const item=this.current.furniture.find(f=>f.id===id);if(!item||item.kind==='lamp'&&roomLightMode(this.current,this.zone)!=='auto')return;if(item.kind==='bed')this.bridge.command('sleep');else if(item.kind==='lamp'){if(this.full.lampStates?.[item.id]!==false)this.life.interact(item,this.behaviorHouse,'switch');}else this.use(item);}
   inspiration(kind:'artist'|'botanist'){if(this.beat)return;this.inspired={kind,started:false,age:0};const zone=kind==='artist'?'attic':'garden';if(this.zone!==zone)this.requestZone(zone);}
   update(state: PetState, world: World, clock: ClockStatus, dt: number, inside: boolean, music?:MusicFrame) {
-    this.state = state;let layout=roomBounds(this.zone);this.life.bounds={left:layout.x+16,right:layout.x+layout.width-16,top:utilityZone(this.zone)?104:98,bottom:134};if(!this.enteredState){this.enteredState=true;this.zone=state.room.zone??'home';this.life.enter(state.room.x);} const paused = state.paused || !!world.locked; if (!paused) this.frameClock += dt;
+    this.state = state;let layout=roomBounds(this.zone);this.life.bounds={left:layout.x+16,right:layout.x+layout.width-16,top:utilityZone(this.zone)?104:this.zone==='garden'?121:98,bottom:138};if(!this.enteredState){this.enteredState=true;this.zone=state.room.zone??'home';this.life.enter(state.room.x);} const paused = state.paused || !!world.locked; if (!paused) this.frameClock += dt;
     if (this.localHouse && JSON.stringify(state.house) === JSON.stringify(this.localHouse)) this.localHouse = null;
     if(inside&&!paused)this.zoneAge+=dt;
     if(state.sleeping){this.inspired=null;if(this.crossing?.to!=='home')this.crossing=null;}
@@ -153,16 +165,17 @@ export class HouseInterior extends Container {
     const done=this.life.takeCompleted();
     if(done&&inside){
       if(done.action==='switch')this.autoLit.add(this.zone);
+      else if(done.action==='eat-snack')this.bridge.lifeEvent('fridge-snack',done.id);
       else if(done.action==='eat-meal')this.bridge.lifeEvent('meal',done.id);
       else if(['read','drink','sit','type','cook','wash','bathe','mirror','toilet'].includes(done.action))this.bridge.lifeEvent('furniture',`${this.zone}:${done.id}:${done.action}`);
     }
     // Only remember weather after both friends really reach the window.
-    if(canAct&&weather&&!this.life.busy&&!this.beat&&!this.roomEventAt&&this.frameClock-this.weatherSceneAt>600&&weatherKind(weather)!=='clear'){
-      this.weatherSceneAt=this.frameClock;this.weatherWatching=0;this.life.walkTo(this.zone==='garden'?122:190,112);this.rabbit.target=this.life.target+12;this.rabbit.timer=30;this.roomEventAt=this.frameClock;
+    if(canAct&&weather&&!this.life.busy&&!this.beat&&!this.roomEventAt&&this.frameClock-this.weatherSceneAt>600&&weatherProfile(weather).type!=='clear'){
+      this.weatherSceneAt=this.frameClock;this.weatherWatching=0;this.life.walkTo(this.zone==='garden'?122:190,this.zone==='garden'?126:112);this.rabbit.target=this.life.target+12;this.rabbit.timer=30;this.roomEventAt=this.frameClock;
     }
     if(this.roomEventAt){
       if(!inside||paused||state.sleeping||this.editing||this.crossing||!weather){this.roomEventAt=0;this.weatherWatching=0;}
-      else{this.rabbit.target=Math.min(230,this.life.target+12);this.rabbit.timer=30;if(!this.life.moving&&Math.abs(this.rabbit.x-this.rabbit.target)<3)this.weatherWatching+=dt;if(this.weatherWatching>3){this.roomEventAt=0;this.bridge.lifeEvent('weather-scene',weatherKind(weather));this.warmAfterWeather=['rain','snow'].includes(weatherKind(weather));}}
+      else{this.rabbit.target=Math.min(230,this.life.target+12);this.rabbit.timer=30;if(!this.life.moving&&Math.abs(this.rabbit.x-this.rabbit.target)<3)this.weatherWatching+=dt;if(this.weatherWatching>3){this.roomEventAt=0;this.bridge.lifeEvent('weather-scene',weatherProfile(weather).type);this.warmAfterWeather=['rain','snow'].includes(weatherKind(weather));}}
     }
     if(this.warmAfterWeather&&canAct&&!this.roomEventAt&&!this.life.busy){const heater=this.current.furniture.find(f=>f.kind==='fireplace')??this.current.furniture.find(f=>f.kind==='sofa'||f.kind==='bed');if(heater){this.life.interact(heater,this.behaviorHouse,heater.kind==='fireplace'?'warm':'sit');this.rabbit.target=this.life.target+13;this.rabbit.timer=20;this.warmAfterWeather=false;}else if(this.zone!=='home')this.requestZone('home');else this.warmAfterWeather=false;}
     layout=roomBounds(this.zone);this.setLifeBounds();
@@ -181,7 +194,7 @@ export class HouseInterior extends Container {
       const item = this.current.furniture.find(f => f.kind === (state.rabbit.hunger < 40 ? 'carrot-bowl' : 'toybox'));
       if (item) this.life.interact(item);
     }
-    if (!this.expanded) return;
+    if (!this.expanded) {this.weatherScene.stop();return;}
     const toolsHeight = this.tools.offsetHeight || 70;
     const s = Math.max(.5, Math.min(3.4 * state.settings.houseSize, (world.bounds.width - 24) / ROOM_WIDTH, (world.house.y - toolsHeight - 20) / ROOM_HEIGHT));
     const w = ROOM_WIDTH * s, h = ROOM_HEIGHT * s, left = Math.max(8, Math.min(world.bounds.width - w - 8, world.house.x - w / 2)), top = world.house.y - h;
@@ -190,24 +203,28 @@ export class HouseInterior extends Container {
     this.tools.style.width = `${Math.round(w)}px`; this.tools.style.left = `${Math.round(left)}px`; this.tools.style.top = `${Math.max(4, Math.round(top - toolsHeight - 5))}px`;
     const house = this.current, dark = light<.45, lit = this.zone==='garden'&&roomLightMode(house,this.zone)!=='off'&&(roomLightMode(house,this.zone)==='on'||this.autoLit.has(this.zone))||house.furniture.some(f=>['lamp','fireplace'].includes(f.kind)&&lampOn(house,f,this.zone,this.autoLit.has(this.zone))), fs = FURNITURE_SCALE;
     const key = JSON.stringify([this.zone,house.wallpaper, house.floor, dark, lit, fs, house.furniture.filter(f => f.kind === 'lamp' || f.kind === 'fireplace')]);
-    if (key !== this.backgroundKey) { this.backgroundGrid=zoneGrid({...house,lights:lit?'on':'off'},this.zone,dark);this.background.texture = gridTexture(this.backgroundGrid, `room:${key}`);this.shadeKey=''; this.backgroundKey = key; }
+    if (key !== this.backgroundKey) { this.backgroundGrid=zoneGrid({...house,lights:lit?'on':'off'},this.zone,dark,false);this.background.texture = gridTexture(this.backgroundGrid, `room:${key}`);this.shadeKey=''; this.backgroundKey = key; }
     for(const button of this.tools.querySelectorAll<HTMLButtonElement>('#room-zones button')){button.setAttribute('aria-pressed',String(button.dataset.zone===this.zone));button.disabled=!!this.crossing;}
     const catalogKey = `${house.furnitureStyle}`;
     if (catalogKey !== this.catalogKey) {
       this.catalogKey = catalogKey;
       for (const button of this.catalog.querySelectorAll<HTMLButtonElement>('button')) { const canvas = button.querySelector('canvas')!, context = canvas.getContext('2d')!; context.clearRect(0,0,canvas.width,canvas.height); furnitureGrid(button.dataset.furniture as FurnitureKind,0,0,false,12,0,house.furnitureStyle).forEach((row,y) => row.forEach((c,x) => { if(c) { context.fillStyle=c; context.fillRect(x,y,1,1); } })); }
     }
+    this.weatherScene.update(weather,this.zone,this.backgroundGrid,this.backgroundKey,this.frameClock,dt,dark,lit,!paused);
     const alive = new Set(house.furniture.map(item => item.id));
     for (const [id, entry] of this.objects) if (!alive.has(id)) { entry.sprite.destroy(); this.objects.delete(id); }
     const hour = Number(clock.time.slice(0, 2)), minute = Number(clock.time.slice(3));
     for (const item of house.furniture) {
       let entry = this.objects.get(item.id); if (!entry) { const sprite = new Sprite(); sprite.anchor.set(.5, 1); entry = { sprite, key: '' }; this.objects.set(item.id, entry); this.addChild(sprite); }
       const itemLit=lampOn(house,item,this.zone,this.autoLit.has(this.zone));
-      const frame = ['aquarium','tv','fireplace','tea-set','bath','record-player'].includes(item.kind) ? Math.floor(this.frameClock * .7) % 3 : 0;
+      const fetch=item.kind==='fridge'&&this.life.targetItem===item.id&&this.life.action==='fetch-food'&&!this.life.moving?fridgeSample(this.life.actionElapsed):null;
+      const heat=item.kind==='stove'&&this.life.targetItem===item.id&&this.life.action==='cook'&&!this.life.moving;
+      const frame = heat?1+Math.floor(this.frameClock*4)%3:fetch?Math.round(fetch.open*7)+(fetch.taken?16:0):['aquarium','tv','fireplace','tea-set','bath','record-player'].includes(item.kind) ? Math.floor(this.frameClock * .7) % 3 : 0;
       const itemKey = `${item.kind}:${item.design??'classic'}:${item.variant}:${frame}:${house.furnitureStyle}:${item.kind === 'clock' ? clock.time : item.kind === 'lamp' || item.kind === 'fireplace' ? itemLit : ''}`;
       if (entry.key !== itemKey) { entry.sprite.texture = gridTexture(furnitureGrid(item.kind, item.variant, frame, itemLit, hour, minute, house.furnitureStyle,item.design), `furniture:${itemKey}`); entry.key = itemKey; }
       const cushion=!this.life.moving&&this.life.targetItem===item.id&&['sit','read','stretch'].includes(this.life.action)&&['sofa','chair'].includes(item.kind);
-      entry.sprite.position.set(item.x, item.y); entry.sprite.scale.set(fs,fs*(cushion?.92:1)); entry.sprite.zIndex = item.kind === 'rug' ? 1 : furnitureInfo(item).wall ? 8 : item.y;
+      entry.sprite.position.set(item.x, item.y); entry.sprite.scale.set(fs,fs*(cushion?.92:1)); entry.sprite.zIndex = furnitureDepth(item);
+      entry.sprite.skew.x=this.zone==='garden'&&item.kind==='plant'?Math.sin(this.frameClock*1.7+item.x)*Math.abs(weatherProfile(weather).wind)*.06:0;
       entry.sprite.tint = '#ffffff';
     }
     const stage = levelInfo(state.xp).stage, appearance = { palette: state.settings.palette, hat: state.settings.hat, stage, outfit: this.zone==='garden'&&weatherKind(weather)==='rain'&&state.settings.outfit==='none'?'raincoat':state.settings.outfit, mood: moodOf(state) };
@@ -216,11 +233,13 @@ export class HouseInterior extends Container {
     this.actor.configure(.7 * state.settings.size * (1 + stage * .06), appearance); this.actor.body.tint = '#ffffff';
     const action = this.life.action, target = house.furniture.find(f => f.id === this.life.targetItem);
     const pose=this.residentPose;
-    this.actor.music(this.beat?.phase??null,this.beat?.strength??0);this.actor.animate(pose,paused?0:dt,this.life.facing,action==='type'?'back':this.beat||this.life.moving||action==='read'||pose==='recline'?'front':action==='admire'||action==='watch-tv'?'back':'quarter');
+    this.actor.music(this.beat?.phase??null,this.beat?.strength??0);this.actor.animate(pose,paused?0:dt,this.life.facing,['cook','fetch-food','eat-snack'].includes(action)?'front':action==='type'?'back':this.beat||this.life.moving||action==='read'||pose==='recline'?'front':action==='admire'||action==='watch-tv'?'back':'quarter',0,0,action==='fetch-food'?fridgeSample(this.life.actionElapsed).frame:action==='eat-snack'?mealSample(this.life.actionElapsed).frame:undefined);
     const seat=!this.life.moving&&target&&['sit','read','stretch','eat-meal','drink'].includes(action)?furnitureSeat(target):null;
     let walkY=this.life.y;const crossing=this.crossing;
     if(crossing){const p=Math.min(1,crossing.age/crossing.duration),ease=p*p*(3-2*p);walkY=crossing.phase===0?crossing.startY+(crossing.exitY-crossing.startY)*ease:crossing.phase===1?crossing.exitY:crossing.entryY+(ROOM_FLOOR-crossing.entryY)*ease;if(crossing.phase===1&&this.zone==='home'&&crossing.to==='attic')walkY-=Math.min(1,crossing.age/.35)*30;}
-    this.actor.position.set(seat?.x??this.life.x,seat?.y??walkY);const usedSeat=!this.life.moving?house.furniture.find(f=>{const p=furnitureSeat(f);return p&&Math.abs(p.x-this.actor.x)<.5&&Math.abs(p.y-this.actor.y)<.5;}):null;this.actor.zIndex=usedSeat?usedSeat.y+1:target&&!this.life.moving?target.y+1:this.actor.y+1;
+    this.workLift=action==='cook'&&!this.life.moving&&target?kitchenStep(target,this.life.y,this.actor.pixelScale,this.life.actionElapsed,this.life.actionRemaining):0;
+    this.actor.position.set(seat?.x??this.life.x,(seat?.y??walkY)-this.workLift);this.actor.zIndex=residentDepth(this.actor.x,seat?.y??walkY,house.furniture,!this.life.moving&&['sit','read','stretch','eat-meal','drink','type'].includes(action));
+    this.heldProps.zIndex=this.actor.zIndex+.3;this.drawHeldProps();
     this.actor.alpha=this.life.action==='toilet'||this.life.action==='bathe'?.4:this.crossing?.phase===1?Math.max(0,1-this.crossing.age/.35):this.crossing?.phase===2?Math.min(1,this.crossing.age/.35):1;
     if(action==='read'&&!this.life.moving&&target)this.book={x:target.x,y:seat?seat.y-2:target.y-furnitureInfo(target).height*fs+1,until:this.frameClock+22,zone:this.zone,holder:target.id};
     this.roomEffects.forEach((effect,i) => {
@@ -244,7 +263,7 @@ export class HouseInterior extends Container {
     for (const [id,sprite] of this.souvenirs) if (!state.memory.souvenirs.includes(id as typeof state.memory.souvenirs[number])) sprite.visible = false;
     this.selection.clear(); const selected = house.furniture.find(item => item.id === this.selected);
     if (this.editing && selected) { const info = furnitureInfo(selected); this.selection.rect(selected.x - info.width * fs / 2 - 1, selected.y - info.height * fs - 1, info.width * fs + 2, info.height * fs + 2).stroke({color:'#f4dc92',width:1}); }
-    const descriptions: Partial<Record<typeof action,string>> = { 'fetch-food':'Eine kleine Auswahl aus dem Vorrat.',cook:'Heute duftet es nach etwas Selbstgekochtem.','eat-meal':'Guten Appetit, kleiner Klecks.',wash:'Hände waschen, Ärmel hoch.',bathe:'Ein Schaumberg mit Klecks.',toilet:'Bitte kurz Privatsphäre.',mirror:'Die Frisur sitzt. Fast.',switch:'Noch ein wenig Licht.', paint:'Ein neues kleines Kunstwerk entsteht.', 'play-toy':'Zeit für Bälle, Bauklötze und kleine Abenteuer.', stretch:'Ein wenig Klecksgymnastik tut gut.', read:'Ein richtiges Buch. Sehr wichtige Kleckslektüre.', sit:'Beine baumeln. Pläne schmieden.', water:'Die Pflanze bekommt ein Schlückchen.', 'feed-fish':'Ein winziges Festmahl für die Fische.', type:'Er tippt ausgesprochen geschäftig.', 'watch-tv':'Heute im Klecksfernsehen.', listen:'Seine Lieblingsplatte läuft.', drink:'Zeit für eine gemütliche Tasse.', warm:'Am Kamin lassen sich Gedanken auftauen.', guitar:'Ein kleines Privatkonzert.', 'rabbit-feed':'Möhrchen wird versorgt.', 'rabbit-play':'Möhrchen und Krümel spielen zusammen.' };
+    const descriptions: Partial<Record<typeof action,string>> = { 'eat-snack':'Ein kleiner Abstecher zum Vorrat. Mit Qualitätskontrolle.', 'fetch-food':'Eine kleine Auswahl aus dem Vorrat.',cook:'Heute duftet es nach etwas Selbstgekochtem.','eat-meal':'Guten Appetit, kleiner Klecks.',wash:'Hände waschen, Ärmel hoch.',bathe:'Ein Schaumberg mit Klecks.',toilet:'Bitte kurz Privatsphäre.',mirror:'Die Frisur sitzt. Fast.',switch:'Noch ein wenig Licht.', paint:'Ein neues kleines Kunstwerk entsteht.', 'play-toy':'Zeit für Bälle, Bauklötze und kleine Abenteuer.', stretch:'Ein wenig Klecksgymnastik tut gut.', read:'Ein richtiges Buch. Sehr wichtige Kleckslektüre.', sit:'Beine baumeln. Pläne schmieden.', water:'Die Pflanze bekommt ein Schlückchen.', 'feed-fish':'Ein winziges Festmahl für die Fische.', type:'Er tippt ausgesprochen geschäftig.', 'watch-tv':'Heute im Klecksfernsehen.', listen:'Seine Lieblingsplatte läuft.', drink:'Zeit für eine gemütliche Tasse.', warm:'Am Kamin lassen sich Gedanken auftauen.', guitar:'Ein kleines Privatkonzert.', 'rabbit-feed':'Möhrchen wird versorgt.', 'rabbit-play':'Möhrchen und Krümel spielen zusammen.' };
     const intent=document.getElementById('room-intent')!,nextIntent=this.life.intention;
     intent.hidden=!inside||!this.life.moving||!this.life.targetItem||!hasIntention(nextIntent)||this.editing||!!this.crossing;
     if(!intent.hidden){if(this.intentKey!==nextIntent){this.intentKey=nextIntent;const canvas=document.createElement('canvas');paintIntention(canvas,nextIntent);intent.replaceChildren(canvas);intent.setAttribute('aria-label',intentionLabel(nextIntent));}const actorTop=this.actor.getBounds().y+3*s;intent.style.left=`${this.x+this.actor.x*s+9}px`;intent.style.top=`${actorTop-4}px`;}
@@ -264,10 +283,16 @@ export class HouseInterior extends Container {
     this.ghost.visible=this.editing&&!!this.preview;if(this.preview){const f=this.preview;this.ghost.texture=gridTexture(furnitureGrid(f.kind,f.variant,0,false,12,0,house.furnitureStyle,f.design),`preview:${f.kind}:${f.design}:${f.variant}:${house.furnitureStyle}`);this.ghost.position.set(f.x,f.y);this.ghost.alpha=.55;this.ghost.tint=this.previewValid?'#ffffff':'#d08070';}
     for(const id of ['room-use','room-duplicate','room-move'])(document.getElementById(id) as HTMLButtonElement).disabled=!selected||id==='room-duplicate'&&house.furniture.length>=MAX_FURNITURE;
   }
+  private drawHeldProps(){
+    const g=this.heldProps;g.clear();const a=this.life.action,f=this.current.furniture.find(f=>f.id===this.life.targetItem);if(!f)return;if(this.workLift>.3){const x=this.life.x,y=this.life.y,h=this.workLift;g.moveTo(x-6,y-h).lineTo(x-8,y).lineTo(x-5,y).lineTo(x-3,y-h).fill('#795d43');g.moveTo(x+4,y-h).lineTo(x+7,y).lineTo(x+9,y).lineTo(x+6,y-h).fill('#795d43');g.rect(x-5,y-h*.48,12,2).fill('#bb9769');g.rect(x-8,y-h,17,2).fill('#a78056').rect(x-8,y-h,17,.8).fill('#dec18b');}let x=this.life.x+this.life.facing*7,y=this.life.y-8,visible=this.life.carryingSnack,bites=0;
+    if(a==='fetch-food'&&!this.life.moving&&this.life.fetchingSnack){const s=fridgeSample(this.life.actionElapsed),info=furnitureInfo(f);visible=s.taken;const from={x:f.x-info.width*.4+(info.width*.35+3)*.8,y:f.y-info.height*.8+(info.height-11)*.8};x=from.x+(x-from.x)*s.retrieval;y=from.y+(y-from.y)*s.retrieval;}
+    if(a==='eat-snack'&&!this.life.moving){const s=mealSample(this.life.actionElapsed);visible=s.visible;bites=s.bites;x=this.life.x+this.life.facing*s.x*.7;y=this.life.y+s.y*.7-3;}
+    if(visible){const width=Math.max(2,6-bites*1.5);g.rect(x-3,y-3,width,5).fill('#c7965d').rect(x-2,y-4,Math.max(1,width-2),1).fill('#e4b77b').rect(x-2,y-2,1,1).fill('#74563b');for(let i=0;i<bites;i++)g.rect(x+4+i,y+2+i,1,1).fill('#d9af72');}
+  }
   private drawAtmosphere(dark:boolean,lit:boolean){
     const g=this.atmosphere;g.clear();const t=this.frameClock,house=this.current;
-    const c=this.crossing,d=this.doors;d.clear();
-    if(c){const p=portals(this.zone).find(p=>p.to===(c.phase===2?c.from:c.to));if(p&&!p.climb){const progress=Math.min(1,c.age/c.duration),open=c.phase===0?Math.max(0,(progress-.65)/.35):c.phase===1?1:Math.max(0,1-progress/.45),x=p.x+4,y=p.y+4,w=p.width-8,h=p.height-8,leaf=Math.max(3,Math.round(w*(1-open*.85)));if(open>.02){d.rect(x,y,w,h).fill('#495047');d.rect(x+2,y+2,w-4,h-4).fill('#697365');d.rect(x,y,leaf,h).fill('#ad8b63').rect(x,y,1,h).fill('#dfc493');d.rect(x+leaf-3,y+h*.55,1,3).fill('#edcd87');}}}
+    const c=this.crossing;for(const sprite of this.doorSprites.values())sprite.visible=false;
+    for(const p of portals(this.zone)){if(p.climb)continue;const id=`${this.zone}:${p.to}`;let sprite=this.doorSprites.get(id);if(!sprite){sprite=new Sprite();this.doorSprites.set(id,sprite);this.doors.addChild(sprite);}const active=c&&p.to===(c.phase===2?c.from:c.to),frame=active?Math.round(doorOpenness(c.phase,c.age,c.duration)*7):0;sprite.visible=true;sprite.position.set(p.x,p.y);sprite.texture=gridTexture(doorGrid(frame/7,dark,p.to),`door:${p.to}:${dark}:${frame}`);}
     if(this.zone==='home'){for(const x of[ROOM_WIDTH-85,ROOM_WIDTH-48]){const sway=Math.round(Math.sin(t*.6+(x%2))*(.8+Math.min(2,(activeWeather(this.state.settings,this.state.weather)?.wind??0)/20)));g.rect(x+sway,62,4,8).fill(dark?'#936e6a':'#c58d86');g.rect(x+sway+1,64,1,4).fill('#d9b395');}}
     if(!dark||lit){for(let i=0;i<6;i++){const f=(t*.025+i*.17)%1;g.rect(145+i*7+Math.round(Math.sin(t*.4+i)),40+f*54,1,1).fill({color:dark?'#ebce97':'#fff1ca',alpha:Math.sin(f*Math.PI)*.38});}}
     for(const item of house.furniture.filter(f=>f.kind==='tea-set'))for(let i=0;i<2;i++){const p=(t*.45+i*.5)%1;g.rect(item.x-2+Math.round(Math.sin(p*5+i)),item.y-furnitureInfo(item).height*.8-p*9,1,3).fill({color:'#ede4ce',alpha:(1-p)*.6});}
@@ -281,16 +306,7 @@ export class HouseInterior extends Container {
     }
   }
   private drawWeatherLight(light:number){
-    const house=this.current,g=this.weatherEffects,t=this.frameClock,w=activeWeather(this.state.settings,this.state.weather),kind=weatherKind(w);g.clear();
-    const panes=this.zone==='garden'?[{x:37,y:12,width:191,height:101}]:windowPanes(this.zone);
-    for(const pane of panes){
-      if(w&&kind!=='clear'&&this.zone!=='garden')g.rect(pane.x,pane.y,pane.width,pane.height).fill({color:kind==='snow'?'#c5d8de':'#637c8c',alpha:kind==='cloud'?.18:.27});
-      if(w&&(kind==='rain'||kind==='snow'))for(let i=0;i<(this.zone==='garden'?26:5);i++){
-        const xx=pane.x+((i*13.7+t*(kind==='snow'?2:7)+Math.sin(t+i)*2)%pane.width+pane.width)%pane.width,yy=pane.y+((i*7+t*(kind==='snow'?6:38))%pane.height);
-        g.rect(Math.floor(xx),Math.floor(yy),1,Math.min(kind==='snow'?1:3,pane.y+pane.height-yy)).fill({color:kind==='snow'?'#eef4df':'#a7c7ce',alpha:.75});
-      }
-    }
-    if(this.zone==='garden'&&w&&w.wind>18)for(let i=0;i<5;i++){const x=38+(t*w.wind*.7+i*39)%187,y=45+(i*17+Math.sin(t+i)*5)%62;g.rect(x,y,2,1).fill({color:'#c7bf8f',alpha:.6});}
+    const house=this.current,g=this.weatherEffects,t=this.frameClock;g.clear();
     const lightKey=JSON.stringify([this.zone,Math.round(light*32),house.roomLights?.[this.zone],house.lights,house.lampStates,this.autoLit.has(this.zone),house.furniture.filter(f=>['lamp','fireplace','computer'].includes(f.kind))]);
     if(lightKey!==this.shadeKey){this.shadeKey=lightKey;
       const sources=house.furniture.filter(f=>['lamp','fireplace'].includes(f.kind)&&lampOn(house,f,this.zone,this.autoLit.has(this.zone))).map(f=>({x:f.x,y:f.y-16,radius:f.kind==='fireplace'?170:155,strength:1}));
@@ -311,11 +327,11 @@ export class HouseInterior extends Container {
     if(!this.editing&&this.zone==='garden'&&gardenLanterns.some(p=>Math.abs(local.x-p.x)<7&&Math.abs(local.y-p.y)<10)){const mode=roomLightMode(this.current,this.zone),on=mode==='on'||mode==='auto'&&this.autoLit.has(this.zone);this.save({...this.current,roomLights:{...this.full.roomLights,garden:on?'off':'on'}});return true;}
     if(this.editing&&this.preview){if(this.current.furniture.length>=MAX_FURNITURE)return true;const result=placement({...this.preview,x:local.x,y:local.y},this.current,this.zone);this.previewValid=result.valid;if(result.valid){this.save({...this.current,furniture:[...this.current.furniture,result.item]});this.preview={...result.item,id:this.newId()};}return true;}
     const portal=portals(this.zone).find(p=>contains(p,local.x,local.y));if(portal&&!this.editing){this.requestZone(portal.to);return true;}
-    const item=[...this.current.furniture].sort((a,b)=>b.y-a.y).find(item=>{const info=furnitureInfo(item);return contains({x:item.x-info.width*fs/2,y:item.y-info.height*fs,width:info.width*fs,height:info.height*fs},local.x,local.y);});
+    const item=this.hitFurniture(local.x,local.y);
     if(this.editing){this.selected=item?.id??null;this.pickingNew=!item;if(item)this.catalogKind=item.kind;this.designKey='';this.renderDesigns();if(item)this.drag={id:item.id,dx:local.x-item.x,dy:local.y-item.y,moved:false};}
     else if(Math.abs(local.x-this.rabbit.x)<8&&local.y>ROOM_FLOOR-12){this.rabbit.play();this.life.walkTo(this.rabbit.x-12);this.life.action='rabbit-play';this.bridge.careRabbit('play');}
     else if(item?.kind==='bed'){if(this.state.sleeping){this.bridge.command('stay-awake');this.life.walkTo(item.x+22);}else this.bridge.command('sleep');}
-    else{if(item)this.use(item);else{this.pendingX=local.x;this.life.walkTo(local.x,Math.max(98,Math.min(134,local.y)));}if(this.state.sleeping)this.bridge.command('stay-awake');if(!this.state.room.inside)this.bridge.command('home');}
+    else{if(item)this.use(item);else{this.pendingX=local.x;this.life.walkTo(local.x,Math.max(this.life.bounds.top,Math.min(138,local.y)));}if(this.state.sleeping)this.bridge.command('stay-awake');if(!this.state.room.inside)this.bridge.command('home');}
     return true;
   }
   hover(x:number,y:number){

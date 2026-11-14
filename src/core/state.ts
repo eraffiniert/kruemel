@@ -117,7 +117,7 @@ export function restoreState(value: unknown, now = Date.now()): PetState {
     const room = saved.room as Record<string, unknown>;
     const layout=(saved.house as {layoutVersion?:number}|undefined)?.layoutVersion??1;
     state.room = { inside: room.inside === true, x: typeof room.x === 'number' && Number.isFinite(room.x) ? Math.max(15, Math.min(ROOM_WIDTH-15, roomPoint(room.x,0,layout).x)) : ROOM_WIDTH/2,
-      action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch', 'fetch-food','cook','eat-meal','wash','toilet','bathe','mirror','switch','flush'].includes(String(room.action)) ? room.action as PetState['room']['action'] : 'wander' };
+      action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch', 'fetch-food','cook','eat-meal','eat-snack','wash','toilet','bathe','mirror','switch','flush'].includes(String(room.action)) ? room.action as PetState['room']['action'] : 'wander' };
   }
   if(saved.room&&typeof saved.room==='object'){const r=saved.room as Record<string,unknown>;if(['home','attic','garden','kitchen','bathroom'].includes(String(r.zone)))state.room.zone=r.zone as PetState['room']['zone'];}
   if (saved.clock && typeof saved.clock === 'object') {

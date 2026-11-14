@@ -1,5 +1,7 @@
+import { openFridgeGrid } from './fridge-art.ts';
+import { paintDoors } from './door-art.ts';
 import { finishFurniture } from './furniture-finish.ts';
-import { householdGrid, decorateHome } from './household-art.ts';
+import { householdGrid } from './household-art.ts';
 import type { FurnitureKind, HouseState, Souvenir } from './types.ts';
 import type { PixelGrid } from './pixels.ts';
 import { furnitureInfo, ROOM_HEIGHT, ROOM_WIDTH, ROOM_WALL_FOOT, ROOM_LADDER_X } from '../core/house.ts';
@@ -12,7 +14,7 @@ function draw(width: number, height: number) {
   return { grid, box, frame };
 }
 /** Original cozy pixel architecture; no game sprites or textures are copied. */
-export function roomGrid(house: HouseState, night: boolean): PixelGrid {
+export function roomGrid(house: HouseState, night: boolean,doors=true): PixelGrid {
   const { grid, box, frame } = draw(ROOM_WIDTH, ROOM_HEIGHT);
   const wall = house.wallpaper === 'sage' ? '#c3d0a5' : house.wallpaper === 'night' ? '#afb9c9' : '#efdbb1';
   const wallShade = house.wallpaper === 'sage' ? '#a8ba8c' : house.wallpaper === 'night' ? '#8b9bb5' : '#dcc494';
@@ -32,16 +34,6 @@ export function roomGrid(house: HouseState, night: boolean): PixelGrid {
   else { box(wx + 25, 43, 6, 6, '#f4d48b'); box(wx + 4, 60, 30, 7, '#8eae84'); box(wx + 14, 57, 9, 5, '#a5bf91'); }
   box(wx + 18, 40, 2, 28, WOOD); box(wx + 3, 53, 32, 2, WOOD); box(wx-1, 69, 40, 4, SHADE); box(wx, 69, 38, 1, LIGHT);
   for (const x of [wx - 3, wx + 34]) { box(x, 36, 6, 35, '#b77c79'); box(x + 1, 37, 1, 30, '#d69a89'); box(x, 60, 6, 2, '#e3bf8c'); }
-  frame(ROOM_WIDTH / 2 - 12, 80, 24, 9, '#765742'); box(ROOM_WIDTH / 2 - 9, 82, 18, 4, '#4d443b');
-  // A complete doorway ends at the wall/floor junction, with a real threshold.
-  // Its proportions match the pet instead of stretching a narrow slab down the floor.
-  frame(9,35,29,55,SHADE);box(8,34,31,4,INK);box(9,35,29,2,LIGHT);
-  box(11,38,3,49,WOOD);box(11,38,1,49,LIGHT);box(34,38,3,49,WOOD);box(36,38,1,49,SHADE);
-  frame(14,38,20,48,WOOD);box(15,39,18,45,'#b58b5e');box(16,40,1,42,'#ccaa77');box(32,40,1,43,SHADE);
-  frame(17,42,14,17,LIGHT);frame(18,43,12,14,night?'#344361':'#a4c5b4');box(23,43,1,14,WOOD);box(18,50,12,1,WOOD);box(19,44,1,5,'#d7dfc6');
-  frame(17,64,13,17,SHADE);box(18,65,11,14,'#ad8054');box(18,65,11,1,LIGHT);box(19,67,1,10,'#bd9565');
-  box(30,61,2,6,SHADE);box(30,62,2,3,'#e4c77d');box(30,62,1,1,'#fff0bd');
-  box(14,47,1,3,INK);box(14,75,1,3,INK);box(8,87,31,4,SHADE);box(9,87,29,1,LIGHT);box(11,91,25,1,'#a37954');
   // A clear attic bay: the ladder has a top opening, rails, rungs and feet.
   const lx=ROOM_LADDER_X;
   frame(lx-14,34,27,25,SHADE);frame(lx-11,37,21,20,'#4d443b');box(lx-9,38,17,1,'#2f332e');box(lx-14,34,27,2,LIGHT);
@@ -55,7 +47,7 @@ export function roomGrid(house: HouseState, night: boolean): PixelGrid {
   for(const x of[2,ROOM_WIDTH-4])for(let y=31;y<132;y+=18){box(x,y,1,7,'#c18e5d');box(x,y+2,1,2,'#edc890');}
   for(const x of[wx-3,wx+34]){for(let y=39;y<61;y+=6){box(x+3,y,1,4,'#a96e6c');box(x+2,y,1,3,'#e2b29a');}box(x+1,62,4,1,'#f0cf96');}
   box(wx+1,73,36,2,'#92714e');box(wx+2,73,34,1,'#d5b180');
-  return decorateHome(grid);
+  return doors?paintDoors(grid,'home',night):grid;
 }
 function baseFurnitureGrid(kind: FurnitureKind, variant = 0, frameIndex = 0, night = false, hour = 12, minute = 0, style: HouseState['furnitureStyle'] = 'country',design='classic'): PixelGrid {
   const household=householdGrid(kind,design,variant,frameIndex,style);if(household)return household;
@@ -149,7 +141,7 @@ function baseFurnitureGrid(kind: FurnitureKind, variant = 0, frameIndex = 0, nig
   }
   return grid;
 }
-export function furnitureGrid(kind: FurnitureKind,variant=0,frameIndex=0,night=false,hour=12,minute=0,style:HouseState['furnitureStyle']='country',design='classic'){return finishFurniture(baseFurnitureGrid(kind,variant,frameIndex,night,hour,minute,style,design),kind,style,design);}
+export function furnitureGrid(kind: FurnitureKind,variant=0,frameIndex=0,night=false,hour=12,minute=0,style:HouseState['furnitureStyle']='country',design='classic'){const grid=finishFurniture(baseFurnitureGrid(kind,variant,frameIndex,night,hour,minute,style,design),kind,style,design);return kind==='fridge'?openFridgeGrid(grid,(frameIndex&7)/7,frameIndex>=16):grid;}
 export function rabbitGrid(frameIndex = 0, action: 'idle' | 'hop' | 'eat' | 'sleep' | 'play' = 'idle'): PixelGrid {
   const { grid, box } = draw(20, 16), white = '#eee5ce', shade = '#cabda6';
   box(5, 7, 12, 7, INK); box(6, 7, 10, 6, white); box(3, 9, 4, 4, white); box(15, 8, 3, 5, white);
