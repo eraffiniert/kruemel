@@ -76,7 +76,7 @@ function report() {
   regions.push(...items.regions(),...playground.regions()); items.reportPositions();
   bridge.reportRegion({ regions, dragging: dragging || interior.dragging || items.dragging || playground.dragging });
   bridge.reportActivity({ mode: avatar.phase==='mounted'?avatar.place:motion.mode, pose: displayedPose, surfaceId: motion.supportId, x: motion.x, y: motion.y, insideHouse: avatar.phase==='desktop'&&motion.insideHouse,
-    roomX: interior.life.x,roomZone:interior.zone, roomAction: !motion.insideHouse?'wander':interior.life.resting ? 'bed' : interior.life.moving ? 'wander' : interior.life.action, view: lastView,
+    routine:interior.daily.kind??undefined,routineStep:interior.daily.active?interior.daily.index:undefined,roomX: interior.life.x,roomZone:interior.zone, roomAction: !motion.insideHouse?'wander':interior.life.resting ? 'bed' : interior.life.moving ? 'wander' : interior.life.action, view: lastView,
     attentionLabel: items.gazeTarget ? 'Fangspiel' : attention?.label, cookie: items.gazeTarget?.physics.id, windowId: motion.hangingWindowId ?? motion.support?.windowId, mood: moodOf(state) });
 }
 function recall() { episode=null;windup=null;gag=null;actions.close();if (press && app.canvas.hasPointerCapture(press.pointer)) app.canvas.releasePointerCapture(press.pointer); press = null; dragging = false; motion.recall(); report(); }
@@ -120,7 +120,7 @@ function aiIntent(intent: string) {
   } else if (intent === 'ignore' && attention) { gaze.observe(null); motion.insideDuration = 0; }
 }
 bridge.onIntent(intent => {
-  if(['affection','hop','tickle','tease','comfort','apologize','snack','recall','explore','trick','home','wake','welcome','hibernate','hang'].includes(intent)){musicQuietUntil=clock+8;interior.quietMusic();dance.cancel(motion);}
+  if(['affection','hop','tickle','tease','comfort','apologize','snack','recall','explore','trick','home','wake','welcome','hibernate','hang'].includes(intent)){musicQuietUntil=clock+8;if(!['home','hibernate'].includes(intent))interior.cancelDaily();interior.quietMusic();dance.cancel(motion);}
   if(intent.startsWith('room-plan:')){if(motion.insideHouse)interior.plan(intent.slice(10));return;}
   if(intent==='house-upgrade'){for(let i=0;i<9;i++)addParticle('star',world.house.x+(i-4)*11,world.house.y-70,(i-4)*7,-30,2);return;}
   if(intent.startsWith('story:')){
@@ -237,14 +237,14 @@ app.ticker.add(ticker => {
   actions.update(lastPointer.x,lastPointer.y,menuAllowed&&contains(petRect(),lastPointer.x,lastPointer.y),anchor(),menuAllowed,body().height,motion.supportId===world.dock.id||motion.y-body().height*.5+101>world.dock.y-6?world.dock.y:undefined);
   if (snack && snack.physics.surfaceId && !state.sleeping && !paused && desktop&&!actions.open&&!items.dragging && !snack.physics.eating && motion.mode !== 'held') motion.travelTo(snack.physics.surfaceId, snack.physics.x, 150);
   if(journey&&!paused){journey.elapsed+=dt;const t=journey.elapsed/.9,p=transferPoint(journey.from,journey.to,t);motion.x=p.x;motion.y=p.y;if(t>=1){const token=journey.token;journey=null;bridge.avatarArrived(token);}}
-  else if(!houseFlight)motion.tick(dt, { sleeping: state.sleeping, focused: state.focused, paused:paused||avatar.phase==='mounted'||avatar.phase==='departing'||actions.holding, roam: state.settings.roam, busy: !!reaction || press !== null || !!items.target || items.busy||!!episode || playground.busy||dance.engaged, keepInside: interior.expanded || episode?.phase==='home' });
+  else if(!houseFlight)motion.tick(dt, { sleeping: state.sleeping, focused: state.focused, paused:paused||avatar.phase==='mounted'||avatar.phase==='departing'||actions.holding, roam: state.settings.roam, busy: !!reaction || press !== null || !!items.target || items.busy||!!episode || playground.busy||dance.engaged, keepInside: interior.expanded || interior.daily.active || interior.life.busy || episode?.phase==='home' });
   if(returningToken&&motion.support&&['land','idle','walk'].includes(motion.mode)){const token=returningToken;returningToken=null;bridge.avatarArrived(token);if(houseView)flyIntoHouse();}
   if (previousMode !== motion.mode && motion.mode === 'land') {sounds.play('land');if(state.settings.physicalHumor&&!gag&&Math.random()<.4&&state.settings.hat!=='none')gag={kind:'hat',at:clock};}
   if (previousMode !== motion.mode && motion.mode === 'jump') sounds.play('jump');
   if (previousMode !== motion.mode && motion.mode === 'land') for (let i = 0; i < 5; i++) addParticle('dust', motion.x + (i - 2) * 12, motion.y - 2, (i - 2) * 20, -7, .45);
   if (previousMode !== 'inside' && motion.insideHouse) {interior.entered(houseArrival?.x,houseArrival?.y);houseArrival=undefined;}
   previousMode = motion.mode;
-  interior.update(state, world, clockStatus, dt, motion.insideHouse,clock>musicQuietUntil&&!press&&!actions.open?musicFrame:undefined);
+  interior.update(state, world, clockStatus, dt, desktop&&motion.insideHouse,clock>musicQuietUntil&&!press&&!actions.open?musicFrame:undefined);
   if(houseFlight&&!paused){const f=houseFlight;f.age+=dt;const t=Math.min(1,f.age/f.duration),entry=interior.entrance(),p=transferPoint(f.from,entry,t);motion.x=p.x;motion.y=p.y;motion.facing=entry.x>=f.from.x?1:-1;if(t>=1){houseArrival=entry.local;motion.restoreInside();houseFlight=null;}}
   const dancing=!!beat||interior.dancing;
   if(dancing&&!musicDancing)bridge.lifeEvent('music');musicDancing=dancing;
@@ -286,7 +286,7 @@ app.ticker.add(ticker => {
   pet.visible = avatarIsAt(avatar,'desktop')&&!(avatar.phase==='departing'&&!journey)&&!motion.insideHouse && !state.paused;pet.alpha=journey?Math.min(1,(1-journey.elapsed/.9)*4):1; pet.scale.set(houseFlight?1+(Math.min(1,houseFlight.age/houseFlight.duration))*(.7*state.settings.size*(1+appearance().stage*.06)*interior.scale.x/petScale(state)-1):motion.mode === 'entering' ? 1 - motion.enteringProgress * .35 : motion.mode === 'leaving' ? .65 + Math.min(1, motion.elapsed) * .35 : 1);
   pet.zIndex = ['entering', 'leaving'].includes(motion.mode) && !interior.expanded ? 3 : 8;
   const asleep = motion.insideHouse && interior.life.resting && state.sleeping;
-  house.update(state.settings, appearance(), motion.insideHouse, Math.floor(clock * .8) % 2, asleep, daylight(activeWeather(state.settings,state.weather),clockStatus.night)<.45,{x:interior.life.x,pose:interior.residentPose,frame:interior.residentFrame,facing:interior.life.facing,music:interior.music,energy:state.energy}); house.position(world.house.x, world.house.y);
+  house.update(state.settings, interior.daily.pajamas?{...appearance(),hat:'none',outfit:'pajamas'}:appearance(), motion.insideHouse, Math.floor(clock * .8) % 2, asleep, daylight(activeWeather(state.settings,state.weather),clockStatus.night)<.45,{x:interior.life.x,pose:interior.residentPose,frame:interior.residentFrame,facing:interior.life.facing,music:interior.music,energy:state.energy}); house.position(world.house.x, world.house.y);
   house.back.visible = house.front.visible = !interior.expanded; house.face.visible = desktop&&asleep && !interior.expanded && !state.paused;house.resident.visible=desktop&&motion.insideHouse&&!asleep&&!interior.expanded&&!state.paused;
   const under = world.surfaces.filter(surface => motion.x >= surface.x && motion.x <= surface.right && surface.y >= motion.y - 1).sort((a, b) => a.y - b.y)[0];
   shadow.visible = avatarIsAt(avatar,'desktop')&&!!under && !motion.insideHouse && !dragging;

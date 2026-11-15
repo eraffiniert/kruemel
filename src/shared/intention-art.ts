@@ -1,6 +1,7 @@
 import type { PixelGrid } from './pixels.ts';
 import type { RoomAction } from './types.ts';
 export function intentionGrid(action:RoomAction):PixelGrid{
+ action=({collect:'read',fill:'drink',brew:'drink',pour:'drink',dry:'wash',toothbrush:'wash',brush:'rabbit-play',inspect:'mirror',dress:'bed',undress:'bed','vinyl-load':'listen','vinyl-unload':'listen','paint-clean':'wash','bath-fill':'bathe','bath-enter':'bathe','bath-exit':'bathe','bath-drain':'bathe'}as Partial<Record<RoomAction,string>>)[action] as RoomAction??action;
  const g:PixelGrid=Array.from({length:14},()=>Array(16).fill(null)),ink='#52634a',gold='#c3a171',paper='#f0e3c4',blue='#8aa9ae';
  const b=(x:number,y:number,w:number,h:number,c:string)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(g[j]&&i>=0&&i<16)g[j][i]=c;};
  if(action==='read'){b(1,3,14,9,ink);b(2,2,5,9,paper);b(8,2,5,9,'#dfcfaa');b(7,3,1,10,gold);for(const y of[5,8]){b(3,y,3,1,gold);b(9,y,3,1,gold);}}

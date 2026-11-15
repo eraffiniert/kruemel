@@ -1,3 +1,4 @@
+import { WALLS, FLOORS, STYLES } from './decor.ts';
 import { roomBounds, utilityZone, compactPoint } from './room-layout.ts';
 import type { FurnitureKind, Furnishing, HouseState, RoomAction, HouseZone } from '../shared/types.ts';
 export const ZONE_NAMES:Record<HouseZone,string>={home:'Wohnstube',attic:'Dachstübchen',garden:'Kleiner Garten',kitchen:'Klecks-Küche',bathroom:'Wohlfühlbad'};
@@ -8,7 +9,7 @@ export function defaultZone(zone:HouseZone):Furnishing[]{
  if(zone==='attic')return[{id:'attic-desk',kind:'desk',design:'easel',x:182,y:128,variant:0},{id:'attic-shelf',kind:'bookshelf',design:'low',x:66,y:108,variant:1},{id:'attic-rug',kind:'rug',design:'round',x:128,y:134,variant:0},{id:'attic-lamp',kind:'lamp',design:'lantern',x:148,y:110,variant:0}];
  return[{id:'garden-plant',kind:'plant',design:'bonsai',x:186,y:128,variant:0},{id:'garden-chair',kind:'chair',design:'rocker',x:78,y:128,variant:0},{id:'garden-picnic',kind:'tea-set',design:'picnic',x:124,y:134,variant:0},{id:'garden-bowl',kind:'carrot-bowl',x:208,y:136,variant:0}];
 }
-export function zoneHouse(house:HouseState,zone:HouseZone):HouseState{return zone==='home'?house:{...house,furniture:house.rooms?.[zone]??defaultZone(zone)};}
+export function zoneHouse(house:HouseState,zone:HouseZone):HouseState{const finish=house.surfaces?.[zone];return{...house,...finish,furniture:zone==='home'?house.furniture:house.rooms?.[zone]??defaultZone(zone)};}
 
 export const ROOM_WIDTH = 256, ROOM_HEIGHT = 144, ROOM_FLOOR = 132, ROOM_WALL_FOOT = 90, MAX_FURNITURE = 40;
 export const ROOM_LAYOUT_VERSION = 4, ROOM_DOOR_X = 24, ROOM_LADDER_X = 235;
@@ -38,18 +39,18 @@ export const FURNITURE: { kind: FurnitureKind; name: string; width: number; heig
 export interface FurnitureDesign {id:string;name:string;width:number;height:number;action?:RoomAction}
 export const DESIGNS:Partial<Record<FurnitureKind,FurnitureDesign[]>>={
   fridge:[{id:'retro',name:'Runder Retro-Kühlschrank',width:27,height:43,action:'fetch-food'}],
-  counter:[{id:'island',name:'Kochinsel',width:46,height:28,action:'cook'}],
+  counter:[{id:'wall-cabinet',name:'Hängeschrank mit Vorräten',width:32,height:27,action:'admire'},{id:'island',name:'Kochinsel',width:46,height:28,action:'cook'}],
   stove:[{id:'hearth',name:'Landhausherd',width:33,height:34,action:'cook'}],
-  sink:[{id:'basin',name:'Keramikschüssel',width:23,height:25,action:'wash'}],
-  bath:[{id:'shower',name:'Regendusche',width:29,height:47,action:'bathe'}],
+  sink:[{id:'vanity',name:'Waschtisch mit Zahnputzbecher',width:35,height:31,action:'wash'},{id:'basin',name:'Keramikschüssel',width:23,height:25,action:'wash'}],
+  bath:[{id:'clawfoot',name:'Wanne mit Löwenfüßen',width:43,height:31,action:'bathe'},{id:'shower',name:'Regendusche',width:29,height:47,action:'bathe'}],
   toilet:[{id:'vintage',name:'Nostalgie-Thron',width:25,height:34,action:'toilet'}],
-  mirror:[{id:'round',name:'Runder Spiegel',width:25,height:25,action:'mirror'}],
+  mirror:[{id:'medicine',name:'Kleines Spiegelschränkchen',width:29,height:30,action:'mirror'},{id:'round',name:'Runder Spiegel',width:25,height:25,action:'mirror'}],
   towel:[{id:'rack',name:'Handtuchregal',width:25,height:26,action:'wash'}],
   bed:[{id:'cot',name:'Kleines Feldbett',width:30,height:22},{id:'canopy',name:'Himmelbett',width:44,height:44}],
-  chair:[{id:'stool',name:'Küchenhocker',width:14,height:16,action:'sit'},{id:'rocker',name:'Schaukelstuhl',width:23,height:29,action:'sit'}],
-  table:[{id:'bistro',name:'Runder Bistrotisch',width:23,height:25,action:'drink'},{id:'boardgame',name:'Spieletisch',width:34,height:24,action:'play-toy'}],
+  chair:[{id:'bench',name:'Kleine Küchenbank',width:33,height:24,action:'sit'},{id:'stool',name:'Küchenhocker',width:14,height:16,action:'sit'},{id:'rocker',name:'Schaukelstuhl',width:23,height:29,action:'sit'}],
+  table:[{id:'tea-cart',name:'Kleiner Teewagen',width:27,height:29,action:'drink'},{id:'bistro',name:'Runder Bistrotisch',width:23,height:25,action:'drink'},{id:'boardgame',name:'Spieletisch',width:34,height:24,action:'play-toy'}],
   bookshelf:[{id:'low',name:'Kleines Leseregal',width:34,height:22,action:'read'},{id:'library',name:'Hohe Bibliothek',width:24,height:47,action:'read'}],
-  plant:[{id:'cactus',name:'Minikaktus',width:14,height:18,action:'water'},{id:'bonsai',name:'Kleiner Bonsai',width:27,height:25,action:'water'}],
+  plant:[{id:'flowers',name:'Blühender Balkonkasten',width:31,height:22,action:'water'},{id:'cactus',name:'Minikaktus',width:14,height:18,action:'water'},{id:'bonsai',name:'Kleiner Bonsai',width:27,height:25,action:'water'}],
   lamp:[{id:'desk-lamp',name:'Tischleselampe',width:17,height:21,action:'read'},{id:'lantern',name:'Gemütliche Laterne',width:15,height:25,action:'warm'}],
   rug:[{id:'round',name:'Runder Sitzteppich',width:28,height:20,action:'sit'},{id:'yoga',name:'Kleine Turnmatte',width:34,height:14,action:'stretch'}],
   sofa:[{id:'armchair',name:'Gemütlicher Lesesessel',width:26,height:29,action:'read'},{id:'chaise',name:'Lange Ruheliege',width:48,height:24,action:'stretch'}],
@@ -58,15 +59,16 @@ export const DESIGNS:Partial<Record<FurnitureKind,FurnitureDesign[]>>={
   aquarium:[{id:'bowl',name:'Rundes Fischglas',width:21,height:24,action:'feed-fish'},{id:'pond',name:'Kleiner Zimmerteich',width:39,height:19,action:'feed-fish'}],
   toybox:[{id:'ball-basket',name:'Korb voller Spielzeug',width:22,height:21,action:'play-toy'},{id:'blocks',name:'Bunte Bauklötze',width:33,height:19,action:'play-toy'}],
   'rabbit-bed':[{id:'burrow',name:'Möhrchens Höhle',width:30,height:25,action:'rabbit-play'},{id:'pillow',name:'Hasenkissen',width:24,height:10,action:'rabbit-play'}],
-  'tea-set':[{id:'teacup',name:'Kleiner Tassenhocker',width:17,height:19,action:'drink'},{id:'picnic',name:'Picknickdecke',width:32,height:14,action:'drink'}],
+  'record-player':[{id:'console',name:'Plattentruhe',width:39,height:32,action:'listen'}],
+  'tea-set':[{id:'kettle',name:'Emaillekessel & Tasse',width:28,height:25,action:'drink'},{id:'teacup',name:'Kleiner Tassenhocker',width:17,height:19,action:'drink'},{id:'picnic',name:'Picknickdecke',width:32,height:14,action:'drink'}],
 };
 export const furnitureDesigns=(kind:FurnitureKind):FurnitureDesign[]=>{const base=FURNITURE.find(i=>i.kind===kind)!;return[{id:'classic',name:base.name,width:base.width,height:base.height},...(DESIGNS[kind]??[])];};
-export function furnitureInfo(item:FurnitureKind|Furnishing,design?:string){const kind=typeof item==='string'?item:item.kind,id=typeof item==='string'?design:item.design,base=FURNITURE.find(i=>i.kind===kind)!,extra=DESIGNS[kind]?.find(d=>d.id===id);return{...base,...(extra??{}),design:extra?.id??'classic'};}
+export function furnitureInfo(item:FurnitureKind|Furnishing,design?:string){const kind=typeof item==='string'?item:item.kind,id=typeof item==='string'?design:item.design,base=FURNITURE.find(i=>i.kind===kind)!,extra=DESIGNS[kind]?.find(d=>d.id===id);return{...base,...(extra??{}),...(id==='wall-cabinet'?{wall:true}:{}),design:extra?.id??'classic'};}
 export const furnitureAction=(item:Furnishing):RoomAction|undefined=>item.kind==='lamp'?'switch':furnitureInfo(item).action??ROOM_INTERACTIONS[item.kind];
 /** Surface under the pet's body, in room coordinates, matching each actual cushion. */
 export function furnitureSeat(item:Furnishing){
  const info=furnitureInfo(item);let row:number;
- if(item.kind==='chair')row=info.design==='classic'?14:info.height-11;
+ if(item.kind==='chair')row=info.design==='classic'?14:info.design==='bench'?13:info.height-11;
  else if(item.kind==='sofa')row=13;
  else if(item.kind==='mushroom')row=10;
  else return null;
@@ -92,24 +94,27 @@ export function sanitizeHouse(value: unknown, base: HouseState = defaultHouse())
   const next = { ...base, furnitureScale:FURNITURE_SCALE, furniture: base.furniture.map(item => ({ ...item })) };
   if (!value || typeof value !== 'object') return next;
   const data = value as Record<string, unknown>;
-  if (['linen', 'sage', 'night'].includes(String(data.wallpaper))) next.wallpaper = data.wallpaper as HouseState['wallpaper'];
-  if (['oak', 'walnut', 'stone'].includes(String(data.floor))) next.floor = data.floor as HouseState['floor'];
+  if (WALLS.some(w=>w.id===data.wallpaper)) next.wallpaper = data.wallpaper as HouseState['wallpaper'];
+  if (FLOORS.some(f=>f.id===data.floor)) next.floor = data.floor as HouseState['floor'];
   if (['country', 'scandi', 'arcade', 'forest'].includes(String(data.furnitureStyle))) next.furnitureStyle = data.furnitureStyle as HouseState['furnitureStyle'];
-  if (['auto', 'on', 'off'].includes(String(data.lights))) next.lights = data.lights as HouseState['lights'];
+  next.lights='auto';
   if (Array.isArray(data.furniture)) {
     const used = new Set<string>(), layout = Number(data.layoutVersion)>=3?3:data.layoutVersion===2?2:1;
     next.furniture = data.furniture.slice(0, MAX_FURNITURE).flatMap(raw => {
       if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !/^[\w-]{1,60}$/.test(raw.id) || used.has(raw.id) || !FURNITURE.some(info => info.kind === raw.kind) || ![raw.x, raw.y, raw.variant].every(Number.isFinite)) return [];
-      used.add(raw.id); const point=roomPoint(raw.x,raw.y,layout,!!furnitureInfo(raw.kind).wall);return [clampFurniture({ id: raw.id, kind: raw.kind, ...point, variant: raw.variant,...(typeof raw.design==='string'?{design:raw.design}:{}),...(typeof raw.supportId==='string'?{supportId:raw.supportId}:{}) }, next.furnitureScale)];
+      used.add(raw.id); const point=roomPoint(raw.x,raw.y,layout,!!furnitureInfo(raw.kind).wall);return [clampFurniture({ id: raw.id, kind: raw.kind, ...point, variant: raw.variant,...(typeof raw.design==='string'?{design:raw.design}:{}),...(typeof raw.supportId==='string'?{supportId:raw.supportId}:{}),...(typeof raw.style==='string'&&Object.hasOwn(STYLES,raw.style)?{style:raw.style as NonNullable<Furnishing['style']>}:next.furnitureStyle&&next.furnitureStyle!=='country'?{style:next.furnitureStyle}:{}) }, next.furnitureScale)];
     });
     if (!next.furniture.some(item => item.kind === 'bed')) { const bed = { ...defaultHouse().furniture[0] }; let suffix = 0; while (used.has(bed.id)) bed.id = `bed-required-${++suffix}`; next.furniture = [bed, ...next.furniture.slice(0, MAX_FURNITURE - 1)]; }
   }
   if(base.rooms!==undefined&&(data.rooms===undefined||!(data.rooms as Record<string,unknown>).kitchen))next.furniture=next.furniture.map(f=>furnitureInfo(f).wall&&f.x>=80&&f.x<=157?{...f,x:56,y:60}:f);
   next.furniture=resolveSupports(next).furniture;
   const rooms:NonNullable<HouseState['rooms']>={};
-  for(const zone of ['attic','garden','kitchen','bathroom']as const){const own=data.rooms&&typeof data.rooms==='object'?(data.rooms as Record<string,unknown>)[zone]:undefined,candidate=own??base.rooms?.[zone];if(Array.isArray(candidate)){const sanitized=sanitizeHouse({layoutVersion:own?data.layoutVersion??2:3,furniture:candidate},{...defaultHouse(),rooms:undefined});rooms[zone]=sanitized.furniture.filter(f=>f.kind!=='bed'||candidate.some(raw=>raw&&raw.kind==='bed'&&raw.id===f.id)).map(f=>clampZoneFurniture(own&&Number(data.layoutVersion??2)<4?compactPoint(f,zone):f,zone));}}
+  for(const zone of ['attic','garden','kitchen','bathroom']as const){const own=data.rooms&&typeof data.rooms==='object'?(data.rooms as Record<string,unknown>)[zone]:undefined,candidate=own??base.rooms?.[zone];if(Array.isArray(candidate)){const sanitized=sanitizeHouse({layoutVersion:own?data.layoutVersion??2:3,furniture:candidate,furnitureStyle:next.furnitureStyle},{...defaultHouse(),rooms:undefined});rooms[zone]=sanitized.furniture.filter(f=>f.kind!=='bed'||candidate.some(raw=>raw&&raw.kind==='bed'&&raw.id===f.id)).map(f=>clampZoneFurniture(own&&Number(data.layoutVersion??2)<4?compactPoint(f,zone):f,zone));}}
   if(Object.keys(rooms).length)next.rooms=rooms;
-  next.roomLights={};for(const zone of ['home','attic','garden','kitchen','bathroom']as const){const mode=(data.roomLights as Record<string,unknown>|undefined)?.[zone];if(['auto','on','off'].includes(String(mode)))next.roomLights[zone]=mode as 'auto'|'on'|'off';}
+  next.roomLights={};
+  next.surfaces={};for(const zone of ['home','attic','garden','kitchen','bathroom']as const){const v=(data.surfaces as HouseState['surfaces'])?.[zone];if(v&&WALLS.some(w=>w.id===v.wallpaper)&&FLOORS.some(f=>f.id===v.floor))next.surfaces[zone]={wallpaper:v.wallpaper,floor:v.floor};}
+  if(!Object.keys(next.surfaces).length)delete next.surfaces;
+  const a=data.artwork as HouseState['artwork'];if(a&&['nature','animal','art','food','other'].includes(a.subject)&&Number.isFinite(a.seed)&&Number.isFinite(a.at))next.artwork={subject:a.subject,seed:Math.max(0,Math.floor(a.seed))%4294967296,at:Math.max(0,a.at),...(typeof a.itemId==='string'&&/^[\w-]{1,60}$/.test(a.itemId)?{itemId:a.itemId}:{})};
   next.lampStates={};const ids=new Set([next.furniture,...Object.values(next.rooms??{})].flat().map(f=>f.id));if(data.lampStates&&typeof data.lampStates==='object')for(const [id,on]of Object.entries(data.lampStates))if(ids.has(id)&&typeof on==='boolean')next.lampStates[id]=on;
   next.preferences={};if(data.preferences&&typeof data.preferences==='object')for(const[id,count]of Object.entries(data.preferences).slice(0,40))if(ids.has(id)&&typeof count==='number'&&Number.isFinite(count))next.preferences[id]=Math.max(0,Math.min(20,count));
   next.layoutVersion = ROOM_LAYOUT_VERSION; return next;

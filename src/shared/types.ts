@@ -1,6 +1,6 @@
 export type ReactionKind = 'hello' | 'pet' | 'feed' | 'play' | 'sleep' | 'wake' | 'focus' | 'held' | 'wish' | 'ai' | 'evolve' | 'chat' | 'autonomy' | 'tease' | 'comfort' | 'mischief' | 'rabbit';
 export type PetCommand = 'pet' | 'feed' | 'play' | 'sleep' | 'wake' | 'focus' | 'recall' | 'pause' | 'resume' | 'home' | 'explore' | 'trick' | 'wish' | 'later' | 'clear-chat' | 'open-house' | 'close-house' | 'stay-awake' | 'tease' | 'tickle' | 'comfort' | 'apologize' | 'hang' | 'rabbit-feed' | 'rabbit-play';
-export type Pose = 'robot' | 'cook' | 'knead' | 'reach' | 'shuffle' | 'twist' | 'disco' | 'idle' | 'walk' | 'run' | 'happy' | 'eat' | 'sleep' | 'held' | 'sulk' | 'jump' | 'fall' | 'land' | 'wave' | 'dance' | 'stretch' | 'roll' | 'sneeze' | 'look' | 'think' | 'yawn' | 'proud' | 'climb' | 'sit' | 'perch' | 'hang' | 'glide' | 'read' | 'read-seated' | 'recline' | 'throw' | 'sad' | 'annoyed' | 'love' | 'drink' | 'type' | 'guitar' | 'paint';
+export type Pose = 'wash' | 'dry' | 'toothbrush' | 'bathe' | 'toilet' | 'flush' | 'carry' | 'pour' | 'brush' | 'vinyl' | 'robot' | 'cook' | 'knead' | 'reach' | 'shuffle' | 'twist' | 'disco' | 'idle' | 'walk' | 'run' | 'happy' | 'eat' | 'sleep' | 'held' | 'sulk' | 'jump' | 'fall' | 'land' | 'wave' | 'dance' | 'stretch' | 'roll' | 'sneeze' | 'look' | 'think' | 'yawn' | 'proud' | 'climb' | 'sit' | 'perch' | 'hang' | 'glide' | 'read' | 'read-seated' | 'recline' | 'throw' | 'sad' | 'annoyed' | 'love' | 'drink' | 'type' | 'guitar' | 'paint';
 export type PaletteName = 'biscuit' | 'mint' | 'peach' | 'lavender' | 'midnight';
 export type HatName = 'leaf' | 'cowboy' | 'beanie' | 'crown' | 'none' | 'wizard' | 'beret' | 'headphones' | 'flower' | 'cap' | 'frog' | 'detective';
 export type OutfitName = 'none' | 'scarf' | 'overalls' | 'raincoat' | 'pajamas' | 'cape' | 'sweater';
@@ -26,26 +26,30 @@ export interface MemoryRecord { id: string; kind: 'observation' | 'preference' |
 export type Souvenir = 'cat' | 'flower' | 'star' | 'code';
 export interface MemoryState { records: MemoryRecord[]; interests: Partial<Record<Subject, number>>; souvenirs: Souvenir[]; contextSince: number; dismissed?:Record<string,number> }
 export type FurnitureKind = 'bed' | 'table' | 'chair' | 'bookshelf' | 'plant' | 'lamp' | 'rug' | 'picture' | 'aquarium' | 'cookie-jar' | 'mushroom' | 'clock' | 'sofa' | 'desk' | 'computer' | 'tv' | 'record-player' | 'fireplace' | 'tea-set' | 'wardrobe' | 'carrot-bowl' | 'water-bowl' | 'rabbit-bed' | 'tunnel' | 'guitar' | 'toybox' | 'fridge' | 'counter' | 'stove' | 'sink' | 'toilet' | 'mirror' | 'bath' | 'towel';
-export interface Furnishing { id: string; kind: FurnitureKind; x: number; y: number; variant: number; design?:string; supportId?:string }
-export interface HouseState { wallpaper: 'linen' | 'sage' | 'night'; floor: 'oak' | 'walnut' | 'stone'; furniture: Furnishing[]; rooms?:Partial<Record<Exclude<HouseZone,'home'>,Furnishing[]>>; furnitureScale?: number; furnitureStyle?: 'country' | 'scandi' | 'arcade' | 'forest'; lights?: 'auto' | 'on' | 'off'; layoutVersion?: number; roomLights?:Partial<Record<HouseZone,'auto'|'on'|'off'>>; lampStates?:Record<string,boolean>; preferences?:Record<string,number> }
-export type RoomAction = 'eat-snack' | 'wander' | 'bed' | 'read' | 'admire' | 'water' | 'sit' | 'drink' | 'feed-fish' | 'type' | 'watch-tv' | 'listen' | 'warm' | 'guitar' | 'rabbit-feed' | 'rabbit-play' | 'paint' | 'play-toy' | 'stretch' | 'fetch-food' | 'cook' | 'eat-meal' | 'wash' | 'toilet' | 'bathe' | 'mirror' | 'switch' | 'flush';
-export interface RoomState { inside: boolean; x: number; action: RoomAction; zone?:HouseZone }
+export type FurnitureStyle = 'country' | 'scandi' | 'arcade' | 'forest';
+export type WallMaterial = 'linen' | 'sage' | 'night' | 'botanical' | 'stripes' | 'paneling' | 'white-tile' | 'mint-tile' | 'brick' | 'plaster';
+export type FloorMaterial = 'oak' | 'walnut' | 'stone' | 'herringbone' | 'whitewood' | 'terracotta' | 'checker' | 'mosaic' | 'slate' | 'woven';
+export type DailyRoutine = 'tea-reading' | 'painting' | 'plant-care' | 'rabbit-care' | 'record-night' | 'bedtime';
+export interface Furnishing { id: string; kind: FurnitureKind; x: number; y: number; variant: number; design?:string; supportId?:string; style?:FurnitureStyle }
+export interface HouseState { wallpaper: WallMaterial; floor: FloorMaterial; surfaces?:Partial<Record<HouseZone,{wallpaper:WallMaterial;floor:FloorMaterial}>>; artwork?:{subject:Subject;seed:number;at:number;itemId?:string}; furniture: Furnishing[]; rooms?:Partial<Record<Exclude<HouseZone,'home'>,Furnishing[]>>; furnitureScale?: number; furnitureStyle?: FurnitureStyle; lights?: 'auto' | 'on' | 'off'; layoutVersion?: number; roomLights?:Partial<Record<HouseZone,'auto'|'on'|'off'>>; lampStates?:Record<string,boolean>; preferences?:Record<string,number> }
+export type RoomAction = 'collect' | 'fill' | 'brew' | 'pour' | 'dry' | 'toothbrush' | 'brush' | 'inspect' | 'dress' | 'undress' | 'vinyl-load' | 'vinyl-unload' | 'paint-clean' | 'bath-fill' | 'bath-enter' | 'bath-exit' | 'bath-drain' | 'eat-snack' | 'wander' | 'bed' | 'read' | 'admire' | 'water' | 'sit' | 'drink' | 'feed-fish' | 'type' | 'watch-tv' | 'listen' | 'warm' | 'guitar' | 'rabbit-feed' | 'rabbit-play' | 'paint' | 'play-toy' | 'stretch' | 'fetch-food' | 'cook' | 'eat-meal' | 'wash' | 'toilet' | 'bathe' | 'mirror' | 'switch' | 'flush';
+export interface RoomState { inside: boolean; x: number; action: RoomAction; zone?:HouseZone;routine?:DailyRoutine|'morning' }
 export interface ClockStatus { time: string; phase: 'morning' | 'day' | 'evening' | 'night'; night: boolean; sleeping: boolean; awakeUntil: number; zone: string; dark?: boolean }
 export type ToyKind = 'ball' | 'frisbee' | 'plane' | 'plush' | 'mouse';
 export type HumorStyle = 'dry' | 'gentle' | 'absurd';
 export type HouseZone = 'home' | 'attic' | 'garden' | 'kitchen' | 'bathroom';
 export type PropKind = 'trampoline' | 'seesaw' | 'hoop' | 'swing' | 'slide' | 'carousel';
 export interface PlaygroundProp { id:string; kind:PropKind; x:number; surfaceId:string; windowId?:number; offset:number }
-export type AlbumKind = 'welcome' | 'game' | 'jump' | 'home' | 'project' | 'discovery' | 'progress' | 'rabbit' | 'parcours' | 'meal' | 'weather' | 'flight' | 'house-upgrade';
+export type AlbumKind = 'daily' | 'welcome' | 'game' | 'jump' | 'home' | 'project' | 'discovery' | 'progress' | 'rabbit' | 'parcours' | 'meal' | 'weather' | 'flight' | 'house-upgrade';
 export interface AlbumArt {
  v:1;seed:number;zone:HouseZone|'desktop';night:boolean;
  look:{palette:PaletteName;hat:HatName;outfit:OutfitName;stage:number};
  house:{color:Settings['houseColor'];style:Settings['houseStyle'];tier:number;wall:HouseState['wallpaper'];floor:HouseState['floor'];furniture:NonNullable<HouseState['furnitureStyle']>};
- pieces?:Array<Pick<Furnishing,'kind'|'variant'|'design'>>;subject?:Subject;activity?:string;toy?:ToyKind;game?:'catch'|'jump'|'flight';score?:number;record?:boolean;
+ pieces?:Array<Pick<Furnishing,'kind'|'variant'|'design'|'style'>>;subject?:Subject;activity?:string;toy?:ToyKind;game?:'catch'|'jump'|'flight';score?:number;record?:boolean;
  dish?:'toast'|'soup'|'pancake'|'snack';weather?:{code:number;rain:number;snow:number};
 }
 export interface AlbumEntry { id:string; kind:AlbumKind; title:string; caption:string; at:number; lastAt?:number;count:number;memoryId?:string;family?:string;art?:AlbumArt }
-export interface LifeState { album:AlbumEntry[]; humor:{dry:number;gentle:number;absurd:number;seen:number[]}; framed:string|null; routines:Record<string,number>; playgroundRuns:number }
+export interface LifeState { album:AlbumEntry[]; humor:{dry:number;gentle:number;absurd:number;seen:number[]}; framed:string|null; routines:Record<string,number>; playgroundRuns:number; daily?:Partial<Record<DailyRoutine,{count:number;at:number;place?:string}>> }
 export interface CookieDrop { id: string; x: number; y: number; at: number; surfaceId?: string | null; kind?: ToyKind }
 export interface CookiePosition { id: string; x: number; y: number; surfaceId: string | null; held: boolean }
 export interface Mess { id: string; x: number; y: number; surfaceId: string; windowId?: number; at: number }
@@ -92,7 +96,7 @@ export interface World {
 }
 export interface HitReport { regions: Rect[]; dragging: boolean }
 export interface PetRegion extends Rect { held: boolean }
-export interface Activity { mode: string; pose: Pose; surfaceId: string | null; x: number; y: number; insideHouse: boolean; roomX?: number; roomAction?: RoomAction; roomZone?:HouseZone; view?: LookDirection; attentionLabel?: string; cookie?: string; windowId?: number; mood?: MoodName }
+export interface Activity { mode: string; pose: Pose; routine?:DailyRoutine|'morning'; routineStep?:number; surfaceId: string | null; x: number; y: number; insideHouse: boolean; roomX?: number; roomAction?: RoomAction; roomZone?:HouseZone; view?: LookDirection; attentionLabel?: string; cookie?: string; windowId?: number; mood?: MoodName }
 export interface AIStatus {
   phase: 'off' | 'starting' | 'ready' | 'thinking' | 'downloading' | 'error';
   message: string; progress: number; model: string; available: boolean; screenAllowed: boolean;

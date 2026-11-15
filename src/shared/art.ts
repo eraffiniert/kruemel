@@ -68,7 +68,7 @@ function painter(grid: PixelGrid) {
 export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appearance = { palette: 'biscuit', hat: 'leaf', stage: 0 }): PixelGrid {
   frame=Math.max(0,Math.floor(frame))%8;
   const perching=pose==='perch'||pose==='read-seated'||pose==='recline';
-  const mapped: Pose = perching?'idle':pose === 'run' ? 'walk' : ['climb', 'think', 'proud', 'look', 'wave', 'stretch', 'cook', 'knead', 'reach'].includes(pose)||isDancePose(pose) ? 'idle'
+  const mapped: Pose = perching?'idle':pose === 'run' ? 'walk' : ['climb', 'think', 'proud', 'look', 'wave', 'stretch', 'cook', 'knead', 'reach', 'wash', 'dry', 'toothbrush', 'bathe', 'toilet', 'flush', 'carry', 'pour', 'brush', 'vinyl'].includes(pose)||isDancePose(pose) ? 'idle'
     : ['fall', 'held'].includes(pose) ? 'held' : ['yawn', 'sneeze'].includes(pose) ? 'happy'
     : ['sit', 'roll', 'perch','read-seated'].includes(pose) ? 'eat' : pose === 'sad' || pose === 'annoyed' ? 'sulk' : pose === 'love' ? 'happy' : ['land','eat','throw','hang', 'glide', 'read', 'drink', 'type', 'guitar', 'paint'].includes(pose) ? 'idle' : pose;
   const squish = ['sit', 'roll'].includes(pose);
@@ -160,7 +160,7 @@ export function characterGrid(pose: Pose = 'idle', frame = 0, appearance: Appear
   }
   if (pose === 'drink') {const lift=[0,0,1,3,3,2,1,0][frame],mx=29-lift;box(mx,28-lift,7,6,'#abc8c2');box(mx+6,29-lift,3,3,ink);box(mx+1,27-lift,5,1,'#604c3e');box(mx+1,28-lift,1,3,'#dce6cf');box(mx-2,31-lift,3,3,colors.body);if(frame<3)box(mx+2,24-frame,1,2,'#d3dbce');}
   if (pose === 'type') { box(12, 31, 24, 4, '#778b91'); for (let x = 15; x < 34; x += 4) box(x, 32, 2, 1, '#d1d4be');const left=[0,1,0,0,0,0,1,0][frame],right=[0,0,0,1,0,1,0,0][frame];box(15,29+left,6,3,ink);box(16,29+left,4,2,colors.body);box(26,29+right,6,3,ink);box(27,29+right,4,2,colors.body); }
-  if(pose==='paint'){box(28,30,8,5,'#b68c65');box(29,30,2,2,'#8fae83');box(32,32,2,2,'#c78178');box(15,25-frame%2,2,9,ink);box(14,24-frame%2,4,3,'#d7af75');box(15,24-frame%2,2,2,'#8fae83');}
+  if(pose==='paint'){box(12,30,8,5,'#b68c65');box(13,30,2,2,'#8fae83');box(16,32,2,2,'#c78178');for(let i=0;i<11;i++)box(33+i,27-Math.round(i*.7)+frame%2,2,2,ink);box(43,19+frame%2,4,3,'#d7af75');box(44,19+frame%2,2,2,'#8fae83');box(32,27,5,3,colors.body);}
   if (pose === 'guitar') { box(29, 23, 2, 10, '#80654c'); box(23, 29, 10, 6, '#c49356'); box(26, 30, 3, 3, '#564a3d'); box(24, 31 + frame % 2, 10, 1, '#ecd49f'); }
   if (pose === 'sneeze') {
     box(26, 27, 8, 3, ink); box(27, 27, 6, 2, colors.body);

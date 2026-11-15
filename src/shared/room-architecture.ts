@@ -1,3 +1,4 @@
+import { paintSurfaces } from './surface-art.ts';
 import { gardenGrid } from './garden-art.ts';
 import { utilityRoomGrid } from './household-art.ts';
 import { ROOM_HEIGHT, ROOM_WIDTH } from '../core/house.ts';
@@ -28,5 +29,5 @@ export function expandedZoneGrid(house:HouseState,zone:Exclude<HouseZone,'home'>
   for(const x of[17,33]){box(x,105,3,31,wood);box(x+1,106,1,28,edge);}for(let y=111;y<134;y+=7){box(20,y,13,2,wood);box(20,y,13,1,edge);}box(9,134,34,2,edge);
   for(const f of house.furniture)if(f.kind==='lamp'||f.kind==='fireplace')lamps.push(f.x);
  }
- box(0,h-5,w,5,ink);box(2,h-5,w-4,2,edge);return grid;
+ box(0,h-5,w,5,ink);box(2,h-5,w-4,2,edge);return paintSurfaces(grid,house,zone);
 }

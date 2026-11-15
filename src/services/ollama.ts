@@ -1,4 +1,4 @@
-import { validHomePlan, homeObjects, naturalHomeSpeech, contradictsHome, contradictsHomePlan } from '../core/home-context.ts';
+import { validHomePlan, homeObjects, homePlanIds, naturalHomeSpeech, contradictsHome, contradictsHomePlan } from '../core/home-context.ts';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -15,6 +15,7 @@ export const MODELS = [MODEL, TEXT_MODEL] as const;
 export const MODEL_LABEL = 'Qwen3-VL 2B · Llama 3.2 3B';
 const KEEP_ALIVE = '45s';
 const ENDPOINT = 'http://127.0.0.1:11438';
+const ROUTINES:Record<string,string>={'Tee und Lesen':'tea-reading','Malen':'painting','Pflanzen pflegen':'plant-care','Möhrchen versorgen':'rabbit-care','Plattenabend':'record-night','Abendroutine':'bedtime'};
 export interface OllamaOptions { executable: string; models: string; bundledModels?: string; data: string; preload?: boolean; status(value: Partial<AIStatus>): void }
 export class OllamaClient {
   private child: ChildProcess | null = null;
@@ -156,16 +157,19 @@ export class OllamaClient {
   }
   private async textReply(reason:string,state:PetState,context:string,plan:boolean,controller:AbortController):Promise<{reply:string;emotion:Emotion;intent:AIIntent;objectId?:string|null}>{
     await this.useModel(TEXT_MODEL,controller.signal);controller.signal.throwIfAborted();
-    const homePlanRequired=plan&&state.settings.aiAgency&&state.room.inside&&state.room.action==='wander'&&homeObjects(state).length>0;
+    const ids=plan?homePlanIds(state):[],routines=Object.keys(ROUTINES).filter(name=>ids.includes('daily:'+ROUTINES[name]));
+    const homePlanRequired=plan&&state.settings.aiAgency&&state.room.inside&&!state.room.routine&&state.room.action==='wander'&&ids.length>0;
     const result=await this.json('/api/chat',{method:'POST',signal:controller.signal,body:JSON.stringify({
-      model:TEXT_MODEL,stream:false,think:false,keep_alive:KEEP_ALIVE,...(plan?{format:{...PLAN_SCHEMA,properties:{...PLAN_SCHEMA.properties,objectId:{type:'string',enum:[...(homePlanRequired?[]:['']),...(state.room.inside?homeObjects(state).map(f=>f.id):[])]}},required:[...PLAN_SCHEMA.required,'objectId']}}:{}),
+      model:TEXT_MODEL,stream:false,think:false,keep_alive:KEEP_ALIVE,...(plan?{format:{...PLAN_SCHEMA,properties:{routine:{type:'string',enum:['Keine',...routines]},...PLAN_SCHEMA.properties,objectId:{type:'string',enum:['',...ids]}},required:['routine',...PLAN_SCHEMA.required,'objectId']}}:{}),
       options:{num_ctx:4096,num_predict:128,temperature:.4,repeat_penalty:1.12},
-      messages:[{role:'system',content:persona(state,false,/Erinner|Fortschritt|Beobacht/i.test(reason),false,reason,/Schlaf|müde|gute Nacht|wach|begrüß|Morgen|Zeit|Uhr/i.test(reason))+(plan?' Gib JSON mit reply, emotion, intent und objectId aus. reply ist dein natürlicher gesprochener Satz; dort niemals eine ID oder das Wort Objekt nennen. Wenn du zuhause ein Möbel benutzen möchtest, steht dessen ID ausschließlich im Feld objectId. Sonst objectId als leere Zeichenkette. Wähle keine neue Handlung während einer tatsächlich laufenden Handlung.':' Gib nur deinen gesprochenen Satz aus.')+(homePlanRequired?' Du bist gerade frei. Wähle für objectId eine der erlaubten Möbel-IDs für dein nächstes kleines Vorhaben; der gesprochene Satz bleibt beim aktuellen Anlass.':'')},
+      messages:[{role:'system',content:persona(state,false,/Erinner|Fortschritt|Beobacht|abgeschlossen|Ablauf|Ritual/i.test(reason),false,reason,/Schlaf|müde|gute Nacht|wach|begrüß|Morgen|Zeit|Uhr/i.test(reason))+(plan?' Gib JSON mit reply, emotion, intent und objectId aus. reply ist dein natürlicher gesprochener Satz; dort niemals eine ID oder das Wort Objekt nennen. Wenn du zuhause ein Möbel benutzen möchtest, steht dessen ID ausschließlich im Feld objectId. Sonst objectId als leere Zeichenkette. Wähle keine neue Handlung während einer tatsächlich laufenden Handlung.':' Gib nur deinen gesprochenen Satz aus.')+(homePlanRequired?' Du bist gerade frei. Wähle ein erlaubtes Alltagsvorhaben oder ein Möbel für deine nächste kleine Beschäftigung; der gesprochene Satz bleibt beim aktuellen Anlass.':'')},
+        ...(plan?[{role:'system',content:'Gib auch routine aus: '+(routines.length?'Für einen zusammenhängenden Ablauf wähle einen dieser genauen Namen: '+routines.join(', ')+'. Dann objectId leer lassen. Malen bedeutet ein eigenes Bild malen; ein Wandbild nur anschauen ist kein Malen. Für einen einzelnen Möbelgegenstand routine="Keine" und seine erlaubte objectId wählen.':'routine="Keine"; kein neues Alltagsvorhaben wählen.')+(homePlanRequired?' Du bist frei: Wähle ein passendes Vorhaben oder ein Möbel.':'')+' Dein gesprochener Satz muss zum gewählten Vorhaben passen; keine technischen IDs aussprechen.'}]:[]),
         {role:'user',content:reason.slice(0,500)+(context&&(plan||/Bild|Fenster|Beobachtung/i.test(reason))?' Letzte freigegebene Bildbeobachtung als Kontext: '+context.slice(0,150):'')+' Antworte mir direkt, erzähle nicht über mich. Höchstens 18 Wörter.'}]
     })},35_000);
     const raw=String(result.message?.content??'');let v:Record<string,unknown>={};if(plan){try{v=JSON.parse(raw);}catch{}}
     const reply=naturalHomeSpeech(modelReplyText(raw),state);if(!reply)throw new Error('Krümels Gedanke ist gerade vorbeigehuscht.');
-    return{reply,objectId:validHomePlan(state,v.objectId),emotion:['curious','amused','surprised','calm','puzzled'].includes(String(v.emotion))?v.emotion as Emotion:'curious',intent:['watch','approach','sit','celebrate','rest','ignore'].includes(String(v.intent))?v.intent as AIIntent:'watch'};
+    const routine=typeof v.routine==='string'&&routines.includes(v.routine)?'daily:'+ROUTINES[v.routine]:null;
+    return{reply,objectId:validHomePlan(state,routine??v.objectId),emotion:['curious','amused','surprised','calm','puzzled'].includes(String(v.emotion))?v.emotion as Emotion:'curious',intent:['watch','approach','sit','celebrate','rest','ignore'].includes(String(v.intent))?v.intent as AIIntent:'watch'};
   }
   async remark(reason: string, state: PetState, context = '', plan = false): Promise<{ reply: string; emotion: Emotion; intent: AIIntent;objectId?:string|null }> {
     const operation = ++this.operation; this.activeKind = 'ambient'; await this.readyFor(operation);

@@ -1,6 +1,8 @@
+import { availableDaily, dailyPlan, DAILY_KINDS, DAILY_NAMES } from './core/daily-life.ts';
+import { finishDaily, dailyFact } from './core/daily-memory.ts';
 import type { AppLayout } from './shared/types.ts';
 import { WeatherService, searchPlaces } from './services/weather.ts';
-import { coarse, restoreWeather } from './core/weather.ts';
+import { coarse, restoreWeather, activeWeather, daylight } from './core/weather.ts';
 import { weatherProfile, WEATHER_NAMES } from './core/weather-effects.ts';
 import { zoneHouse, furnitureInfo } from './core/house.ts';
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, net, powerMonitor, protocol, screen, session, shell, systemPreferences, Tray } from 'electron';
@@ -33,7 +35,7 @@ import { emptyMusic, parseMusicFrame } from './core/music.ts';
 import { beginAutomaticRest, finishSystemRest, IDLE_SLEEP_SECONDS, recoverRest } from './core/rest.ts';
 import type { PlaygroundProp } from './shared/types.ts';
 import type { AvatarPresence } from './shared/types.ts';
-import type { Activity, AIStatus, Attention, CookieDrop, GameResult, HitReport, NativeFrame, Need, PetCommand, PetState, Rect, Settings, World, MusicFrame } from './shared/types.ts';
+import type { Activity, AIStatus, Attention, CookieDrop, GameResult, HitReport, NativeFrame, Need, PetCommand, PetState, Rect, Settings, World, MusicFrame, RoomAction } from './shared/types.ts';
 
 const root = path.resolve(__dirname, '..');
 const dataDirectory = process.env.KRUEMEL_DATA_DIR ?? (app.isPackaged ? app.getPath('userData') : path.resolve(root, '../../work/kruemel-data'));
@@ -108,7 +110,7 @@ function sendState() {
   const old=milestoneState;
   if(old){
     if(levelInfo(state.xp).stage>levelInfo(old.xp).stage){const tier=levelInfo(state.xp).stage;state=albumEntry(state,'house-upgrade',`Zuhause, Stufe ${tier+1}`,`Mit seiner neuen Entwicklungsstufe hat Krümels Haus neue Architektur bekommen.`,Date.now(),undefined,{activity:'upgrade',family:`house-tier:${tier}`});overlay?.webContents.send('pet:intent','house-upgrade');}
-    if(JSON.stringify([state.house.furniture,state.house.rooms,state.house.wallpaper,state.house.floor,state.house.furnitureStyle])!==JSON.stringify([old.house.furniture,old.house.rooms,old.house.wallpaper,old.house.floor,old.house.furnitureStyle])){
+    if(JSON.stringify([state.house.furniture,state.house.rooms,state.house.wallpaper,state.house.floor,state.house.furnitureStyle,state.house.surfaces])!==JSON.stringify([old.house.furniture,old.house.rooms,old.house.wallpaper,old.house.floor,old.house.furnitureStyle,old.house.surfaces])){
       const zones=(['home','attic','garden','kitchen','bathroom']as const).filter(z=>JSON.stringify(zoneHouse(old.house,z).furniture)!==JSON.stringify(zoneHouse(state.house,z).furniture));
       for(const zone of zones.length?zones:[state.room.zone??'home']as const){const count=zoneHouse(state.house,zone).furniture.length;state=albumEntry(state,'home',`${ZONE_NAMES[zone]} neu eingerichtet`,`${count} Möbel und Lieblingsstücke haben in ${ZONE_NAMES[zone]} ihren Platz.`,Date.now(),undefined,{activity:'arrange',zone,family:`room:${zone}`,replace:true});}
     }
@@ -349,11 +351,17 @@ function attachIPC() {
   ipcMain.handle('pet:frame-memory',(event,id:unknown)=>{if(!trusted(event.sender)||!(id===null||typeof id==='string'&&state.life.album.some(a=>a.id===id)))return;state={...state,life:{...state.life,framed:id as string|null}};sendState();save();});
   ipcMain.handle('pet:forget-album',(event,id:unknown)=>{if(!trusted(event.sender)||id!==undefined&&typeof id!=='string')return;state=forgetAlbum(state,id as string|undefined);sendState();save();});
   ipcMain.handle('pet:recall-album',async(event,id:unknown)=>{if(!trusted(event.sender)||typeof id!=='string'||!state.settings.memoryEnabled)return'';const entry=state.life.album.find(a=>a.id===id);if(!entry)return'';if(awareness.active&&awareness.active!=='vision')throw new Error('Ein kleiner Gedanke läuft noch. Versuch es gleich noch einmal.');return await awareness.remark('Erinnere dich an euer gemeinsames Erlebnis und sprich deinen Menschen liebevoll und konkret darauf an. Gespeicherte Tatsache: '+entry.caption,'Weißt du noch? '+entry.caption,'chat',{context:false})??'';});
-  const lastEvents=new Map<string,number>();
+  const lastEvents=new Map<string,number>();let dailyReceipt:{token:string;kind:typeof DAILY_KINDS[number];at:number;items:string[];actions:RoomAction[];seed:number;paintItem?:string;zone?:'home'|'attic'|'garden'|'kitchen'|'bathroom'}|null=null;
   ipcMain.on('pet:life-event',(event,value:unknown)=>{
     if(event.sender!==overlay?.webContents||!value||typeof value!=='object'||state.paused||state.focused||locked||suspended)return;
     const v=value as {kind:string;detail:string},now=Date.now(),key=`${v.kind}:${String(v.detail).slice(0,64)}`;
     if(now-(lastEvents.get(key)??0)<30_000)return;
+    if(v.kind==='daily-start'){
+      const [kind,token,seed,targetId]=String(v.detail).split('|');if(!activity.insideHouse||!DAILY_KINDS.includes(kind as typeof DAILY_KINDS[number])||!token||!/^[a-f0-9-]{36}$/.test(token)||!availableDaily(state.house,{rain:!!state.weather&&(state.weather.rain>0||state.weather.snow>0)}).includes(kind as typeof DAILY_KINDS[number]))return;
+      const weatherNow=activeWeather(state.settings,state.weather),plan=dailyPlan(kind as typeof DAILY_KINDS[number],state.house,{rain:!!weatherNow&&(weatherNow.rain>0||weatherNow.snow>0),night:daylight(weatherNow,currentClock().night)<.3,targetId});
+      dailyReceipt={token,kind:kind as typeof DAILY_KINDS[number],at:now,items:plan.map(s=>s.id),actions:plan.map(s=>s.action),seed:Math.max(0,Math.min(100000,Number(seed)||0)),paintItem:plan.find(s=>s.action==='paint')?.id,zone:plan.find(s=>s.action===({'tea-reading':'read',painting:'paint','plant-care':'water','rabbit-care':'rabbit-play','record-night':'listen',bedtime:'bed'}as Record<string,string>)[kind])?.zone};return;
+    }
+    if(v.kind==='daily-cancel'){if(dailyReceipt?.token===v.detail)dailyReceipt=null;return;}
     if(v.kind==='visit'&&['home','attic','garden','kitchen','bathroom'].includes(v.detail)&&activity.insideHouse&&activity.roomZone===v.detail&&state.settings.memoryEnabled){
       const zone=v.detail as keyof typeof ZONE_NAMES,text=`Unser erster gemeinsamer Besuch: ${ZONE_NAMES[zone]}.`;
       if(!state.life.routines[zone]){const memory=remember(state.memory,'shared',text,now),id=memory.records.find(r=>r.text===text)?.id;state=albumEntry({...state,memory},'home',`Zum ersten Mal: ${ZONE_NAMES[zone]}`,text,now,id,{activity:'first-visit',zone,family:`first:${zone}`});}
@@ -362,7 +370,17 @@ function attachIPC() {
     const rabbitScenes:Record<string,string>={cuddle:'Du und Möhrchen kuschelt gerade friedlich nebeneinander.',slippers:'Möhrchen hat deinen Hausschuh weggeschoben. Du holst ihn zurück.',seat:'Möhrchen sitzt auf deinem Lieblingsplatz. Du lockst ihn freundlich mit einer Karotte.',brush:'Möhrchen hat deinen Pinsel gemopst. Du tauschst mit ihm eine Karotte gegen den Pinsel.',chase:'Du und Möhrchen spielen gerade eine kleine freundliche Verfolgungsjagd.'};
     const rabbitMemories:Record<string,string>={cuddle:'Krümel und Möhrchen haben eine gemeinsame Kuschelpause gemacht.',slippers:'Möhrchen hat Krümels Hausschuh versteckt. Krümel hat ihn zurückgeholt.',seat:'Möhrchen hat Krümels Lieblingsplatz besetzt und ihn gegen eine Karotte getauscht.',brush:'Krümel hat Möhrchen eine Karotte für seinen gemopsten Pinsel angeboten.',chase:'Krümel und Möhrchen haben zusammen eine kleine Verfolgungsjagd gespielt.'};
     let reason='',fallback='';
-    if(v.kind==='parcours'&&state.playground.some(p=>p.id===v.detail)&&!activity.insideHouse){
+    if(v.kind==='daily-complete'){
+      const [kind,token,subject,place]=String(v.detail).split('|'),receipt=dailyReceipt;if(!receipt||receipt.kind!==kind||receipt.token!==token||!activity.insideHouse||now-receipt.at<5000||now-receipt.at>360000)return;
+      dailyReceipt=null;const all=[state.house.furniture,...Object.values(state.house.rooms??{})].flat();if(receipt.items.some(id=>!all.some(f=>f.id===id)))return;
+      const motif=['nature','animal','art','food','other'].includes(subject)?subject as 'nature'|'animal'|'art'|'food'|'other':'nature';
+      state=finishDaily(state,receipt.kind,{subject:motif,seed:receipt.seed,place:all.some(f=>f.id===place)?place:undefined,paintItem:receipt.paintItem,zone:receipt.zone,actions:receipt.actions},now);
+      reason=dailyFact(receipt.kind,receipt.actions)+' Kommentiere nur diesen tatsächlich abgeschlossenen Ablauf mit einem kurzen persönlichen Satz.';fallback=({ 'tea-reading':'Das Buch hat jetzt einen warmen Beigeschmack.',painting:'Kunst fertig. Pfoten wieder vorzeigbar.','plant-care':'Heute gab es Wasser statt guter Ratschläge.','rabbit-care':'Flausch versorgt. Verhandlungen erfolgreich.','record-night':'Die Platte ruht. Meine Füße diskutieren noch.',bedtime:'Alles erledigt. Die Träume dürfen jetzt übernehmen.'})[receipt.kind];
+    }
+    else if(v.kind==='hygiene'&&activity.insideHouse){const [zone,id,kind]=String(v.detail).split(':');if(zone!==activity.roomZone||!['bathroom','bath'].includes(kind)||!zoneHouse(state.house,zone as keyof typeof ZONE_NAMES).furniture.some(f=>f.id===id&&f.kind===(kind==='bath'?'bath':'toilet')))return;
+      reason=kind==='bath'?'Du hast gerade gebadet, dich abgetrocknet und das Wasser abgelassen.':'Du warst gerade auf der Toilette und hast gespült.'+(zoneHouse(state.house,zone as keyof typeof ZONE_NAMES).furniture.some(f=>f.kind==='sink')?' Danach hast du die Hände gewaschen und abgetrocknet.':'');fallback=kind==='bath'?'Ein Schaumberg später: frisch gekleckst.':'Porzellanprojekt abgeschlossen. Pfoten sauber.';
+    }
+    else     if(v.kind==='parcours'&&state.playground.some(p=>p.id===v.detail)&&!activity.insideHouse){
       const kind=state.playground.find(p=>p.id===v.detail)!.kind,detail=kind==='swing'?'Auf der eigenen Schaukel hin und her geschaukelt.':kind==='slide'?'Die Leiter hochgeklettert und die Rutsche heruntergesaust.':kind==='carousel'?'Eine Runde auf dem kleinen Karussell gedreht.':'Den selbst gebauten Desktop-Parcours ausprobiert.';
       state=albumEntry({...state,joy:Math.min(100,state.joy+2),life:{...state.life,playgroundRuns:state.life.playgroundRuns+1}},'parcours',kind==='swing'?'Eine Runde auf der Schaukel':kind==='slide'?'Abfahrt auf der Rutsche':kind==='carousel'?'Klecks im Kreis':'Mein kleiner Spielplatz',detail,now,undefined,{activity:kind,family:`playground:${kind}`});reason='Du hast gerade diese Beschäftigung auf deinem Desktop-Spielplatz beendet: '+detail+' Freue dich kurz mit deinem Menschen.';fallback=kind==='swing'?'Wolken gucken mit Anlauf.':kind==='slide'?'Würde oben abgegeben. Unten wieder eingesammelt.':kind==='carousel'?'Die Welt dreht sich heute ausnahmsweise um mich.':'Diese Landung war natürlich exakt so geplant.';
     }
@@ -420,8 +438,8 @@ function attachIPC() {
     const candidate = value as Activity;
     if (typeof candidate.mode !== 'string' || !Number.isFinite(candidate.x) || !Number.isFinite(candidate.y) || typeof candidate.insideHouse !== 'boolean') return;
     activity = candidate; home?.webContents.send('pet:activity', activity);
-    state.room = { inside: candidate.insideHouse, zone:['home','attic','garden','kitchen','bathroom'].includes(String(candidate.roomZone))?candidate.roomZone:'home',x: Number.isFinite(candidate.roomX) ? Math.max(15, Math.min(ROOM_WIDTH-15, candidate.roomX!)) : state.room.x,
-      action: ['wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch','fetch-food','cook','eat-meal','eat-snack','wash','toilet','bathe','mirror','switch','flush'].includes(String(candidate.roomAction)) ? candidate.roomAction! : 'wander' };
+    state.room = { ...(([...DAILY_KINDS,'morning']as string[]).includes(candidate.routine??'')?{routine:candidate.routine}:{}),inside: candidate.insideHouse, zone:['home','attic','garden','kitchen','bathroom'].includes(String(candidate.roomZone))?candidate.roomZone:'home',x: Number.isFinite(candidate.roomX) ? Math.max(15, Math.min(ROOM_WIDTH-15, candidate.roomX!)) : state.room.x,
+      action: ['collect','fill','brew','pour','dry','toothbrush','brush','inspect','dress','undress','vinyl-load','vinyl-unload','paint-clean','bath-fill','bath-enter','bath-exit','bath-drain','wander', 'bed', 'read', 'admire', 'water', 'sit', 'drink', 'feed-fish', 'type', 'watch-tv', 'listen', 'warm', 'guitar', 'rabbit-feed', 'rabbit-play', 'paint', 'play-toy', 'stretch','fetch-food','cook','eat-meal','eat-snack','wash','toilet','bathe','mirror','switch','flush'].includes(String(candidate.roomAction)) ? candidate.roomAction! : 'wander' };
   });
   ipcMain.on('pet:move-cookie', (event, value: unknown) => {
     if (event.sender !== overlay?.webContents || !value || typeof value !== 'object') return;

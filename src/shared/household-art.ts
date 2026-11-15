@@ -1,3 +1,4 @@
+import { paintSurfaces } from './surface-art.ts';
 import { paintDoors } from './door-art.ts';
 import { roomBounds } from '../core/room-layout.ts';
 import type { FurnitureKind, HouseState, HouseZone } from './types.ts';
@@ -32,7 +33,7 @@ export function householdGrid(kind:FurnitureKind,design:string,variant:number,ph
   if(design==='shower'){
    frame(1,0,w-2,h-3,'#c0d1c4');frame(4,4,w-8,h-11,'#8faeac');box(w/2,3,2,14,'#617f7d');box(w/2-5,14,11,2,light);box(w/2+7,24,1,5,edge);box(3,h-6,w-6,3,light);for(let y=18;y<h-9;y+=6)box(8+(phase%3),y,1,2,'#c7e0d5');
   }else{
-   frame(2,8,w-4,15,enamel);frame(0,6,w,7,light);frame(4,7,w-8,4,'#83b6bd');for(let x=7;x<w-5;x+=7){box(x,7,4,2,'#e9eee0');box(x+1,6,2,1,light);}box(5,22,4,5,ink);box(w-9,22,4,5,ink);box(w-7,1,2,7,'#849e99');box(w-12,0,7,2,edge);box(4,16,w-8,1,'#e1dfc6');
+   frame(2,8,w-4,15,enamel);frame(0,6,w,7,light);frame(4,7,w-8,4,'#83b6bd');if(phase>0)for(let x=7;x<w-5;x+=7){box(x,7,4,2,'#e9eee0');box(x+1,6,2,1,light);}box(5,22,4,5,ink);box(w-9,22,4,5,ink);box(w-7,1,2,7,'#849e99');box(w-12,0,7,2,edge);box(4,16,w-8,1,'#e1dfc6');
   }
  }else{
   frame(1,1,w-2,4,wood);box(3,5,2,4,ink);box(w-5,5,2,4,ink);frame(4,4,w-8,h-6,enamel);box(6,5,2,h-9,light);box(5,h-7,w-10,2,'#91a99b');for(let x=6;x<w-6;x+=3)box(x,h-3,1,2,edge);
@@ -55,6 +56,21 @@ export function householdGrid(kind:FurnitureKind,design:string,variant:number,ph
  }else if(kind==='towel'&&design==='rack'){
   clear();for(const xx of[2,w-4]){box(xx,1,2,h-1,wood);box(xx,1,1,h-2,edge);}for(const yy of[5,14,h-2]){frame(0,yy,w,3,wood);box(1,yy,w-2,1,edge);}for(const xx of[5,12,19]){oval(xx,3,3,3,enamel);box(xx-1,2,2,2,light);}frame(7,9,11,h-10,enamel);box(8,10,2,h-13,light);box(8,h-5,9,2,'#91a99b');for(let xx=8;xx<18;xx+=3)box(xx,h-2,1,2,edge);
  }
+ if(kind==='sink'&&design==='vanity'){
+  clear();frame(1,14,w-2,h-17,wood);frame(0,10,w,6,light);frame(4,11,17,4,'#8eaaa6');box(10,4,2,8,'#7e9891');box(9,3,7,2,edge);box(16,5,2,2,'#c5d7c7');frame(w-10,4,7,7,enamel);for(const xx of[w-8,w-5]){box(xx,0,1,6,xx===w-8?'#8aaeb0':'#c58e7c');box(xx-1,0,3,2,light);}frame(4,18,w-8,6,edge);box(w/2-2,20,4,1,ink);feet();
+ }else if(kind==='counter'&&design==='wall-cabinet'){
+  clear();frame(0,0,w,h,wood);frame(3,3,w-6,h-7,edge);frame(5,5,w-10,h-11,'#677463');for(let i=0;i<3;i++){frame(7+i*6,9,4,9,['#c3b58a','#a6bbb0','#d0a082'][i]);box(7+i*6,8,4,2,light);}box(3,h-5,w-6,2,wood);box(w-6,12,2,3,ink);box(2,1,w-4,1,light);
+ }else if(kind==='mirror'&&design==='medicine'){
+  clear();frame(1,0,w-2,h-2,wood);frame(4,3,w-8,h-8,'#9eb8b1');box(6,5,2,h-13,'#e2e9d4');box(9,5,1,7,light);box(w-7,14,2,4,ink);frame(0,h-3,w,3,edge);box(6,h-6,4,3,enamel);box(w-11,h-7,3,4,'#c6ac82');
+ }else if(kind==='bath'&&design==='clawfoot'){
+  clear();oval(w/2,15,w/2-2,9,ink);oval(w/2,14,w/2-3,8,enamel);oval(w/2,10,w/2-1,4,light);oval(w/2,10,w/2-4,2,'#a5c6c3');for(const xx of[5,w-9]){box(xx,22,3,6,edge);box(xx-1,27,5,2,ink);box(xx,27,3,1,edge);}box(w-9,1,2,8,'#91a79c');box(w-15,0,8,2,edge);box(7,17,w-14,1,light);
+ }
+ if(kind==='toilet'){
+  const row=design==='vintage'?18:15,p=Math.min(1,phase/8),cover=Math.max(1,Math.round((1-p)*(w-9))),y=row-Math.round(p*8);
+  if(p<1){frame(Math.round(w/2-cover/2),y,cover,3,light);box(Math.round(w/2-cover/2)+1,y+1,Math.max(1,cover-2),1,enamel);}else{frame(Math.round(w/2-4),row-9,9,6,light);box(Math.round(w/2-3),row-8,7,3,enamel);}
+ }
+ // Empty basins at rest; moving water and foam are separate bounded scene effects.
+ if(kind==='bath'&&design!=='shower'&&phase===0){const row=design==='clawfoot'?10:9;box(5,row,w-10,2,'#d7e0cf');}
  if(kind==='stove'&&phase>0){for(const xx of[5,w-9]){box(xx,2,5,1,phase%2?'#cf9866':'#e6b67c');box(xx+1,3,3,1,'#f3d6a2');}box(7,16,w-14,2,phase%2?'#ad885b':'#bd9b66');}
  return grid;
 }
@@ -72,6 +88,6 @@ export function utilityRoomGrid(house:HouseState,zone:'kitchen'|'bathroom',night
  for(const cx of[wx-3,wx+35]){box(cx,top+9,5,31,bath?'#c5d7c5':'#c39b87');box(cx+1,top+10,1,26,bath?'#eff0d9':'#ebc9a4');box(cx,top+32,5,2,'#d7be94');}
  if(!bath){box(x+51,top+9,45,3,'#997553');box(x+52,top+9,43,1,'#ddbc8c');for(let i=0;i<4;i++){box(x+57+i*9,top+13,1,3,'#715d48');box(x+55+i*9,top+16,5,5,['#879f83','#c29376','#b4c5af','#d1b278'][i]);box(x+56+i*9,top+16,3,1,'#ead9b5');}}
  else{box(x+56,top+10,32,2,'#a7baac');for(const cx of[x+61,x+76]){box(cx,top+12,7,17,'#f0e6cb');box(cx+1,top+13,1,14,'#d5d0b5');box(cx,top+25,7,2,'#a1b8a8');}}
- for(const xx of[x,r-4]){box(xx,top,4,b.height,'#786650');box(xx+1,top+4,1,b.height-10,'#d9bd93');}box(x,H-5,b.width,5,'#4d4b41');box(x+2,H-5,b.width-4,2,'#ddbd8e');box(x+3,H-2,b.width-6,1,'#957858');for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++)if(xx<x||xx>=r||yy<top)grid[yy][xx]=null;return doors?paintDoors(grid,zone,night):grid;
+ for(const xx of[x,r-4]){box(xx,top,4,b.height,'#786650');box(xx+1,top+4,1,b.height-10,'#d9bd93');}box(x,H-5,b.width,5,'#4d4b41');box(x+2,H-5,b.width-4,2,'#ddbd8e');box(x+3,H-2,b.width-6,1,'#957858');for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++)if(xx<x||xx>=r||yy<top)grid[yy][xx]=null;paintSurfaces(grid,house,zone);return doors?paintDoors(grid,zone,night):grid;
 }
 export const windowPanes=(zone:HouseZone)=>zone==='home'?[{x:177,y:40,width:14,height:13},{x:193,y:40,width:13,height:13},{x:177,y:55,width:14,height:12},{x:193,y:55,width:13,height:12}]:zone==='attic'?[{x:156,y:33,width:14,height:13},{x:173,y:33,width:15,height:13},{x:156,y:48,width:14,height:12},{x:173,y:48,width:15,height:12}]:zone==='garden'?[]:(()=>{const b=roomBounds(zone),x=b.x+b.width-51,y=b.y+13;return[{x,y,width:15,height:11},{x:x+17,y,width:15,height:11},{x,y:y+13,width:15,height:12},{x:x+17,y:y+13,width:15,height:12}];})();

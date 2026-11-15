@@ -265,7 +265,6 @@ function renderHouse() {
   $<HTMLInputElement>('day-night').checked = state.settings.dayNight;
   const time = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   for (const [id, value] of [['sleep-time', state.settings.sleepTime], ['wake-time', state.settings.wakeTime]] as const) if (document.activeElement !== $(id)) $<HTMLInputElement>(id).value = time(value);
-  $<HTMLSelectElement>('furniture-style').value=state.house.furnitureStyle??'country';
   const position=$<HTMLInputElement>('house-position-alltag');if(document.activeElement!==position)position.value=String(Math.round(state.settings.housePosition*100));
   $('rabbit-summary').textContent=`Möhrchen · Futter ${Math.round(state.rabbit.hunger)} % · Spiellaune ${Math.round(state.rabbit.joy)} % · Freundschaft ${Math.round(state.rabbit.bond)} %`;
 }
@@ -291,7 +290,6 @@ function renderClock(value: ClockStatus) {
   const awake = value.awakeUntil > Date.now() ? new Date(value.awakeUntil).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
   $('clock-detail').textContent = !state.settings.dayNight ? 'Du bestimmst gerade selbst, wann Krümel schlafen geht.' : awake && value.night ? `Heute noch bis ${awake} Uhr wach. Danach geht er wieder ins Bett.` : value.sleeping ? 'Es ist seine Nachtruhe. In der Hütte brennt ein kleines Licht.' : 'Gerade ist aktive Kleckszeit. Abends zieht er sich von selbst zurück.';
 }
-$('furniture-style').addEventListener('change',event=>void bridge.setHouse({...state.house,furnitureStyle:(event.target as HTMLSelectElement).value as PetState['house']['furnitureStyle']}));
 $('sounds').addEventListener('change',event=>void settings({sounds:(event.target as HTMLInputElement).checked}));
 $('music-dance').addEventListener('change',event=>{const enabled=(event.target as HTMLInputElement).checked;void settings({musicDance:enabled});if(enabled&&!world.permissions.capture)settingsUI.start();});
 $('sound-volume').addEventListener('input',event=>void settings({soundVolume:Number((event.target as HTMLInputElement).value)/100}));

@@ -1,3 +1,4 @@
+import { paintSurfaces } from './surface-art.ts';
 import { openFridgeGrid } from './fridge-art.ts';
 import { paintDoors } from './door-art.ts';
 import { finishFurniture } from './furniture-finish.ts';
@@ -47,7 +48,7 @@ export function roomGrid(house: HouseState, night: boolean,doors=true): PixelGri
   for(const x of[2,ROOM_WIDTH-4])for(let y=31;y<132;y+=18){box(x,y,1,7,'#c18e5d');box(x,y+2,1,2,'#edc890');}
   for(const x of[wx-3,wx+34]){for(let y=39;y<61;y+=6){box(x+3,y,1,4,'#a96e6c');box(x+2,y,1,3,'#e2b29a');}box(x+1,62,4,1,'#f0cf96');}
   box(wx+1,73,36,2,'#92714e');box(wx+2,73,34,1,'#d5b180');
-  return doors?paintDoors(grid,'home',night):grid;
+  paintSurfaces(grid,house,'home');return doors?paintDoors(grid,'home',night):grid;
 }
 function baseFurnitureGrid(kind: FurnitureKind, variant = 0, frameIndex = 0, night = false, hour = 12, minute = 0, style: HouseState['furnitureStyle'] = 'country',design='classic'): PixelGrid {
   const household=householdGrid(kind,design,variant,frameIndex,style);if(household)return household;
