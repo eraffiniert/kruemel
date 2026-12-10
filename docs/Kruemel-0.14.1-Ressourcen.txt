@@ -1,0 +1,39 @@
+Krümel 0.14.1 · Ressourcen
+13. November 2026
+
+Vergleich auf demselben Mac, nacheinander, drei Stichproben pro Version.
+Programmfenster plus geöffnete Wohnstube, ein Bewohner, KI/Musik/Wetter aus.
+Keine erzwungene Garbage Collection. Gemessen wurden die Physical Footprints
+aller Electron-Prozesse einschließlich GPU und beider Ansichten; native
+Helfer und KI-Modelle sind nicht Teil dieser Summe.
+
+- 0.14: Median 592.0 MiB.
+- 0.14.1: Median 582.1 MiB.
+- Differenz: -9.9 MiB.
+Das liegt im Bereich der beobachteten Schwankungen und ist kein belastbarer
+prozentualer Einsparnachweis. Auch GPU-Treiber-Caches schwanken zwischen Starts.
+
+Die erste Grafikfassung hatte in einer anderen Messreihe rund 55 MiB Mehrbedarf.
+Daraufhin wurden die Lichtkarten auf genau zwei wiederverwendete CPU-Pixelpuffer
+umgestellt: zusammen 288 KiB RGBA-Pixeldaten bei 256 × 144. Keine neuen Canvas-
+Zeichenlisten oder Cache-Texturen für jeden Beleuchtungszustand. Zusätzlicher
+Canvas-/GPU-Verwaltungsbedarf ist in der Messung enthalten, nicht in 288 KiB.
+Die fertige Grafik wird nur bei Licht- oder Raumänderungen neu hochgeladen.
+
+Die beiden vorhandenen Modelle bleiben unverändert. Höchstens eines wird
+geladen; kein zusätzliches Modell für Grafik, Licht, Vorhaben oder Laufwege.
+Die Messung oben gilt ausdrücklich ohne geladene KI, nicht für den gesamten
+Speicherbedarf bei laufender Bild- oder Sprachinferenz.
+
+Interne App-Geometrie: höchstens 360 besuchte Elemente, 12 nutzbare Kanten,
+kurze Frischegrenze und begrenztes Abfragebudget. Frühestens nach 2,2 Sekunden,
+auf einer inneren Kante häufiger. Eingaben verwerfen alte Geometrie sofort.
+Keine Texte, URLs, Eingaben, Bilder oder Laufweg-Geschichte werden gespeichert.
+Bei fehlender Berechtigung, unvollständiger Struktur oder Zeitüberschreitung
+werden keine inneren Kanten freigegeben. Im Haus und bei Ruhe/Fokus pausiert
+diese Erkennung. Weitere Grenzen für Möbel, Gedächtnis und Texturen bleiben.
+
+Der native Helfer wurde zusätzlich mit einem eigenen nicht zugänglichen
+Testprozess geprüft: sichere leere Antwort und anschließend beendet.
+Dessen einzelne Leerlauf-/Metadaten-Stichprobe lag bei 7617K.
+Das ist keine Messung während vollständiger Bild- und Audioverarbeitung.

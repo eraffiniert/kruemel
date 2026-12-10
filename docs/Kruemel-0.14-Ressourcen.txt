@@ -1,0 +1,50 @@
+Krümel 0.14.0 · Ressourcen und Messgrenzen
+13. November 2026
+
+Vergleich auf demselben Mac, nacheinander mit gleichem Testspielstand:
+Programmfenster und geöffnete Wohnstube, ein Bewohner, KI/Musik/Wetter aus.
+Drei Stichproben je Version; keine erzwungene Garbage Collection.
+- 0.13: Median 558.3 MiB.
+- 0.14: Median 555.9 MiB.
+Die Differenz von -2.4 MiB liegt in der normalen Schwankung.
+Daraus folgt keine belastbare prozentuale Ersparnis; die Erweiterung bleibt
+in diesem Ablauf praktisch auf dem bisherigen RAM-Niveau.
+Gezählt wurden die Physical Footprints von Electron-Hauptprozess, GPU,
+Hilfsprozess und beiden Ansichten. Native Helfer und Modelle sind separat.
+
+Im frisch entpackten signierten Paket, mit drei platzierten Spielgeräten,
+echtem eigenen Systemaudio, Hausansicht und Neustart, lag die höchste
+Electron-Summe der Stichproben bei 606.7 MiB. Das ist ein anderer,
+aktiverer Ablauf und kein direkter Vergleich mit der ruhigen Wohnstube.
+Der native Helfer lag im Bild-/Audiotest maximal bei 29.2 MiB.
+
+Die vorhandenen Modelle bleiben Qwen3-VL 2B Instruct Q4_K_M für Bilder und
+Llama 3.2 3B Instruct Q4_K_M für Sprache. Höchstens eines ist geladen.
+Kein neues Modell für Wetter, Licht, Vorhaben, Möbel, Hausentwicklung oder
+Spiele. Der aktuelle Texttest meldete 2.39 GiB zugewiesenen
+Modellspeicher über die Ollama-API. Diese Metal-/Modellangabe ist nicht mit
+dem Prozess-Physical-Footprint gleichzusetzen und wird nicht dazu addiert.
+Nach dem Test wurde entladen; der eigene Testserver wurde beendet.
+
+Gemessene Textreaktionen im lokalen Modelltest: erster Aufruf rund
+2.8 s, danach rund 0.8–1.1 s. Ein einzelner kalter Bilddurchlauf
+einschließlich Modellwechsel und Kommentar dauerte 8.1 s. Das ist keine
+Garantie für jeden Bildschirm. Im endgültigen Paket benötigte der eigene
+Bildtest 10,5 s. Blickbewegung, Wege und Animation laufen
+parallel und benötigen keine Modellantwort pro Bild.
+
+Grenzen und Sparmaßnahmen:
+- Nur der aktive Raum wird aufwendig gezeichnet.
+- Statisches Licht wird nur bei Änderungen neu aufgebaut.
+- Wetter: 45-Minuten-Cache, 8-s-Netzzeitlimit, Fehlerwiederholung nach 5 min.
+- Nur grobe Koordinaten, keine Standort- oder Wettergeschichte.
+- Bis zu 40 Möbel und 24 Möbelvorlieben pro Raum, 24 Albumseiten, 48 Erinnerungen.
+- Höchstens 900 kleine Pixeltexturen, begrenzte Wetterpartikel.
+- Kein Mikrofon, kein gespeichertes Audio, keine Cloud-KI.
+- Systemton: 16-kHz-Mono, kurze Energie- und Anschlaglisten.
+
+Der Beat-Test überbrückte drei Sekunden fehlende Bassdrum bei weiterlaufendem
+synthetischem gesangsähnlichem Ton und zusätzlichem Zwischenschlag. Tatsächliche
+Stille beendete den Tanz nach etwa zwei Sekunden. 120 und 90 BPM wurden am
+nativen Systemaudio erkannt. Die Tests verwenden eigene Töne, kein privates
+Streamingkonto. Es wurde kein Langzeit- oder Akkuverbrauchsversprechen abgeleitet.

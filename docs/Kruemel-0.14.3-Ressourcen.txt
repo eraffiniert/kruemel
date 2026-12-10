@@ -1,0 +1,61 @@
+Krümel 0.14.3 · Ressourcen
+14. November 2026
+
+Vergleich mit 0.14.2 auf demselben Mac, nacheinander, ohne erzwungenes GC.
+Beide Versionen: Programmfenster, aufgeklappter Garten im Einrichtungsmodus,
+starkes Gewitter mit 290 Regentropfen und 24 identische Album-Testdatensätze.
+KI, Systemaudio, Geräusche und selbstständiges Wandern sind ausgeschaltet.
+Das Album ist in beiden Versionen gefüllt; 0.14.3 zeigt die detaillierteren
+neuen Illustrationen, 0.14.2 seine bisherigen Motive.
+
+Je drei Stichproben; angegeben ist jeweils der Median der summierten Physical
+Footprints der Electron-Prozesse einschließlich GPU und beider Ansichten.
+Native Helfer und KI-Modelle sind in dieser Summe nicht enthalten. Geteilte
+Treiber-/Systemseiten können in mehreren Prozessen zählen; die Summe ist keine
+Messung eindeutig zugeordneter physischer Seiten des gesamten Macs.
+
+Szene                          0.14.2      0.14.3      Differenz
+Hauskonfiguration + Gewitter   627,0 MiB   515,4 MiB   −111,6 MiB (−17,8 %)
+Album mit 24 sichtbaren Karten 590,9 MiB   524,7 MiB    −66,2 MiB (−11,2 %)
+Nach Rückkehr zur Konfiguration
+                              582,2 MiB   519,0 MiB    −63,3 MiB (−10,9 %)
+
+Die Mediane der aufsummierten Electron-CPU-Werte lagen bei etwa 1,19–1,28 %
+in 0.14.2 und 1,27–1,37 % in 0.14.3 (getAppMetrics; 100 % = ein CPU-Kern).
+Daraus folgt keine belegte CPU-Einsparung. Die Messung ist ein kurzer Vergleich
+dieser konkreten Szenen, kein Langzeittest und keine feste Speicherobergrenze.
+Fenstergröße, Grafiktreiber, Cachezustand und andere Programme beeinflussen sie.
+
+Die JavaScript-Heaps der beiden Ansichten in den mittleren Stichproben:
+0.14.2: zusammen etwa 14,0–17,3 MiB; 0.14.3: etwa 20,6–23,2 MiB.
+Die detailliertere Darstellung braucht etwas mehr JS-Arbeitsspeicher, während
+weniger behaltene Canvas-Zeichenlisten und die entfallene Vorschau die gemessene
+gesamte Prozessbelegung senken. Die beiden Werte sind verschiedene Messgrößen.
+
+Was konkret begrenzt bleibt
+- 320 wiederverwendete Wetterpartikel; 290 bei starkem Regen im Test.
+- Eine vorhandene 144-KiB-Wetterkarte mit 36-KiB-Maske und zwei 144-KiB-Lichtkarten.
+- Höchstens 24 Albumkarten, jede Zeichnung 192 × 120 Pixel, statisch.
+- Höchstens 48 Gedächtnisnotizen; persönliche Notizen werden bevorzugt behalten.
+- Keine gespeicherten Bildschirmfotos oder Bilddateien im Album-Spielstand.
+- Höchstens vier passende Möbel-Metadaten je neuer Hauszeichnung.
+- Verlassene Albumansichten behalten keine Karten-Canvases.
+- Das Wandbild wird nur beim Wechsel seiner Metadaten neu berechnet. Im Test
+  blieb der Zeichenzähler über mehrere Aktualisierungen gleich und stieg beim
+  Wechsel des ausgewählten Bildes genau einmal.
+- Größere Pixelgrafiken erhalten einen CPU-Bitmap-Puffer statt Tausender
+  einzelner dauerhaft behaltener Canvas-Zeichenbefehle.
+- Tanzentscheidungen nur zum Beginn einer neuen Figur, ohne Modellaufruf
+  pro Beat oder Frame und ohne wachsende Bewegungsgeschichte.
+
+Unveränderte KI
+Qwen3-VL 2B Q4 für Bilder, Llama 3.2 3B Q4 für Sprache; maximal ein gleichzeitig
+geladenes Modell. Beide Modelle bleiben im Paket (zusammen rund 3,95 GB Gewichte).
+Diese Version verändert weder Modellgrößen noch Inferenzregeln. Die obigen
+Einsparungen betreffen die Oberfläche und Grafik, nicht den Modell-Arbeitsspeicher.
+Es wurde hier kein neuer Modell-Benchmark durchgeführt und keine schnellere
+Bild- oder Textinferenz behauptet. Wetterabruf und Standort-Cache bleiben gleich.
+
+Messrohwerte: work/qa-v0143/resources.json. Alle Tests nutzen eigene Datenordner;
+persönlicher Spielstand, installierte App und persönlicher Ollama-Dienst bleiben
+unberührt. Die Rohpufferzahlen schließen Verwaltung und Treiberspeicher nicht ein.

@@ -1,0 +1,91 @@
+Krümel 0.15.0 · Prüfprotokoll
+15. November 2026
+
+Quellstand und Paket
+Lokaler Commit: bbe6091861db6b26af0f6738566f37c9e733a8e1
+TypeScript und git diff --check ohne Fehler; 216/216 automatische Prüfungen
+bestanden, keine übersprungen. Frisch entpacktes Originalarchiv, Version 0.15.0,
+71 Build-/Assetdateien bytegleich zum geprüften Quellbuild; native Binärdatei
+identisch. Exakt zwei unveränderte lokale Modellmanifeste. Ad-hoc-Signatur des Kernbuilds vor
+und nach echtem Audio und Neustart sowie des finalen Archivs vor/nach den
+abschließenden UI-Prüfungen mit codesign --verify --deep --strict geprüft. Keine eigene Test-App oder deren Helfer bleibt aktiv.
+Noch keine Developer-ID/Notarisierung.
+
+Abschließende UI-Korrektur und Prüfumfang
+Nach dem vollständigen Kernlauf wurde ausschließlich die aktive Stilmarkierung
+beim Auswählen eines Möbels berichtigt. Unter den ausführbaren Builddateien
+änderte sich nur dist/pet.js; Hauptprozess, andere JS-Chunks, Speicher- und
+KI-Logik, native Binärdatei und Modellsetup bleiben unverändert. Das finale ZIP
+wurde erneut frisch entpackt: individuelle Stilmarkierung beim Wechsel zwischen
+Möbeln, tatsächliche Speicherung und das große Haus auf einem kleinen Laptop
+nochmals in der echten App geprüft. Alle 216 automatischen Prüfungen und
+TypeScript bestanden auch nach dieser letzten Korrektur.
+
+Sechs tatsächliche Alltagsabläufe im signierten 0.15-Kernbuild
+painting: vollständig beendet in 67.1 s; 8 beobachtete Raum/Aktions-Kombinationen.
+plant-care: vollständig beendet in 79.2 s; 8 beobachtete Raum/Aktions-Kombinationen.
+record-night: vollständig beendet in 46.7 s; 6 beobachtete Raum/Aktions-Kombinationen.
+rabbit-care: vollständig beendet in 71.8 s; 9 beobachtete Raum/Aktions-Kombinationen.
+tea-reading: vollständig beendet in 62.8 s; 10 beobachtete Raum/Aktions-Kombinationen.
+bedtime: vollständig beendet in 66.5 s; 11 beobachtete Raum/Aktions-Kombinationen.
+Alle realen Türen/Leitern, Schrittfolgen, getragenen Gegenstände und Körperposen
+mitbeobachtet. Für jeden Ablauf erst nach vollständig bestätigtem Abschluss
+genau ein Ritualzähler, eine passende Erinnerung und eine individuelle Albumkarte.
+
+Editor, Hygiene und Übergänge
+compact bath menu has 6px gap and stable room scale; grouped lazy catalog; no global style or lighting mode
+style and illustrated new model apply to the selected instance only, preserving neighbor styles and identities
+illustrated material groups stay selected; room-specific wall/floor and undo do not change neighboring rooms
+visible anchored toilet pose, one bowl drop, flush, physically elevated hand-washing and drying; alpha stays opaque
+fill/enter/visible bath, duck and foam, exit/dry/drain without privacy rectangles
+closing editor releases preview canvases; shower variant illustrated
+actual shower enters, showers visibly, dries and drains, with opaque actor
+sleep command performs bedtime chain, then rests with lights out and preserves chosen outfit
+morning stretches, changes back, washes and checks mirror using physical room crossings
+direct care cancels carried items with no completed-action reward or memory
+focus cancels safely
+editing cancels safely and actor stays still
+game owns the only actor; no hidden house routine continues
+1512x982 logical display, 150% house: room stays unchanged and catalog keeps real scrollable height
+compact bath follows its visible bounds at maximum scale; grouped material selection remains usable
+existing default country style is highlighted correctly
+changing sink to arcade leaves neighboring furniture unchanged
+switching between sink and toilet restores each actual individual style
+Zusätzlich im Quelltest: Nachtlicht tatsächlich an der Lampe, System-Lock und
+Aufwachen, ohne Eingriff in macOS-Einstellungen. Visuelle Prüfung der tatsächlichen
+Paket-Screenshots sowie aller 79 Möbelmodelle, 20 Materialien und sechs Karten.
+Keine Rendererfehler in diesen Tests.
+
+Echte lokale KI
+Eigener Ollama-Testdienst auf http://127.0.0.1:11439; persönlicher Dienst unverändert.
+Modell wählte den erlaubten vollständigen Malablauf, unterbrach die laufende
+Routine nicht, kommentierte den erledigten Moment und erinnerte sich korrekt an
+Projektnamen und Vorliebe. Eigene Pixel-Testszene durch Bildmodell und Sprachmodell
+verarbeitet. Strukturierte verfügbare Vorhaben und fehlende Einrichtungen werden
+zusätzlich automatisch geprüft. Höchstens ein Modell resident; danach keines.
+Kleine Modelle können weiter sprachlich ungenaue oder unerwartete Sätze bilden;
+Ausführung bleibt an die geprüften erlaubten Pläne und echten Möbel gebunden.
+
+Echter Musik- und Neustarttest im signierten 0.15-Kernbuild
+Nur Systemaudio des eigenen Metronom-Testprozesses, kein Mikrofon und kein Konto.
+120 BPM → 120.4 BPM; 90 BPM → 90.0 BPM.
+Gezeichneter Beat, Sonnenbrille, Stille, Pflege/Fokus/Spiel/Schlafvorrang und nur
+ein Krümel im Haus/Spiel geprüft. Unvollständiger alter Spielstand, Ruhegutschrift,
+persönliche Notiz, Einrichtung, Spielgeräte und Rekorde nach echtem Neustart
+erhalten. KI und Aufnahme werden bei der Migration nicht ungefragt eingeschaltet.
+Produktionspaket hat kein aktives Entwicklungs-Testobjekt.
+
+Ressourcen und Testgrenzen
+Identischer sequenzieller UI-Vergleich mit signiertem 0.14.3; drei Stichproben je
+Ansicht, Electron inklusive GPU/Renderern. Details: Kruemel-0.15-Ressourcen.txt.
+Kein neuer Modellvergleich, dieselben Gewichte und Ein-Modell-Grenze.
+Grafiktests verwenden kontrollierte Geometrie nur im Debugger der isolierten
+Testinstanz; die signierten Paketdateien bleiben unverändert. Der separate
+Audiotest nutzt den echten nativen macOS-Helfer. Alle Zustände und Modellbilder
+sind eigene Testdaten; persönlicher Spielstand und installierte App unverändert.
+
+Archiv
+Kruemel-mac-arm64.zip · 4007888097 Bytes
+SHA-256: d14fe68903afba5a54dfef639c57c259878345485c6f8edc4951e5edb70192d8
+
+Rohprotokolle und Testskripte: work/qa-v015 im Entwicklungsprojekt.

@@ -1,0 +1,44 @@
+Krümel 0.14.2 · Ressourcen
+14. November 2026
+
+Gleicher Mac, Versionen nacheinander, kein erzwungenes GC.
+Programmfenster und große Wohnstube mit einem Bewohner; KI, Musik und Wetter aus.
+Gemessen: Physical Footprint aller Electron-Prozesse einschließlich GPU und
+beider Ansichten. Native Helfer und KI-Modelle sind nicht in dieser Summe.
+
+0.14.1: Median 588.4 MiB; Stichproben 578,6 / 588,4 / 600,5 MiB.
+0.14.2: Median 597.6 MiB; Stichproben 580,7 / 597,6 / 603,8 MiB.
+Differenz: +9.2 MiB. Die Bereiche überlappen; das ist keine belastbare
+prozentuale Einsparung oder genaue Vorhersage für andere Sitzungen. GPU- und
+Fenstercaches hängen unter anderem von Bildschirmgröße und Startzustand ab.
+
+Zusätzlicher Test: Programmfenster und geöffneter Garten mit starkem Gewitter,
+290 animierten Regentropfen, Wolken, Pfützen und einem Bewohner; KI/Musik aus.
+Fünf Stichproben im Abstand von rund fünf Sekunden:
+625,9 / 610,1 / 617,7 / 620,1 / 636,9 MiB; Median 620.1 MiB.
+JS-Heap dabei etwa 9,5 bis 12,7 MiB; kein erzwungenes GC. Eine kurze Messreihe
+ersetzt keinen Langzeittest und belegt keine Gesamtgrenze für den App-Speicher.
+
+Die Grafik braucht kein zusätzliches Modell. Die vorhandenen zwei Modelle sind
+unverändert; weiterhin wird höchstens eines gleichzeitig geladen. Die Werte
+oben sind ausdrücklich Messungen ohne geladene KI, keine Gesamtsumme bei
+laufender Bild- oder Sprachinferenz. Modelle und bestehende Lade-/Entladeregeln
+wurden in diesem Patch nicht verändert.
+
+Begrenzungen der neuen Darstellung:
+- 320 Einträge in einem wiederverwendeten Float32Array: 6,25 KiB Rohdaten.
+- Genau eine Wetterkarte mit 256 × 144 Pixeln: 144 KiB RGBA-Puffer; ein
+  36-KiB-Maskenfeld für Himmel, ferne Bäume und echte Fensterscheiben.
+- Die beiden bisherigen Lichtkarten bleiben wiederverwendet: 288 KiB RGBA.
+- Die Himmelskarte wird höchstens ungefähr achtmal pro Sekunde neu hochgeladen.
+- Keine Textur/Bilddatei pro Wetterframe und keine gespeicherte Partikelgeschichte.
+- Geräusche verwenden bei Bedarf einen einzigen erzeugten 64-KiB-Rauschpuffer.
+- Wetter wird weiterhin alle 45 Minuten aktualisiert; Windrichtung kommt in
+  derselben Antwort mit. Keine zusätzlichen Standort- oder Wetterabfragen.
+- Geschlossene Hausansicht und Pause stoppen Wetterdarstellung und Wetterton.
+
+Canvas-, Grafiktreiber-, Textur- und Audio-Verwaltungsbedarf ist zusätzlich zu
+den genannten Rohpuffern vorhanden und in den Prozessmessungen enthalten.
+Die Rohpufferzahlen sind keine vollständige Speichermessung.
+
+Messrohwerte: work/qa-v0142/resources.json im Entwicklungsprojekt.

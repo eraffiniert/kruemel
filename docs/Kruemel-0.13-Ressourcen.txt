@@ -1,0 +1,53 @@
+Krümel 0.13.0 · Ressourcen und Prüfung
+13. November 2026
+
+Die neuen Abläufe verwenden weiterhin Qwen3-VL 2B Instruct Q4_K_M und
+Llama 3.2 3B Instruct Q4_K_M. Höchstens ein Modell wird gleichzeitig geladen.
+Es gibt kein weiteres Modell für Musikfenster, Tanz, Spielgeräte oder Erholung.
+Fenstergeometrie, Bewegungen, Takt und Zeitrechnung funktionieren ohne KI pro
+Animationsbild. Passende Kommentare und Erinnerungen nutzen die bestehende KI.
+
+Neu gemessen mit der frisch entpackten signierten App, KI aus, drei neue
+Spielgeräte platziert, tatsächlicher eigener Systemton und Neustart:
+- Testdauer rund 73 Sekunden.
+- Höchste Summe der Electron-Prozess-Physical-Footprints in den Stichproben:
+  rund 644 MiB (0.63 GiB), einschließlich Hauptprozess, GPU und Ansichten.
+- JavaScript-Heap der Desktop-Ansicht: etwa
+  5.4–9.5 MiB belegt, ohne erzwungene Garbage Collection.
+- Der separat geprüfte native Helfer lag im aktuellen Bild-/Audiotest
+  maximal bei 27.1 MiB Physical Footprint.
+- Der native Helfer und KI-Prozesse sind nicht in der Electron-Summe enthalten.
+
+Der Helfer wertet tatsächliches Systemaudio als 16-kHz-Mono-Strom aus. Er
+behält begrenzte Energie- und Anschlaglisten; kleine zusätzliche Zeitwerte
+stabilisieren nun die Taktphase. Keine Tondateien, kein Mikrofon und keine
+Cloud. Ein eigener Metronomton wurde nativ mit 120 → etwa
+90.2 BPM erkannt; im finalen Paket mit
+120.0 → 88.9 BPM bei Sollwerten 120 → 90.
+Zusätzlich prüft der tatsächliche Swift-Detektor 90/120/150 BPM, kleine
+Zeitschwankungen, einen Zwischenschlag, Tempoänderungen und Stille.
+
+Beim Tanzen läuft die Darstellung mit 30 Bildern pro Sekunde. Alte Laufziele
+werden beendet, automatische Erkundungen für den Tanzplatz unterdrückt. Der sichtbare Körper folgt vollständig der gemessenen Taktphase.
+Das kann etwas mehr Grafikarbeit als die normale ruhige Desktop-Ansicht
+verursachen; es benötigt keine zusätzlichen Modellaufrufe.
+
+Es bleiben höchstens acht optionale Geräte und 900 kleine Pixeltexturen.
+Unveränderte Geräte werden nicht jedes Bild neu gezeichnet. Die Schaukel
+verwendet dieselbe Phase für Sitz und Figur; alle Geräte besitzen begrenzte
+Animationsphasen. Album, Gedächtnis und Kommentar-Warteschlangen behalten ihre
+bisherigen Grenzen. Die neue Erholung speichert lediglich Grund und Zeitpunkt.
+
+Die Modellgewichte und der Modellwechsel sind unverändert. Die letzte echte
+Messung beider Modelle fand in 0.12 statt: maximal 2,39 GiB gemeldete
+Modellbelegung und rund 1,71 GiB Physical Footprint der eigenen KI-Prozesse.
+Diese beiden Größen werden nicht addiert und sind keine Gesamt-App-Messung.
+Für 0.13 wurde kein neuer Modell-Geschwindigkeitsvergleich behauptet.
+Auswahl und frühere Vergleiche: Kruemel-Modellvergleich.txt und
+Kruemel-0.12-Ressourcen.txt.
+
+Alle Zahlen sind kurze Stichproben auf diesem Entwicklungs-Mac, abhängig von
+Cache, Inhalt, macOS und Fenstergeometrie. Summierte Prozesswerte sind keine
+zusätzlich reservierte System-RAM-Menge und kein Langzeit-Lecknachweis.
+Systemton stammt ausschließlich aus einem eigenen Testfenster. Für Musik
+ohne deutliche regelmäßige Anschläge bleibt die Erkennung eingeschränkt.

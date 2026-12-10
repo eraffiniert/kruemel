@@ -1,0 +1,95 @@
+KRÜMEL 0.9 — LOKALER MODELLVERGLEICH
+12. November 2026, Apple Silicon / macOS, lokale Ollama-Laufzeit 0.40.16
+
+ENTSCHEIDUNG
+Bildwahrnehmung: qwen3-vl:2b-instruct-q4_K_M
+Sprache:        llama3.2:3b-instruct-q4_K_M
+Es ist immer nur ein Modell geladen. Vor dem Wechsel werden die bisherigen
+Gewichte entladen. Nach 45 Sekunden ohne Anfrage, bei Fokus, Auszeit, Schlaf
+im Bett und gesperrtem Mac werden Gewichte freigegeben. Laufende Anfragen
+werden dabei geordnet beendet. KI ausschalten beendet die eigene Laufzeit.
+
+ERGEBNISSE ZUM SPEICHER
+                                    Physical Footprint    Ollama size_vram
+Bisherige 4B-Lösung:                     5.52 GiB           3.46 GiB
+Neue komplette Bild-/Sprachpipeline:     1.71 GiB           2.39 GiB
+
+Im geprüften Szenario rund 31 % weniger gemeldete Modellbelegung.
+Der höchste beprobte macOS Physical Footprint war rund 69 % kleiner.
+
+Die Werte betreffen die KI-Prozesse, nicht die gesamte Electron-App. Physical
+Footprint (vmmap) und Ollama size_vram (Unified-Memory-Modellbelegung) messen
+unterschiedliche Dinge und werden nicht addiert. RSS und Dateigröße eignen
+sich auf diesem Mac nicht als alleiniger RAM-Vergleich. Es sind Messwerte
+dieser Testreihe, keine garantierten Speicherobergrenzen.
+
+Einmodell-Kandidaten im ersten Durchlauf, nach Bild-, Pflege- und Textaufgaben:
+Modell                                Footprint       Ollama size_vram
+qwen3-vl:4b-instruct-q4_K_M           5.52 GiB      3.46 GiB
+qwen3-vl:2b-instruct-q4_K_M           2.22 GiB      2.02 GiB
+qwen3.5:0.8b                          2.02 GiB      1.77 GiB
+qwen3.5:2b-q4_K_M                     1.22 GiB      1.52 GiB
+
+WARUM ZWEI MODELLE?
+Qwen3-VL 2B mit einer knappen Faktenausgabe erkannte Fehler und erfolgreichen
+Build und lieferte brauchbare Blickpunkte. Als alleiniger Gesprächspartner
+war sein Deutsch schwächer. Ein separates Sprachmodell übernimmt daher die
+individuellen Kommentare, Gespräche und kleinen eigenen Vorhaben.
+
+Qwen3.5 0.8B und 2B wurden auch mit vereinfachten Anweisungen geprüft. Sie
+sparten zum Teil noch mehr RAM, zeigten aber mehr Fehler bei Blickpunkten,
+deutscher Sprache, Rollen oder Erinnerungen. Weitere Textvergleiche umfassten
+Qwen3 1.7B/4B, Qwen2.5 1.5B/3B, Gemma 3 1B, Llama 3.2 3B, Qwen3 4B
+Instruct 2507, Qwen3.5 4B und Ministral 3 3B. Für diesen Charakter und diese
+Testaufgaben ergab sich daraus kein überzeugenderes Gesamtpaket. Qwen2.5 3B
+wurde wegen seiner eingeschränkten Forschungslizenz nur evaluiert.
+
+GESCHWINDIGKEIT UND QUALITÄT
+In der echten Electron-App dauerte die komplette Bildschirmreaktion mit dem
+neuen Zwei-Modell-Weg 7979 und 8029 ms. Dazu gehören Bildauswertung, Modellwechsel
+und individueller Kommentar. Direkte warme Textaufrufe lagen etwa bei
+0,4–1,1 Sekunden; zusätzliche Wartezeiten sind nach dem Entladen möglich.
+Laufen, Blickanimation, Streicheln und Möbelbedienung warten nicht auf die KI.
+
+Die kleinen Modelle formulieren nicht immer gutes Deutsch und können
+Bildinhalte, Situationen oder Rollen falsch verstehen. Kurze Anweisungen,
+begrenzter Kontext, Ausgabeprüfung und Sprachbereinigung mindern diese
+Fehler. Der Vergleich belegt erhaltene Funktionswege und weniger RAM;
+er belegt keine identische Antwortqualität zu einem größeren Modell.
+Zwei gebündelte Modelle benötigen mehr Festplattenspeicher als eines.
+
+ERHALTENE UND GEPRÜFTE KI-FUNKTIONEN
+- Ganzer sichtbarer Hauptbildschirm, automatischer Fokus auf nahe Fenster.
+- App-Ausnahmen und tatsächliche Pixelmaskierung vor der Analyse.
+- Visuelle Motive und gezielte Blickpunkte, Annäherung und Körperdrehung.
+- Vom Sprachmodell formulierte Kommentare, Pflege-, Spiel- und Essenssätze.
+- Freier Dialog und Erinnerungen an ausdrücklich mitgeteilte Vorlieben.
+- Kleine eigene Vorhaben, Stimmung und Kontext der Figur.
+- Ein geladenes Modell, Freigabe im Ruhezustand und Beenden der Laufzeit.
+- Ohne KI funktionieren die bisherigen geskripteten Reaktionen weiter.
+
+METHODE
+Nur eigene synthetische Bilder und eigene sichtbare Testfenster. Keine
+privaten Bildschirmfenster wurden für die Messung aufgenommen. Separate
+lokale Modelllaufzeit, keine Cloud, je ein geladenes Modell. Modellvergleiche
+mit 4096 Kontexttoken; zusätzliche Sprachalternativen teils mit 2048 Token.
+Die ausgewählte Produktion nutzt 4096 Token. Physical Footprint wurde nach
+Aufgaben mit vmmap erfasst, RSS zusätzlich abgetastet und Ollama /api/ps
+getrennt ausgewertet. Die endgültige Zwei-Modell-Pipeline wurde direkt mit
+der tatsächlichen API getestet: Fehler/Erfolg, Blickpunkt, zehn Pflegeanlässe,
+Erinnerung an Mondgarten und Katzen, eigenes Vorhaben und Entladen. Die echte
+App wurde zusätzlich mit nativer Aufnahme, Maskierung und App-Ausnahmen
+sowie sämtlichen neuen Pflegesätzen durchlaufen. KI war dabei für alle neu
+angezeigten Äußerungen zuständig. Die Paketprüfung ist separat dokumentiert.
+
+QUELLEN ZU MODELLEN UND MESSGRÖSSEN
+https://ollama.com/library/qwen3-vl:2b-instruct-q4_K_M
+https://ollama.com/library/llama3.2:3b-instruct-q4_K_M
+https://docs.ollama.com/api/ps
+https://docs.ollama.com/faq
+https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/raw/main/LICENSE
+
+Built with Llama.
+Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta
+Platforms, Inc. All Rights Reserved. Vollständige Lizenzen liegen im App-Paket
+und im Quellprojekt unter assets/licenses.

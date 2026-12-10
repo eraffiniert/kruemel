@@ -1,0 +1,67 @@
+Krümel 0.12.0 · Ressourcen und KI
+13. November 2026
+
+Die beiden Modelle bleiben Qwen3-VL 2B Instruct Q4_K_M für Bildinhalt und
+Llama 3.2 3B Instruct Q4_K_M für Sprache. Es wird höchstens eines geladen.
+Weder die Lupe noch die neue Beat-Erkennung benötigen ein weiteres KI-Modell.
+Animation und Tanz laufen ohne Modellaufruf pro Bild oder pro Beat.
+
+Erneut mit den tatsächlichen lokalen Produktionsmodellen geprüft:
+- Höchste gemeldete Ollama-Modellbelegung: 2.39 GiB.
+- Höchste Stichprobe des macOS Physical Footprint aller eigenen KI-Prozesse:
+  rund 1.71 GiB.
+- Alle zehn Modell-Stichproben: genau ein geladenes Modell; nach Entladen keins.
+- Eigenständige Kommentare zu fünf Testansichten und die gespeicherte Notiz
+  zu Mondgarten und Zitronen funktionieren mit denselben kleinen Modellen.
+
+Das entspricht dem sparsamen Modell-Setup der vorigen Fassungen. Diese zwei
+Messgrößen werden nicht addiert; sie sind keine Messung der gesamten App.
+Frühere Alternativen und der damalige 4B-Vergleich: Kruemel-Modellvergleich.txt.
+
+Native Textprüfung und tatsächliches Systemaudio:
+- Aufnahme mit schneller Textprüfung: 110–236 ms für die fünf eigenen Testfenster.
+- Native Helfer-Stichproben: kalt 7,6 MiB, nach Textprüfung 28,8 MiB,
+  bei aktivem Systemaudio 29,6 MiB und nach dessen Stoppen 29,7 MiB.
+- Die macOS-Texterkennung läuft einzeln auf einer Hintergrundwarteschlange.
+  Nach 2,5 Sekunden wird abgebrochen; weitere Bildjobs stapeln sich nicht.
+- Audiodaten werden laufend als 16-kHz-Mono verarbeitet. Nur begrenzte Listen
+  von Energie- und Anschlagzeiten bleiben erhalten. Keine Tondatei, kein
+  Mikrofon, keine Sprache-zu-Text-KI und keine Cloud.
+- Reales eigenes Metronom im fertigen App-Paket: etwa
+  120.0 → 90.9 BPM bei Sollwerten 120 → 90. Stille beendet den Tanz.
+
+Die frisch entpackte fertige App wurde 62 Sekunden einschließlich
+Tempowechsel, Pflege, Fokus, Spiel, Haus und Neustart geprüft, mit KI aus:
+- Summe der Physical-Footprint-Stichproben ihrer Electron-Prozesse maximal
+  rund 603 MiB (0.59 GiB), einschließlich Hauptprozess, GPU und Ansichten.
+- JavaScript-Heap der Desktop-Ansicht in diesen Stichproben:
+  etwa 5.4–9.1 MiB belegt.
+- Der getrennt gemessene native Helfer und KI-Prozesse sind in dieser
+  Electron-Summe nicht enthalten. Es wurde keine Garbage Collection erzwungen.
+
+Die sichtbare Interaktion wartet nicht auf KI. Die drei vollständigen
+Bildschirmreaktionen im Quell-App-Test brauchten rund 7,9–8,4 Sekunden mit
+Aufnahme, Textprüfung, Bildmodell, Modellwechsel und individueller Sprache.
+Direkte Modelltests enthielten zusätzliche Speichermessungen und sind deshalb
+kein fairer Geschwindigkeitsvergleich. Die neue Textprüfung verbessert Belege,
+sie verspricht keine sofortige KI-Antwort.
+
+Die Fehlerursache wurde reproduziert: Das kleine Bildmodell meldete bei einem
+normalen Dokument sowie einer Erfolgsmeldung fälschlich einen Fehler. Farben,
+Ausrichtung und Ausschnitt der Aufnahme waren korrekt. Dieselben erlaubten
+Pixel werden jetzt vor dem starken Verkleinern lokal auf lesbare Meldungen
+geprüft. Ein kurzer Textanker korrigiert auch Dokument-/Code-Verwechslungen.
+Ein Fehler muss vor dem Sprechen erneut aktuell sein. Alte unbestätigte
+Fehlermutmaßungen werden nicht als gegenwärtige Fakten weiterverwendet.
+Die Testfälle funktionieren; kleine Modelle und schnelle Texterkennung
+können weiterhin Inhalte übersehen oder falsch deuten.
+
+Beide neuen Funktionen sind getrennt abschaltbar. Musik-Tanzen ist zunächst
+ausgeschaltet; App-Ausnahmen gelten für Bild und Ton. Bilder, Rohtexte und
+Ton werden nicht als Langzeitgedächtnis abgelegt. Album, Notizen und
+Texturcache behalten ihre bisherigen Grenzen.
+
+Alle Zahlen sind kurze Stichproben auf diesem Entwicklungs-Mac, abhängig
+von Inhalt, Cache, Auflösung und macOS. Summierte Prozesswerte sind keine
+zusätzlich reservierte System-RAM-Menge. Für Systemaudio wurde ausschließlich
+ein eigenes Testmetronom verwendet, kein persönliches Streamingkonto.

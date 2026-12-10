@@ -2,6 +2,8 @@
 
 Ein frecher Pixel-Klecks für deinen Mac: Er entdeckt interessante Dinge auf dem sichtbaren Desktop, schaut gezielt hin, spielt mit dir und wohnt mit seinem kleinen Hasen Möhrchen in einem einrichtbaren Haus an der Dock- oder Bildschirmkante. Für Apple-Silicon-Macs ab macOS 14.
 
+[Aus dem Quellcode starten](#entwickeln-und-prüfen) · [Prüfprotokoll für 0.15](docs/Kruemel-0.15-Pruefprotokoll.txt)
+
 ## Ein Alltag mit Anfang und Ende in 0.15
 
 Über **ALLTAG** an der Hausansicht lassen sich sechs zusammenhängende Abläufe starten. Krümel kann sie bei ruhigem Hausleben auch selbst wählen. Er läuft zu den wirklichen Gegenständen und durch die Türen zwischen den Räumen, trägt seine Utensilien und beendet jeden Arbeitsschritt am passenden Ort:
@@ -21,7 +23,9 @@ Das Licht arbeitet immer automatisch. Krümel berücksichtigt Tageslicht und Tä
 
 Mit eingeschalteter KI kann das vorhandene lokale Sprachmodell zwischen den tatsächlich möglichen Abläufen wählen und abgeschlossene Szenen persönlich kommentieren. Es bekommt die vorhandenen Möbel, den laufenden Schritt und passende Erinnerungen als begrenzten Kontext. Es unterbricht keinen bereits laufenden Ablauf. Ohne KI funktionieren dieselben Abläufe mit lokalen Entscheidungen und kurzen Sprüchen. Erst der vollständig ausgeführte Ablauf erzeugt eine Erinnerung und eine passende Pixelpostkarte; abgebrochene Versuche zählen nicht als erledigt. Lieblingsplätze werden behutsam gelernt. Direkte Pflege, Fokus, Einrichtung, Spiele und Systemruhe haben Vorrang.
 
-Es kommen **keine zusätzlichen Modelle oder Abhängigkeiten** hinzu. Weiterhin ist höchstens eines der beiden vorhandenen Modelle geladen. Wege, Animationen, Gegenstände und Bildaufbau laufen ohne Modellaufruf pro Frame. Pläne, Texturen, Erinnerungen und Album bleiben begrenzt; Vorschaubilder werden nur für die geöffnete Gruppe erstellt und beim Schließen freigegeben. [Ressourcenmessung für 0.15](../Kruemel-0.15-Ressourcen.txt).
+Es kommen **keine zusätzlichen Modelle oder Abhängigkeiten** hinzu. Weiterhin ist höchstens eines der beiden vorhandenen Modelle geladen. Wege, Animationen, Gegenstände und Bildaufbau laufen ohne Modellaufruf pro Frame. Pläne, Texturen, Erinnerungen und Album bleiben begrenzt; Vorschaubilder werden nur für die geöffnete Gruppe erstellt und beim Schließen freigegeben. [Ressourcenmessung für 0.15](docs/Kruemel-0.15-Ressourcen.txt).
+
+<img src="docs/Kruemel-0.15-Einrichten.png" width="420" alt="Krümel im pixeligen Badezimmer mit dem Einrichtungsmenü direkt darüber">
 
 ## Freier tanzen und schöner erinnern in 0.14.3
 
@@ -37,7 +41,7 @@ Das Album sammelt konkrete Momente statt jeder beliebigen Spielrunde: erste Rund
 
 **Haus & Alltag** verwendet den ganzen Tab für die Konfiguration. Die große zusätzliche Raumvorschau entfällt; die echte Hausansicht öffnet sich über den kleinen Knopf rechts oben oder das Haus auf dem Desktop.
 
-Unsichtbare Album-Canvases werden freigegeben. Das aufgehängte Bild wird nur bei einer Änderung neu gezeichnet. Größere Pixelbilder werden einmal als Bitmap übertragen, statt Tausende Canvas-Zeichenbefehle zu behalten. Modellsetup und Ein-Modell-Grenze bleiben unverändert. [Messwerte und Grenzen für 0.14.3](../Kruemel-0.14.3-Ressourcen.txt).
+Unsichtbare Album-Canvases werden freigegeben. Das aufgehängte Bild wird nur bei einer Änderung neu gezeichnet. Größere Pixelbilder werden einmal als Bitmap übertragen, statt Tausende Canvas-Zeichenbefehle zu behalten. Modellsetup und Ein-Modell-Grenze bleiben unverändert. [Messwerte und Grenzen für 0.14.3](docs/Kruemel-0.14.3-Ressourcen.txt).
 
 ## Korrigiert und belebt in 0.14.2
 
@@ -53,7 +57,7 @@ Das Gartenwetter bekommt windschräge Tropfen in zwei Tiefen, Aufpraller und Pf�
 
 Die Schindeln der Außenhütte bleiben in der Dachkontur. Seitliche Ranken, Zierdetails und Verandapfosten sind mit dem Gebäude verbunden. Alle sechs Hausstufen, Farben und Hausstile bleiben verfügbar.
 
-Der Wetterpartikelspeicher ist auf 320 Teilchen begrenzt und wird wiederverwendet. Dazu kommt genau eine wiederverwendete 144-KiB-Wetterkarte, neben den beiden vorhandenen Lichtkarten. Keine Wetter-Bildfolgen, zusätzlichen Modelle oder zusätzlichen Wetterabrufe. Die Messung einschließlich Electron und GPU steht unter [Ressourcen für 0.14.2](../Kruemel-0.14.2-Ressourcen.txt).
+Der Wetterpartikelspeicher ist auf 320 Teilchen begrenzt und wird wiederverwendet. Dazu kommt genau eine wiederverwendete 144-KiB-Wetterkarte, neben den beiden vorhandenen Lichtkarten. Keine Wetter-Bildfolgen, zusätzlichen Modelle oder zusätzlichen Wetterabrufe. Die Messung einschließlich Electron und GPU steht unter [Ressourcen für 0.14.2](docs/Kruemel-0.14.2-Ressourcen.txt).
 
 ## Korrigiert und verschönert in 0.14.1
 
@@ -67,7 +71,7 @@ Alle 70 Möbelvarianten haben einen Material- und Detailpass für Holz, Stoff, K
 
 **Freie Flächen innerhalb von Apps erkunden** nutzt ausschließlich die bereits freigegebene macOS-Bedienungshilfen-Schnittstelle. Aus der aktiven sichtbaren App werden begrenzt Rollen und Rechtecke gelesen, keine Labels, Texte, URLs oder Eingabewerte. Nur bei vollständiger frischer Geometrie und freiem Platz für die gesamte aktuelle Figur entsteht eine Laufkante. Text, Bilder, überlagernde Fenster und Menüs blockieren den nötigen Freiraum. Scrollen, Klicken oder Tippen verwerfen die Geometrie; verschwundene Kanten lassen ihn sicher auf eine Fläche darunter landen. Nicht jede App gibt ihre Struktur ausreichend frei. Dann bleiben die bekannten Fenster- und Dock-Kanten nutzbar. Die Funktion ist unabhängig von Bildschirmaufnahme und KI und unter **Haus & Alltag** abschaltbar. Kein Browser-Plugin, keine zusätzlichen Screenshots, kein zusätzliches Modell und keine dauerhafte Nutzungsgeschichte.
 
-Die Lichtdarstellung verwendet zwei wiederverwendete RGBA-Puffer von zusammen 288 KiB statt einer wachsenden Folge von Canvas-Zeichenlisten. Die Grafik- und Laufweglogik benötigt kein zusätzliches KI-Modell. Die abschließenden Messwerte stehen unter [Ressourcen für 0.14.1](../Kruemel-0.14.1-Ressourcen.txt).
+Die Lichtdarstellung verwendet zwei wiederverwendete RGBA-Puffer von zusammen 288 KiB statt einer wachsenden Folge von Canvas-Zeichenlisten. Die Grafik- und Laufweglogik benötigt kein zusätzliches KI-Modell. Die abschließenden Messwerte stehen unter [Ressourcen für 0.14.1](docs/Kruemel-0.14.1-Ressourcen.txt).
 
 ## Neu in 0.14
 
@@ -91,7 +95,7 @@ Regen, Schnee, Wolken und Wind erscheinen im Garten und hinter den Fensterscheib
 
 **Zwei wichtige Korrekturen.** Das Auswahlrad öffnet nur direkt über dem stehenden, sichtbaren Desktop-Krümel. Während der kurzen Hover-Wartezeit bleibt er stehen; beim Laufen, Springen und über dem bewohnten Haus öffnet sich kein Rad. Eine Tanzpassage überbrückt fehlende Beats bis zu etwa fünf Sekunden mit ruhigerem Wippen. Tatsächliche Stille beendet sie nach etwa zwei Sekunden. Ein gemessener Rhythmus ist weiterhin Voraussetzung; reine Sprache startet keinen absichtlich erfundenen Takt.
 
-**KI, Gedächtnis und kleine Vorhaben.** Die vorhandenen lokalen Modelle bekommen strukturierte Fakten zu Raum, wirklichen Gegenständen, Wetter und abgeschlossenen Handlungen. Sie können zulässige Möbel-IDs für kleine eigene Vorhaben wählen; Wege und Aktionen werden lokal überprüft. Kleine Pixelsymbole zeigen anstehende Vorhaben. Häufig benutzte Möbel bekommen begrenzte Vorlieben, solange das Gedächtnis an ist. Wetter, Mahlzeiten, Flugrunden und Hausentwicklung haben eigene Albumseiten. Vergessen löscht auch die gelernten Möbelvorlieben. Es gibt weiterhin nur zwei lokale Modelle und höchstens eines gleichzeitig im Speicher; Wetter, Licht, Musik, Wege und Spiele benötigen kein Modell pro Bild. Nur der sichtbare Raum wird aufwendig gezeichnet. [Messwerte für 0.14](../Kruemel-0.14-Ressourcen.txt).
+**KI, Gedächtnis und kleine Vorhaben.** Die vorhandenen lokalen Modelle bekommen strukturierte Fakten zu Raum, wirklichen Gegenständen, Wetter und abgeschlossenen Handlungen. Sie können zulässige Möbel-IDs für kleine eigene Vorhaben wählen; Wege und Aktionen werden lokal überprüft. Kleine Pixelsymbole zeigen anstehende Vorhaben. Häufig benutzte Möbel bekommen begrenzte Vorlieben, solange das Gedächtnis an ist. Wetter, Mahlzeiten, Flugrunden und Hausentwicklung haben eigene Albumseiten. Vergessen löscht auch die gelernten Möbelvorlieben. Es gibt weiterhin nur zwei lokale Modelle und höchstens eines gleichzeitig im Speicher; Wetter, Licht, Musik, Wege und Spiele benötigen kein Modell pro Bild. Nur der sichtbare Raum wird aufwendig gezeichnet. [Messwerte für 0.14](docs/Kruemel-0.14-Ressourcen.txt).
 
 ## Neu in 0.13
 
@@ -105,7 +109,7 @@ Ein sichtbares **Spotify- oder Apple-Music-Fenster** kann seine kleine Bühne we
 
 **Erholung auch während deiner Abwesenheit.** Nach zehn Minuten ohne Tastatur- oder Mauseingabe zieht Krümel sich von selbst ins Bett zurück. Sobald du wieder aktiv wirst, wacht er auf; eine bewusst gewählte Schlafpause wird durch bloßes Tippen nicht beendet. Ein unbenutztes Minispiel wird für die Schlafpause unterbrochen und kann anschließend fortgesetzt werden. Beim Sperren oder Zuklappen des Macs schläft er ebenfalls und bekommt die verstrichene Ruhezeit beim Zurückkehren gutgeschrieben. Überlappende Sperr- und Schlafereignisse zählen nur einmal.
 
-Auch eine längere Zeit bei geschlossener App lädt seine Energie auf: mit etwa **36 Punkten pro Stunde**, bei zuvor wachem Krümel nach fünf Minuten Einschlafzeit. Nach rund drei Stunden ist er vollständig ausgeruht. Essen, Stimmung, Zuneigung, Hasenwerte, Erfahrung und Einrichtung bekommen dadurch keine nachträglichen Abzüge. Kurze Neustarts erzeugen keinen Sofortbonus. Die Rechnerzeit bestimmt weiterhin seine Nachtruhe. Diese Abläufe sind lokal und brauchen kein weiteres Modell. [Prüfprotokoll](../Kruemel-Pruefprotokoll.txt) · [Ressourcen](../Kruemel-0.13-Ressourcen.txt)
+Auch eine längere Zeit bei geschlossener App lädt seine Energie auf: mit etwa **36 Punkten pro Stunde**, bei zuvor wachem Krümel nach fünf Minuten Einschlafzeit. Nach rund drei Stunden ist er vollständig ausgeruht. Essen, Stimmung, Zuneigung, Hasenwerte, Erfahrung und Einrichtung bekommen dadurch keine nachträglichen Abzüge. Kurze Neustarts erzeugen keinen Sofortbonus. Die Rechnerzeit bestimmt weiterhin seine Nachtruhe. Diese Abläufe sind lokal und brauchen kein weiteres Modell. [Prüfprotokoll](docs/Kruemel-0.15-Pruefprotokoll.txt) · [Ressourcen](docs/Kruemel-0.13-Ressourcen.txt)
 
 ## Überarbeitet in 0.12
 
@@ -117,7 +121,7 @@ Eine Fehlermeldung wird vor dem Kommentar noch einmal auf Aktualität geprüft. 
 
 **Zur Musik tanzen:** Unter **Einstellungen & KI → Ein Klecks. Ziemlich viel Rhythmus.** den Schalter einschalten. Krümel erkennt regelmäßige Beats im Systemton, etwa von Spotify oder Apple Music, setzt vorübergehend eine schwarze Sonnenbrille auf und tanzt dazu. Sein ausgewählter Hut bleibt erhalten. Der Takt folgt tatsächlichen Audio-Anschlägen; nach einem Tempowechsel braucht er einige Schläge zum Einpendeln. Bei Stille endet der Tanz. Er kann auch im Haus tanzen. Pflege, Fokus, Schlaf und Minispiele haben Vorrang; es erscheint keine zweite Figur. Ein gelegentlicher Kommentar läuft über die vorhandene KI, und bei aktivem Gedächtnis kann ein kleines Tanzerlebnis im Album entstehen.
 
-Das Tanzen ist anfangs ausgeschaltet und unabhängig von KI und Bildwahrnehmung. Bei Bedarf über **Krümel einrichten** die macOS-Freigabe erteilen. Es wird kein Mikrofon geöffnet und kein Ton aufgezeichnet oder an ein Modell geschickt. Deine App-Ausnahmen gelten auch für den Ton. Die Beat-Erkennung behält nur kurze Listen von Energie- und Zeitwerten. Sie benötigt kein zusätzliches Ollama-Modell. Die Textprüfung läuft einzeln auf einer Hintergrundwarteschlange mit Zeitlimit. [Ressourcen und Messungen für 0.12](../Kruemel-0.12-Ressourcen.txt).
+Das Tanzen ist anfangs ausgeschaltet und unabhängig von KI und Bildwahrnehmung. Bei Bedarf über **Krümel einrichten** die macOS-Freigabe erteilen. Es wird kein Mikrofon geöffnet und kein Ton aufgezeichnet oder an ein Modell geschickt. Deine App-Ausnahmen gelten auch für den Ton. Die Beat-Erkennung behält nur kurze Listen von Energie- und Zeitwerten. Sie benötigt kein zusätzliches Ollama-Modell. Die Textprüfung läuft einzeln auf einer Hintergrundwarteschlange mit Zeitlimit. [Ressourcen und Messungen für 0.12](docs/Kruemel-0.12-Ressourcen.txt).
 
 ## Überarbeitet in 0.11
 
@@ -133,7 +137,7 @@ Die Sprechblase enthält nur noch den Satz, gegebenenfalls kleine Wunsch-Aktione
 
 Ein behobener Spielabbruch betraf müde Figuren: Die automatische Schlafregel konnte Krümel bereits während des Sprungs in den Wolkenhüpfer zurückholen. Bewusst gestartete Spiele und die eingestellte Wach-Ausnahme haben jetzt Vorrang. Beide Spiele wurden mit sehr wenig Energie einschließlich Start, tatsächlichem Spielfortschritt, Pause und Fortsetzen geprüft.
 
-Die vorhandenen KI-Modelle und das Laden höchstens eines Modells gleichzeitig bleiben erhalten. Neue Bewegungen, Türwege, Bisse und Spielzeugwürfe laufen lokal ohne KI pro Frame. [Prüfprotokoll](../Kruemel-Pruefprotokoll.txt)
+Die vorhandenen KI-Modelle und das Laden höchstens eines Modells gleichzeitig bleiben erhalten. Neue Bewegungen, Türwege, Bisse und Spielzeugwürfe laufen lokal ohne KI pro Frame. [Prüfprotokoll](docs/Kruemel-0.15-Pruefprotokoll.txt)
 
 ## Ein gemeinsamer Alltag
 
@@ -147,12 +151,14 @@ Die sieben Erweiterungen verbinden Bildschirmbeobachtung, Körpersprache und kle
 6. **Erlebnisalbum:** Im Tab **Erlebnisse** entstehen eigene Pixelpostkarten zu Spielen, Entdeckungen, Raum- und Hasenerlebnissen sowie persönlichen Notizen. „Erzähl mal“ lässt die KI genau dieses Erlebnis aufgreifen; ohne KI spricht Krümel einen kurzen gespeicherten Satz. Ein Lieblingsbild kann an seiner Wohnstubenwand hängen. Seit 0.14.3 lassen sich Bilder und Gedächtnisnotizen getrennt entfernen. Das Album bleibt auf **24 Einträge** begrenzt; wiederkehrende Momente werden auch über Tage zusammengefasst.
 7. **Euer Humor:** Wähle trocken und warmherzig, sanft und liebevoll oder verspielt und absurd. Mit **Mehr davon** und **Zu albern** bewertest du den letzten KI-Spruch, auch direkt an seiner Sprechblase. Bei aktivem Gedächtnis bleiben diese Vorlieben nach einem Neustart erhalten. Eine neue manuelle Stilwahl setzt das bisherige Stilfeedback zurück. Das ist begrenzter gespeicherter Kontext, kein Training der Modellgewichte.
 
-Diese Abläufe verwenden weiterhin dieselben beiden lokalen Modelle mit nur **einem gleichzeitig geladenen Modell**. Animation, Raumleben, Hasenszenen und Parcours laufen ohne zusätzliche KI-Aufrufe. Album, Rückmeldungen, Notizen und Texturcache sind begrenzt. Die [Ressourcenmessungen für 0.13](../Kruemel-0.13-Ressourcen.txt) und das [Prüfprotokoll](../Kruemel-Pruefprotokoll.txt) beschreiben die tatsächlichen Tests.
+Diese Abläufe verwenden weiterhin dieselben beiden lokalen Modelle mit nur **einem gleichzeitig geladenen Modell**. Animation, Raumleben, Hasenszenen und Parcours laufen ohne zusätzliche KI-Aufrufe. Album, Rückmeldungen, Notizen und Texturcache sind begrenzt. Die [Ressourcenmessungen für 0.13](docs/Kruemel-0.13-Ressourcen.txt) und das [Prüfprotokoll](docs/Kruemel-0.15-Pruefprotokoll.txt) beschreiben die tatsächlichen Tests.
 
-## Starten und aktualisieren
+## Das Mac-Paket installieren oder aktualisieren
+
+Wenn du das fertige Mac-Paket vorliegen hast, kannst du es so installieren. Die Anleitung zum lokalen Bau steht unter [Entwickeln und prüfen](#entwickeln-und-prüfen).
 
 1. Eine laufende ältere Krümel-Version zuerst über das Menüleistensymbol beenden.
-2. **Kruemel-mac-arm64.zip** im übergeordneten Ordner entpacken, **Kruemel.app** nach „Programme“ ziehen und öffnen.
+2. **Kruemel-mac-arm64.zip** entpacken, **Kruemel.app** nach „Programme“ ziehen und öffnen.
 3. Bei Bedarf **Krümel einrichten** öffnen. Der gemeinsame Ablauf prüft vorhandene Zugriffe und führt durch fehlende Freigaben. Für die genaue Dock-Geometrie Krümel unter **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen** erlauben. Falls macOS es verlangt, danach die App neu öffnen.
 
 Die fertige App enthält Electron, den nativen macOS-Helfer, Ollama sowie die lokalen Bild- und Sprachmodelle. Node.js, Terminal, ein API-Schlüssel und ein gesonderter Modelldownload sind zum Spielen nicht nötig. Deshalb ist das Archiv mehrere GB groß. Bestehende Spielstände werden automatisch übernommen; neue Funktionen ergänzen die gespeicherten Werte.
@@ -268,7 +274,7 @@ Du kannst einstellen:
 
 Bei unverändertem Bild verwendet er den vorhandenen visuellen Kontext für neue kurze Gedanken, statt das Bild erneut durch das Modell zu schicken. Ein gezielt angeforderter Blick kann sofort kommentiert werden; automatische Kommentare halten den gewählten Abstand ein.
 
-Vor jedem Modellwechsel werden die bisherigen Gewichte ausdrücklich entladen; zusätzlich erlaubt die Laufzeit nur ein geladenes Modell. Der vollständige Produktionstest lag bei maximal rund **2,39 GiB gemeldeter Ollama-Modellbelegung**, gegenüber **3,46 GiB** beim bisherigen 4B-Modell, etwa **31 % weniger**. Der getrennt gemessene macOS Physical Footprint der KI-Prozesse sank im Testszenario von etwa **5,52 auf 1,71 GiB**. Diese Messgrößen werden nicht addiert; sie beschreiben nicht den gesamten Speicherbedarf der App und variieren mit Nutzung und Betriebssystem. Kleinere Einmodell-Kandidaten wurden wegen schwächerer deutscher Sprache oder ungenauer Bildpunkte verworfen. Die Messmethode und Ergebnisse stehen im [Modellvergleich](../Kruemel-Modellvergleich.txt).
+Vor jedem Modellwechsel werden die bisherigen Gewichte ausdrücklich entladen; zusätzlich erlaubt die Laufzeit nur ein geladenes Modell. Der vollständige Produktionstest lag bei maximal rund **2,39 GiB gemeldeter Ollama-Modellbelegung**, gegenüber **3,46 GiB** beim bisherigen 4B-Modell, etwa **31 % weniger**. Der getrennt gemessene macOS Physical Footprint der KI-Prozesse sank im Testszenario von etwa **5,52 auf 1,71 GiB**. Diese Messgrößen werden nicht addiert; sie beschreiben nicht den gesamten Speicherbedarf der App und variieren mit Nutzung und Betriebssystem. Kleinere Einmodell-Kandidaten wurden wegen schwächerer deutscher Sprache oder ungenauer Bildpunkte verworfen. Die Messmethode und Ergebnisse stehen im [Modellvergleich](docs/Kruemel-Modellvergleich.txt).
 
 Die vollständige Bildreaktion benötigt wegen der Bildauswertung und der Modellwechsel weiterhin mehrere Sekunden. Kurze Textreaktionen mit warmem Sprachmodell lagen im direkten Vergleich ungefähr bei einer halben bis gut einer Sekunde. Die Oberfläche zeigt die zuletzt gemessene Bildreaktionszeit. Drehen, Laufen, Streicheln und die Einrichtung warten nicht auf die KI. Nach ungefähr **45 Sekunden** ohne Anfrage werden die Modellgewichte entladen; Fokusmodus, Auszeit, Schlaf im Bett und gesperrter Mac geben sie nach Abschluss einer laufenden Anfrage früher frei. „KI ausschalten“ beendet eine von der App gestartete Laufzeit sofort. Das Paket braucht wegen zweier mitgelieferter Modelle mehr Festplattenspeicher als eine Einmodell-Lösung.
 
@@ -321,21 +327,21 @@ Diese Fassung bewegt Krümel auf dem **Hauptbildschirm**. Einzelne Finder- und D
 
 ## Entwickeln und prüfen
 
-Voraussetzung: Apple-Silicon-Mac, macOS 14 oder neuer, Xcode Command Line Tools, Node.js 24 oder neuer und pnpm. Abhängigkeiten sind exakt versioniert.
+Voraussetzung: Apple-Silicon-Mac, macOS 14 oder neuer, Xcode Command Line Tools, Node.js 24 oder neuer und pnpm 11. Führe die Befehle im geklonten Repository aus. Die Abhängigkeiten sind im Lockfile festgeschrieben.
 
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
 pnpm check
 pnpm test
 pnpm start -- --home
 ```
 
-Für KI aus dem Quellprojekt eine laufende Krümel-App zuerst schließen und einmal `pnpm setup:ai` ausführen. Das lädt die geprüfte Laufzeit und beide gewählten Modelle. `pnpm package:mac` baut das vollständige lokal signierte ZIP im übergeordneten Ordner. Es enthält nur diese beiden Modelle und die zugehörigen Lizenzdateien.
+Zum Spielen reicht der Startbefehl. Für die optionale lokale KI beendest du Krümel zuerst und führst einmal `pnpm setup:ai` aus. Das lädt die geprüfte Ollama-Laufzeit und die beiden Modelle. Anschließend kann `pnpm package:mac` das vollständige, lokal signierte `Kruemel-mac-arm64.zip` eine Ebene oberhalb des Repositorys ablegen.
 
-`Starten.command` öffnet die Entwicklungsfassung mit der auf diesem Mac verfügbaren Node-Laufzeit. Entwicklungsdaten liegen in `work/kruemel-data`; die fertige App nutzt ihren macOS-Anwendungsdatenordner. `KRUEMEL_DATA_DIR` erlaubt einen isolierten Testspielstand.
+`Starten.command` öffnet die Entwicklungsfassung mit der auf diesem Mac verfügbaren Node-Laufzeit. Entwicklungsdaten liegen relativ zur Repository-Wurzel unter `../../work/kruemel-data`; die fertige App nutzt ihren macOS-Anwendungsdatenordner. `KRUEMEL_DATA_DIR` erlaubt einen isolierten Testspielstand.
 
 Die **216 gezielten automatischen Prüfungen** decken unter anderem Migration, Pflege, alle sechs Entwicklungen, Jetpack- und Fallschirmphysik, schwierige Dock-Landungen, Schwung mit echter Handverankerung, Mehrmonitor-Kanten, Kleidung, passende Kopfbedeckungen, Spielzeuge, alleinige Figurenpräsenz, Sprachbereinigung, KI-Warteschlangen und Modellwechsel, Raumleben, Möbelvarianten, Gedächtnis, Rechnerzeit und Aufnahmeabbrüche ab. Hinzu kommen Parcours, Geschichten, unabhängige Räume, Hasen-Tausch, begrenztes Humorlernen, Raum-Migration, Sitzpunkte, Bodenhaftung aller acht Animationsphasen, echte Essensdauer und Rückwurf-Physik. Neue Prüfungen betreffen belegte Bildschirmmeldungen, veraltete Fehlermutmaßungen, Textänderungen im Bildcache, Zubehör am Körper und den tatsächlichen Swift-Beatdetektor mit synthetischen Audiodaten bei 90, 120 und 150 BPM einschließlich Schwankungen und Zwischenschlag. Weitere Prüfungen sichern Tanzplätze, neue Gerätetrajektorien, Ruhegutschriften und rasches erneutes Aufwachen ab.
 
-Die echte Electron-Oberfläche wird zusätzlich mit kontrollierten Fenstergeometrien und ausschließlich eigenen Testfenstern durchlaufen. Für 0.12 wurden native Aufnahme einschließlich Farben und Ausrichtung, Textprüfung, App-Ausnahmen, Abdeckungen und die tatsächlichen lokalen Modelle erneut geprüft. Ein vollständiger App-Durchlauf in 0.12 erfasst Dokument, echte Fehlermeldung und deren Verschwinden. Reales Systemaudio aus einem eigenen Metronomfenster prüft Tempowechsel, Sonnenbrille, Taktbindung, Pflege- und Spielprioritäten, Haus und Neustart. Für 0.13 kamen feste Tanzplätze, sichere Musikfenster, die drei neuen Geräte, Zeitgutschriften sowie Idle-/Sperr-/Aufwachabläufe einschließlich fortsetzbarer Spielrunde hinzu. Die native Aufnahme und der reale Systemton wurden erneut geprüft. Dafür wurden weder private Fenster noch Musik aus einem persönlichen Streamingkonto aufgenommen. Die Details und Grenzen stehen im Prüfprotokoll.
+Die echte Electron-Oberfläche wird zusätzlich mit kontrollierten Fenstergeometrien und ausschließlich eigenen Testfenstern durchlaufen. Für 0.12 wurden native Aufnahme einschließlich Farben und Ausrichtung, Textprüfung, App-Ausnahmen, Abdeckungen und die tatsächlichen lokalen Modelle erneut geprüft. Ein vollständiger App-Durchlauf in 0.12 erfasst Dokument, echte Fehlermeldung und deren Verschwinden. Reales Systemaudio aus einem eigenen Metronomfenster prüft Tempowechsel, Sonnenbrille, Taktbindung, Pflege- und Spielprioritäten, Haus und Neustart. Für 0.13 kamen feste Tanzplätze, sichere Musikfenster, die drei neuen Geräte, Zeitgutschriften sowie Idle-/Sperr-/Aufwachabläufe einschließlich fortsetzbarer Spielrunde hinzu. Die native Aufnahme und der reale Systemton wurden erneut geprüft. Dafür wurden weder private Fenster noch Musik aus einem persönlichen Streamingkonto aufgenommen. Die Details und Grenzen stehen im [Prüfprotokoll](docs/Kruemel-0.15-Pruefprotokoll.txt).
 
 Die Quellbereiche sind `src/core` für Spielregeln, Gedächtnis und Physik, `src/services` für macOS und KI, `src/shared` für Typen und originale Pixelgrafik, `src/renderer` für die Oberfläche sowie `native/KruemelBridge.swift` für macOS-Fensterdaten und ScreenCaptureKit. Build- und Paketwerkzeuge liegen in `scripts`, gezielte Prüfungen in `tests`. Lizenzen stehen unter `assets/licenses` und in den Laufzeitverzeichnissen.

@@ -1,0 +1,51 @@
+Krümel 0.15 · Ressourcenprüfung
+15. November 2026
+
+Vergleich mit dem signierten Build 0.14.3
+Garten mit Sturm und geöffneter Einrichtung
+  0.14.3: 522.1 MiB; 0.15: 535.5 MiB; Differenz +13.3 MiB
+  Summierte CPU-Stichprobe: 1.13 % → 0.98 %.
+
+Album mit 24 Karten, Haus weiter geöffnet
+  0.14.3: 514.9 MiB; 0.15: 531.0 MiB; Differenz +16.0 MiB
+  Summierte CPU-Stichprobe: 1.14 % → 1.04 %.
+
+Album wieder verborgen, Hauskonfiguration sichtbar
+  0.14.3: 522.9 MiB; 0.15: 536.3 MiB; Differenz +13.4 MiB
+  Summierte CPU-Stichprobe: 1.15 % → 0.97 %.
+
+Zusätzlicher längerer Paketlauf
+Während aller sechs Alltagsabläufe wurden 16 Speicherstände abgelesen.
+Höchster beobachteter summierter Electron-Footprint: 583.7 MiB.
+Das ist eine Stichprobe mit warmen Grafikcaches, keine garantierte Spitze.
+
+Methode und Grenzen
+Beide Versionen nacheinander auf demselben Mac und derselben Displaygeometrie.
+Identische eigene Wetter-/Einrichtungsdaten und 24 Karten, KI und Musik aus.
+Drei Stichproben je Ansicht, Median der summierten Physical Footprints aus vmmap
+für Electron-Hauptprozess, GPU und Renderer. Kein erzwungenes Garbage Collecting.
+Native Helfer und KI-Modelle sind in diesen UI-Summen nicht enthalten. Die Werte
+sind kurze Szenenvergleiche; Displaygröße, Cache, Nutzung und macOS verändern sie.
+Die kleinen CPU-Unterschiede belegen keinen allgemeinen Performancegewinn.
+
+Begrenzte neue Daten
+Eine endliche Folge mit höchstens 24 Schritten; eine laufende Routine, sechs kleine
+Ritualstatistiken, ein letztes Bild als Motiv/Seed/Staffelei-ID statt Bitmap.
+Bis 40 Möbel je Raum, 20 Rückgängig-Schritte, 48 Gedächtnisnotizen und 24 Albumkarten.
+Vorhandener begrenzter Texturcache, wiederverwendete Effekte. Katalogvorschauen
+werden nur für die aktive Gruppe erstellt und beim Schließen freigegeben.
+Mögliche Alltagsvorhaben werden bei Daten-/Wetteränderungen neu berechnet.
+Animation, Bewegung, Hygiene, Hausleben und Wetter benötigen kein Modell pro Frame.
+
+KI unverändert begrenzt
+Qwen3-VL 2B Q4 für Bilder, Llama 3.2 3B Q4 für Sprache; keine neuen Modelle und
+keine zusätzlichen App-Abhängigkeiten. 4096 Kontexttokens, höchstens ein Modell
+gleichzeitig geladen, bestehende Kommentarabstände und Anfragewarteschlange.
+Im echten isolierten lokalen Test meldete Ollama maximal 2.56 GB size_vram
+für das Sprachmodell und 2.16 GB für das Bildmodell, nacheinander. Das ist die
+gemeldete Modellbelegung und keine Messung des gesamten System-RAMs; auf Apple
+Silicon werden CPU-/GPU-Speicher geteilt. Nach explizitem Ruheaufruf war kein
+Modell geladen. Daraus folgt keine neue Modelleinsparung gegenüber 0.14.3.
+
+Rohwerte und reproduzierbare Skripte: work/qa-v015/resources.json, resources.mjs
+und model-results.json. Der persönliche Ollama-Dienst wurde nicht verändert.
