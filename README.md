@@ -55,4 +55,14 @@ pnpm install --frozen-lockfile
 pnpm start -- --home
 ```
 
-[Setup, controls, and version history (German)](docs/guide-de.md) · [Testing](docs/Kruemel-0.15-Pruefprotokoll.txt) · [Performance](docs/Kruemel-0.15-Ressourcen.txt)
+[Setup and controls (German)](docs/guide-de.md) · [Testing](docs/Kruemel-0.15-Pruefprotokoll.txt) · [Performance](docs/Kruemel-0.15-Ressourcen.txt)
+
+## Development & versions
+
+**Current version · `0.15.0`**
+
+Six daily routines, a redesigned room editor, and new bath and shower animations.
+
+Krümel is in the `0.x` development series. Larger feature updates change the middle number, as in `0.14.3` → `0.15.0`. Fixes and smaller improvements change the last number, as in `0.14.2` → `0.14.3`.
+
+[Follow development on `main`](https://github.com/eraffiniert/kruemel/commits/main/) · [Version history (German)](docs/guide-de.md)
