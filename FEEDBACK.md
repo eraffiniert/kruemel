@@ -4,9 +4,19 @@
 
 You don't need a test build to help shape Krümel. Tell us what you'd love to see on your desktop, or what would make you want a little more quiet. German and English are both welcome.
 
+## Keepsakes in 0.19
+
+Imagine finding a postcard from your first evening with Krümel. What would make you want to keep it? We're exploring these ideas, and we'd love your input.
+
+- Which moments would you pin to the album so they never roll out?
+- Would you rather revisit a quiet evening in the cottage or a new high score? Why?
+- If you could share one postcard, what should appear on it and what should stay private?
+
+[Tell us which memory you would keep](#share-an-idea).
+
 ## Personality in 0.18
 
-These are questions from the project team, not features we've already decided to build. Pick whichever one sparks an idea.
+The latest internal release gives Krümel habits and rituals. We're still curious about the little details that would make him feel like your companion.
 
 | Imagine this | What would feel right to you? |
 | :--- | :--- |

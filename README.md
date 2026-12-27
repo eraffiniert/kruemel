@@ -6,9 +6,9 @@
 
 <p align="center">Meet <strong>Krümel</strong>, a mischievous pixel pet for macOS. He hops across your windows, fetches toys, and curls up in his cottage by the Dock.</p>
 
-<p align="center"><a href="#whats-new-in-0170"><strong>What's new in 0.17.0</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="FEEDBACK.md">Ideas and feedback</a></p>
+<p align="center"><a href="#whats-new-in-0180"><strong>What's new in 0.18.0</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="FEEDBACK.md">Ideas and feedback</a></p>
 
-> **Latest internal build: 0.17.0** · Apple Silicon · macOS 14 or later · German, with English planned. There is no public download yet.
+> **Latest internal release: 0.18.0** · Apple Silicon · macOS 14 or later · German, with English planned. There is no public download yet.
 
 ## A day with Krümel
 
@@ -44,6 +44,14 @@
   Pick a hat, outfit, and color. Krümel and his cottage evolve as he levels up.
 </p>
 
+## What's new in 0.18.0
+
+Spend a few evenings reading together and Krümel might reach for a book on his own. Paint together instead and you might catch him thinking in colors. Even the way he says hello can give him away.
+
+- **Meet your Krümel.** His portrait shows what he likes and which little rituals you share. Look for “Das bin ich” on the home screen.
+- **Watch his greetings change.** A shy wave can turn into a little dance or a sleepy stretch. Shared days count, not streaks. A week away costs you nothing.
+- **Keep it local.** Habits work without AI or extra permissions. You can pause learning without erasing what Krümel remembers.
+
 ## What's new in 0.17.0
 
 Open Krümel for the first time late at night and you have a choice: let him sleep or wake him for a game of fetch. Toss a ball straight from the home screen. He reacts as it falls, takes off after the first bounce and throws it back in a different arc each time.
@@ -58,8 +66,8 @@ Take a break for a day or a week. Krümel rests while the app is closed, so you 
 
 ## Follow along
 
-**Next up: personality.** If you spend your evenings painting together, will Krümel start reaching for the brush on his own? See [what we're exploring for 0.18](ROADMAP.md#next-up-personality).
+**Next up: keepsakes.** Which moment would you keep if your album had room for just one more postcard? See [what we're exploring for 0.19](ROADMAP.md#next-up-keepsakes).
 
-[Explore the questions for 0.18](FEEDBACK.md#personality-in-018) or [report a problem](FEEDBACK.md#report-a-problem). You can read the questions without a GitHub account. Sign in to submit an idea or a bug report.
+[Share your thoughts on keepsakes](FEEDBACK.md#keepsakes-in-019) or [report a problem](FEEDBACK.md#report-a-problem). You can read the questions without a GitHub account. Sign in to submit an idea or a bug report.
 
 The application source is private. This page shares previews and project news, not an open-source license for the application, characters or artwork.
