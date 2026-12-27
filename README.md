@@ -6,9 +6,9 @@
 
 <p align="center">Meet <strong>Krümel</strong>, a mischievous pixel pet for macOS. He hops across your windows, fetches toys, and curls up in his cottage by the Dock.</p>
 
-<p align="center"><a href="#whats-new-in-0190"><strong>What's new in 0.19.0</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="FEEDBACK.md">Ideas and feedback</a></p>
+<p align="center"><a href="#whats-new-in-0200"><strong>What's new in 0.20.0</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="FEEDBACK.md">Ideas and feedback</a></p>
 
-> **Latest internal release: 0.19.0** · Apple Silicon · macOS 14 or later · German, with English planned. There is no public download yet.
+> **Latest internal build: 0.20.0** · Apple Silicon · macOS 14 or later · German, with English planned. There is no public download yet.
 
 ## A day with Krümel
 
@@ -44,6 +44,15 @@
   Pick a hat, outfit, and color. Krümel and his cottage evolve as he levels up.
 </p>
 
+## What's new in 0.20.0
+
+You have a document open on one screen and a little room to spare on the other. Send Krümel over with his cottage. When you need to concentrate, he can settle down with a book.
+
+- **Pick a screen.** Choose a display for this session from the Krümel menu. With the app active, press ⌘⌥1 to bring him back to the main screen.
+- **Keep a little more room for work.** Krümel’s compact home window keeps the controls in place when he falls asleep or takes a break. Click the red pixel cross to close the window without sending him away.
+- **Keep quiet company.** Focus mode stops sounds, chatter and invitations. Krümel draws fewer frames while he sits still. You can still toss him a ball. For screen sharing, choose “Auszeit nehmen” to hide him.
+- **Choose when he can look.** Moving between screens needs no screen recording permission. Optional screen perception switches off when you change displays or restart the app.
+
 ## What's new in 0.19.0
 
 Your first game of fetch might mean more to you than your highest score. Now you can keep the postcard from that very first throw, even as new adventures fill the album.
@@ -74,8 +83,8 @@ Take a break for a day or a week. Krümel rests while the app is closed, so you 
 
 ## Follow along
 
-**Next up: life at your desk.** When should Krümel come over to play, and when should he settle down? See [what we're exploring for 0.20](ROADMAP.md#next-up-life-at-your-desk).
+**Next up: optional local AI.** What would you want Krümel to remember, and what should he forget? See [what we're exploring for 0.21](ROADMAP.md#next-up-optional-local-ai).
 
-[Share your thoughts on keepsakes](FEEDBACK.md#keepsakes-in-019) or [report a problem](FEEDBACK.md#report-a-problem). You can read the questions without a GitHub account. Sign in to submit an idea or a bug report.
+[Tell us where Krümel would sit on your desk](FEEDBACK.md#life-at-your-desk-in-020) or [report a problem](FEEDBACK.md#report-a-problem). You can read the questions without a GitHub account. Sign in to submit an idea or a bug report.
 
 The application source is private. This page shares previews and project news, not an open-source license for the application, characters or artwork.

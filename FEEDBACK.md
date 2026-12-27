@@ -4,6 +4,16 @@
 
 You don't need a test build to help shape Krümel. Tell us what you'd love to see on your desktop, or what would make you want a little more quiet. German and English are both welcome.
 
+## Life at your desk in 0.20
+
+Imagine Krümel settling down with a book while you work. Would you keep him beside your document, move him to another screen or tuck him away?
+
+- If you unplug a display, where should his cottage land?
+- When you finish a focus session, would you like a wave or a little more quiet?
+- If you use one screen, which corner would you give him?
+
+[Tell us about your setup](#share-an-idea). A short description is enough. Please leave out screenshots and workplace details.
+
 ## Keepsakes in 0.19
 
 The 0.19 build lets you keep 24 favorites, revisit milestones and save a postcard as a PNG. Your private notes stay out of the image. What would make an ordinary day worth remembering?
