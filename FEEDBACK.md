@@ -4,6 +4,16 @@
 
 You don't need a test build to help shape Krümel. Tell us what you'd love to see on your desktop, or what would make you want a little more quiet. German and English are both welcome.
 
+## Personal notes in 0.21
+
+Imagine telling Krümel about a new hobby. A month later you have moved on. What would you want him to do?
+
+- Should he ask before saving a note, or wait for you to say “remember this”?
+- If a note changes, would you keep the original postcard?
+- How would you like to know that personal memory is paused?
+
+[Share an idea](#share-an-idea) using a made-up example. Please do not post real chats, personal notes or screenshots.
+
 ## Life at your desk in 0.20
 
 Imagine Krümel settling down with a book while you work. Would you keep him beside your document, move him to another screen or tuck him away?

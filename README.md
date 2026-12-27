@@ -6,9 +6,9 @@
 
 <p align="center">Meet <strong>Krümel</strong>, a mischievous pixel pet for macOS. He hops across your windows, fetches toys, and curls up in his cottage by the Dock.</p>
 
-<p align="center"><a href="#whats-new-in-0200"><strong>What's new in 0.20.0</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="FEEDBACK.md">Ideas and feedback</a></p>
+<p align="center"><a href="#whats-new-in-0210"><strong>What's new in 0.21.0</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="FEEDBACK.md">Ideas and feedback</a></p>
 
-> **Latest internal build: 0.20.0** · Apple Silicon · macOS 14 or later · German, with English planned. There is no public download yet.
+> **Latest internal build: 0.21.0** · Apple Silicon · macOS 14 or later · German, with English planned. There is no public download yet.
 
 ## A day with Krümel
 
@@ -43,6 +43,14 @@
   <img src="docs/readme/wardrobe.webp" width="100%" alt="Six Krümel looks with a leaf, cowboy hat, frog hat, beret, wizard hat, and headphones"><br>
   Pick a hat, outfit, and color. Krümel and his cottage evolve as he levels up.
 </p>
+
+## What's new in 0.21.0
+
+You mentioned a project last week. Today it has a new name. Update the note and keep the original postcard. Ask what the project is called and Krümel can check the note, even without AI.
+
+- **See what he remembers.** Check where a note came from, correct a conversation note or pause personal memory. Clearing chat and deleting notes are separate choices.
+- **Choose how you play.** The everyday game works without AI. In the internal AI build, you can install local chat first and add image understanding separately. Installing a model never grants screen access.
+- **Start with a throw.** Click a toy for a quick toss, or grab it and flick it across the desktop.
 
 ## What's new in 0.20.0
 
@@ -83,8 +91,8 @@ Take a break for a day or a week. Krümel rests while the app is closed, so you 
 
 ## Follow along
 
-**Next up: optional local AI.** What would you want Krümel to remember, and what should he forget? See [what we're exploring for 0.21](ROADMAP.md#next-up-optional-local-ai).
+**What should Krümel remember?** [Explore the questions for 0.21](FEEDBACK.md#personal-notes-in-021) or [see what comes next](ROADMAP.md#next-up-english-and-german).
 
-[Tell us where Krümel would sit on your desk](FEEDBACK.md#life-at-your-desk-in-020) or [report a problem](FEEDBACK.md#report-a-problem). You can read the questions without a GitHub account. Sign in to submit an idea or a bug report.
+[Share an idea](FEEDBACK.md#share-an-idea) or [report a problem](FEEDBACK.md#report-a-problem). You can read the questions without a GitHub account. Sign in to submit an idea or a bug report.
 
 The application source is private. This page shares previews and project news, not an open-source license for the application, characters or artwork.
