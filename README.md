@@ -6,9 +6,9 @@
 
 <p align="center">Meet <strong>Krümel</strong>, a mischievous pixel pet for macOS. He hops across your windows, fetches toys, and curls up in his cottage by the Dock.</p>
 
-<p align="center"><a href="#whats-new-in-0180"><strong>What's new in 0.18.0</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="FEEDBACK.md">Ideas and feedback</a></p>
+<p align="center"><a href="#whats-new-in-0190"><strong>What's new in 0.19.0</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="FEEDBACK.md">Ideas and feedback</a></p>
 
-> **Latest internal release: 0.18.0** · Apple Silicon · macOS 14 or later · German, with English planned. There is no public download yet.
+> **Latest internal release: 0.19.0** · Apple Silicon · macOS 14 or later · German, with English planned. There is no public download yet.
 
 ## A day with Krümel
 
@@ -44,6 +44,14 @@
   Pick a hat, outfit, and color. Krümel and his cottage evolve as he levels up.
 </p>
 
+## What's new in 0.19.0
+
+Your first game of fetch might mean more to you than your highest score. Now you can keep the postcard from that very first throw, even as new adventures fill the album.
+
+- **Keep the moment.** Tap the heart to save a favorite. The album has room for 24 favorites alongside 24 recent postcards. Browse by month or flip through just your favorites.
+- **Remember together.** Seven stars for seven days, a cake for 30, a hundred lights for 100 and fireworks for 365. Shared days count even when they aren't consecutive. Krümel can look back on a milestone in his portrait and show you the original card.
+- **Take a postcard home.** Preview and save a PNG on your Mac. The date is optional. Your notes and captions stay out of the picture, and Krümel never posts it for you.
+
 ## What's new in 0.18.0
 
 Spend a few evenings reading together and Krümel might reach for a book on his own. Paint together instead and you might catch him thinking in colors. Even the way he says hello can give him away.
@@ -66,7 +74,7 @@ Take a break for a day or a week. Krümel rests while the app is closed, so you 
 
 ## Follow along
 
-**Next up: keepsakes.** Which moment would you keep if your album had room for just one more postcard? See [what we're exploring for 0.19](ROADMAP.md#next-up-keepsakes).
+**Next up: life at your desk.** When should Krümel come over to play, and when should he settle down? See [what we're exploring for 0.20](ROADMAP.md#next-up-life-at-your-desk).
 
 [Share your thoughts on keepsakes](FEEDBACK.md#keepsakes-in-019) or [report a problem](FEEDBACK.md#report-a-problem). You can read the questions without a GitHub account. Sign in to submit an idea or a bug report.
 

@@ -1,6 +1,6 @@
 # Krümel Roadmap
 
-[Back to Krümel](https://github.com/eraffiniert/kruemel) · [Next up: keepsakes](#next-up-keepsakes) · [The road to 1.0](#the-road-to-10)
+[Back to Krümel](https://github.com/eraffiniert/kruemel) · [Next up: life at your desk](#next-up-life-at-your-desk) · [The road to 1.0](#the-road-to-10)
 
 ![Krümel flying home to Möhrchen and their little cottage at dusk](docs/readme/hero.png)
 
@@ -16,19 +16,23 @@ That last part matters to us. As Krümel grows, we want him to be more curious a
 <a name="inside-the-current-build--0170"></a>
 <a name="next-up-personality"></a>
 
-## Inside the current build · 0.18.0
+<a name="inside-the-current-build--0180"></a>
+<a name="next-up-keepsakes"></a>
+
+## Inside the current build · 0.19.0
 
 Krümel is in development for Apple Silicon Macs running macOS 14 or later. The app currently speaks German. This page is public, but the source code is private and there is no public download yet.
 
 | Milestone | What's in the internal builds |
 | :--- | :--- |
+| 0.19 · Keepsakes | Keep favorite postcards, look back on milestones and export an illustration without private notes. |
 | 0.18 · A personality of his own | Shared games, painting and reading shape habits, greetings and daily rituals. Meet your companion in a personal pixel portrait. No AI required. |
 | 0.17 · A proper hello | Throw a ball before opening settings, pause a game without losing time and undo the last album deletion. App exploration is off by default. |
 | 0.16 · A lighter start | Play without installing AI models. Back up your save, restore it or move it to another Mac. |
 
-## Next up: keepsakes
+## Next up: life at your desk
 
-**0.19 · Which moments would you keep?** The album already turns small adventures into illustrated postcards. We're exploring ways to keep favorites as the album fills up, revisit shared milestones and share a postcard you choose.
+**0.20 · Where should Krümel feel at home?** We're exploring how he could move between displays, settle down during focus sessions and use less energy when nothing is happening.
 
 ## Then · A friend with a history
 
@@ -36,7 +40,6 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 
 | Milestone | What we'd like to bring to life |
 | :--- | :--- |
-| 0.20 · Life at your desk | Explore a second display, settle down during focus sessions and use less energy when nothing is happening. |
 | 0.21 · Optional local AI | Choose which models to install and review what Krümel remembers. Keep the everyday game playable without AI. |
 | 0.22 · English and German | Give Krümel an English voice in writing, including his jokes, the setup guide and every postcard. |
 | 0.23 · Ready for updates | Make it easy to install a new version and return to the same friend, furniture and memories. |

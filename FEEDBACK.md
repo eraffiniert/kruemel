@@ -6,17 +6,17 @@ You don't need a test build to help shape Krümel. Tell us what you'd love to se
 
 ## Keepsakes in 0.19
 
-Imagine finding a postcard from your first evening with Krümel. What would make you want to keep it? We're exploring these ideas, and we'd love your input.
+The 0.19 build lets you keep 24 favorites, revisit milestones and save a postcard as a PNG. Your private notes stay out of the image. What would make an ordinary day worth remembering?
 
 - Which moments would you pin to the album so they never roll out?
 - Would you rather revisit a quiet evening in the cottage or a new high score? Why?
-- If you could share one postcard, what should appear on it and what should stay private?
+- Would you add a date to the picture or keep just the illustration?
 
 [Tell us which memory you would keep](#share-an-idea).
 
 ## Personality in 0.18
 
-The latest internal release gives Krümel habits and rituals. We're still curious about the little details that would make him feel like your companion.
+Version 0.18 introduced habits and rituals. We're still curious about the little details that would make him feel like your companion.
 
 | Imagine this | What would feel right to you? |
 | :--- | :--- |
