@@ -48,6 +48,6 @@ These are milestones, not dates. If an update puts your saved memories at risk, 
 
 ## Help shape Krümel
 
-**What habit would make your Krümel feel like yours?** [Browse existing ideas](https://github.com/eraffiniert/kruemel/issues) or [start a new issue](https://github.com/eraffiniert/kruemel/issues/new) with a GitHub account. Please leave private screen content and personal save files out of public reports.
+**What habit would make your Krümel feel like yours?** [Explore the questions for 0.18](FEEDBACK.md#personality-in-018) or [share your own idea](FEEDBACK.md#share-an-idea).
 
 [Back to the project page](https://github.com/eraffiniert/kruemel)

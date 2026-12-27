@@ -6,7 +6,7 @@
 
 <p align="center">Meet <strong>Krümel</strong>, a mischievous pixel pet for macOS. He hops across your windows, fetches toys, and curls up in his cottage by the Dock.</p>
 
-<p align="center"><a href="#whats-new-in-0170"><strong>What's new in 0.17.0</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="https://github.com/eraffiniert/kruemel/issues">Ideas and feedback</a></p>
+<p align="center"><a href="#whats-new-in-0170"><strong>What's new in 0.17.0</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="FEEDBACK.md">Ideas and feedback</a></p>
 
 > **Latest internal build: 0.17.0** · Apple Silicon · macOS 14 or later · German, with English planned. There is no public download yet.
 
@@ -60,6 +60,6 @@ Take a break for a day or a week. Krümel rests while the app is closed, so you 
 
 **Next up: personality.** If you spend your evenings painting together, will Krümel start reaching for the brush on his own? See [what we're exploring for 0.18](ROADMAP.md#next-up-personality).
 
-[Browse feedback](https://github.com/eraffiniert/kruemel/issues) or [share an idea or report a problem](https://github.com/eraffiniert/kruemel/issues/new). GitHub requires sign-in to post. Issues are public, so leave out personal files, private screenshots and contact details.
+[Explore the questions for 0.18](FEEDBACK.md#personality-in-018) or [report a problem](FEEDBACK.md#report-a-problem). You can read the questions without a GitHub account. Sign in to submit an idea or a bug report.
 
 The application source is private. This page shares previews and project news, not an open-source license for the application, characters or artwork.
