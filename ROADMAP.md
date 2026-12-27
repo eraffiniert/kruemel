@@ -1,5 +1,7 @@
 # Krümel Roadmap
 
+[Back to Krümel](https://github.com/eraffiniert/kruemel) · [Next up: personality](#next-up-personality) · [The road to 1.0](#the-road-to-10)
+
 ![Krümel flying home to Möhrchen and their little cottage at dusk](docs/readme/hero.png)
 
 **A little life on your Mac, at your pace.**
@@ -8,18 +10,21 @@ Throw a toy onto a window and Krümel will find a way to fetch it. Come home to 
 
 That last part matters to us. As Krümel grows, we want him to be more curious about your world and just as happy to let you get on with your day.
 
-## Inside the current build · 0.15.1
+<a name="inside-the-current-build--0151"></a>
+<a name="next--a-better-first-day"></a>
 
-The current German-language development build runs on Apple Silicon Macs with macOS 14 or later. You can decorate the cottage, play three arcade games, collect illustrated memories and try optional local AI.
+## Inside the current build · 0.17.0
 
-The app is still in development. There is no public download yet. This project page tracks progress and collects feedback. The application source is private.
+Krümel is in development for Apple Silicon Macs running macOS 14 or later. The app currently speaks German. This page is public, but the source code is private and there is no public download yet.
 
-## Next · A better first day
-
-| Milestone | What we're working toward |
+| Milestone | What's in the internal builds |
 | :--- | :--- |
-| 0.16 · A lighter download | Launch a standalone Mac build without downloading AI models first. Back up your cottage and restore it on another Mac. |
-| 0.17 · A proper hello | Meet Krümel through a short, playable introduction. Toss your first toy before exploring any settings. Explain optional permissions when a feature needs them. |
+| 0.17 · A proper hello | Throw a ball before opening settings, pause a game without losing time and undo the last album deletion. App exploration is off by default. |
+| 0.16 · A lighter start | Play without installing AI models. Back up your save, restore it or move it to another Mac. |
+
+## Next up: personality
+
+**0.18 · What will your Krümel do when you aren't looking?** One might pick up a paintbrush while another waits by the ball. We want the things you do together to shape the activities he chooses on his own, without requiring AI or turning time away into a penalty.
 
 ## Then · A friend with a history
 
@@ -27,7 +32,6 @@ The app is still in development. There is no public download yet. This project p
 
 | Milestone | What we'd like to bring to life |
 | :--- | :--- |
-| 0.18 · Personality | Let shared habits shape how Krümel spends his time. One Krümel might reach for a paintbrush while another is already waiting for the next throw. |
 | 0.19 · Keepsakes | Save favorite postcards beyond the rolling album, celebrate an anniversary and export a memory to share. |
 | 0.20 · Life at your desk | Explore a second display, settle down during focus sessions and use less energy when nothing is happening. |
 | 0.21 · Optional local AI | Choose which models to install and review what Krümel remembers. Keep the everyday game playable without AI. |
@@ -44,4 +48,6 @@ These are milestones, not dates. If an update puts your saved memories at risk, 
 
 ## Help shape Krümel
 
-**Where should Krümel settle down while you work?** [Share an idea or report a problem](https://github.com/eraffiniert/kruemel/issues). If you have tried a development build, tell us what made you smile and when Krümel got in the way. Please leave private screen content and personal save files out of public reports.
+**What habit would make your Krümel feel like yours?** [Browse existing ideas](https://github.com/eraffiniert/kruemel/issues) or [start a new issue](https://github.com/eraffiniert/kruemel/issues/new) with a GitHub account. Please leave private screen content and personal save files out of public reports.
+
+[Back to the project page](https://github.com/eraffiniert/kruemel)

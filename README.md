@@ -6,9 +6,9 @@
 
 <p align="center">Meet <strong>Krümel</strong>, a mischievous pixel pet for macOS. He hops across your windows, fetches toys, and curls up in his cottage by the Dock.</p>
 
-<p align="center"><a href="ROADMAP.md"><strong>Explore the roadmap</strong></a> · <a href="https://github.com/eraffiniert/kruemel/issues">Share an idea</a></p>
+<p align="center"><a href="#whats-new-in-0170"><strong>What's new in 0.17.0</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="https://github.com/eraffiniert/kruemel/issues">Ideas and feedback</a></p>
 
-> **In development for Apple Silicon Macs running macOS 14 or later.** The current build is in German. English is planned. There is no public download yet.
+> **Latest internal build: 0.17.0** · Apple Silicon · macOS 14 or later · German, with English planned. There is no public download yet.
 
 ## A day with Krümel
 
@@ -41,8 +41,16 @@
 
 <p align="center">
   <img src="docs/readme/wardrobe.webp" width="100%" alt="Six Krümel looks with a leaf, cowboy hat, frog hat, beret, wizard hat, and headphones"><br>
-  <em>Pick a hat, outfit, and color. Krümel and his cottage evolve as he levels up.</em>
+  Pick a hat, outfit, and color. Krümel and his cottage evolve as he levels up.
 </p>
+
+## What's new in 0.17.0
+
+Open Krümel for the first time late at night and you have a choice: let him sleep or wake him for a game of fetch. Toss a ball straight from the home screen. He reacts as it falls, takes off after the first bounce and throws it back in a different arc each time.
+
+- **Pause mid-game.** Take a break from any tab. When you bring Krümel back, the clock picks up where you left it.
+- **Keep a favorite moment.** Removing a postcard now asks for confirmation. You can undo the last deletion before quitting if there's room in the album.
+- **Choose what Krümel can explore.** Playing fetch needs no extra permissions. Giving Krümel access to the Dock doesn't switch on exploration inside apps.
 
 ## Here when you want company
 
@@ -50,6 +58,8 @@ Take a break for a day or a week. Krümel rests while the app is closed, so you 
 
 ## Follow along
 
-This is the public home of Krümel. Visit the [roadmap](ROADMAP.md) to see what we are exploring, or [tell us what you would like Krümel to do](https://github.com/eraffiniert/kruemel/issues). Issues are public, so please keep personal files, private screenshots and contact details out of reports.
+**Next up: personality.** If you spend your evenings painting together, will Krümel start reaching for the brush on his own? See [what we're exploring for 0.18](ROADMAP.md#next-up-personality).
+
+[Browse feedback](https://github.com/eraffiniert/kruemel/issues) or [share an idea or report a problem](https://github.com/eraffiniert/kruemel/issues/new). GitHub requires sign-in to post. Issues are public, so leave out personal files, private screenshots and contact details.
 
 The application source is private. This page shares previews and project news, not an open-source license for the application, characters or artwork.
