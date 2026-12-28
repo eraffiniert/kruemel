@@ -29,6 +29,8 @@ That last part matters to us. As Krümel grows, we want him to be more curious a
 
 ## Inside the current build · 0.21.1
 
+[Browse all updates](UPDATES.md) · [See Krümel in action](README.md#a-day-with-krümel)
+
 Krümel is in development for Apple Silicon Macs running macOS 14 or later. The app currently speaks German. This page is public, but the source code is private and there is no public download yet.
 
 | Milestone | What's in the internal builds |
@@ -49,10 +51,7 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 
 ![Illustrated postcards of painting, rabbit care and a record night](docs/readme/journal.webp)
 
-| Milestone | What we'd like to bring to life |
-| :--- | :--- |
-| 0.22 · English and German | Bring both languages to setup, everyday conversations and postcards. |
-| 0.23 · Ready for updates | Make it easy to install a new version and return to the same friend, furniture and memories. |
+**0.23 · Ready for updates.** Install a new version and come home to the same friend, furniture and memories. The goal is to make updates easy without putting your album at risk.
 
 ## The road to 1.0
 

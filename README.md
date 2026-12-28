@@ -4,11 +4,11 @@
 
 <h1 align="center">Your desktop has a new roommate.</h1>
 
-<p align="center">Meet <strong>Krümel</strong>, a mischievous pixel pet for macOS. He hops across your windows, fetches toys, and curls up in his cottage by the Dock.</p>
+<p align="center">Meet <strong>Krümel</strong>, a tiny pixel companion for your Mac.<br>He climbs your windows, brings back the ball and settles down with a book when you’re busy.</p>
 
-<p align="center"><a href="#whats-new-in-0211"><strong>What's new in 0.21.1</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="FEEDBACK.md">Ideas and feedback</a></p>
+<p align="center"><strong>In development · No public download yet</strong><br>Apple Silicon · macOS 14 or later · German today, English planned</p>
 
-> **Latest internal build: 0.21.1** · Apple Silicon · macOS 14 or later · German, with English planned. There is no public download yet.
+<p align="center"><a href="#a-day-with-krümel"><strong>Meet Krümel</strong></a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
 
 ## A day with Krümel
 
@@ -39,68 +39,71 @@
   </tr>
 </table>
 
+## Who’s moving in?
+
 <p align="center">
-  <img src="docs/readme/wardrobe.webp" width="100%" alt="Six Krümel looks with a leaf, cowboy hat, frog hat, beret, wizard hat, and headphones"><br>
-  Pick a hat, outfit, and color. Krümel and his cottage evolve as he levels up.
+  <img src="docs/readme/fitting-room.gif" width="100%" alt="Krümel takes the stage in four outfits, from mushroom cap and overalls to a moon crown and stars">
 </p>
 
-## What's new in 0.21.1
+Pick one of four starting looks, give Krümel a nickname and choose a roof color for his cottage. As he levels up, you can unlock 26 more colors, hats, outfits and fabrics. Save up to three favorite looks.
 
-Would you send Krümel out in a frog hat and raincoat, or give him a beret and a pair of overalls? The first time he moves in, you can pick one of four looks, give him a nickname and choose a roof color for his cottage. You can also skip straight to playing.
+<p align="center">
+  <img src="docs/readme/wardrobe.webp" width="100%" alt="Six looks to discover: a leaf, cowboy hat, frog hat, beret, wizard hat and headphones">
+</p>
 
-- **Grow a wardrobe.** Start with 15 choices and unlock 26 more as Krümel levels up. Try on the moon crown before you earn it, and save up to three favorite looks.
-- **Keep the ball rolling.** Toss a ball while Krümel is trying on hats or playing an arcade game. It still bounces and lands. He can fetch it when he gets back.
-- **Find a favorite faster.** Repeated moments from the same day share one spot in the album. A favorite goes on top. Open the stack to see each postcard.
+## One more throw?
 
-## What's new in 0.21.0
+<p align="center">
+  <img src="docs/readme/first-throw.gif" width="600" alt="An illustrated game of catch with Krümel and Möhrchen above the Dock in the morning sun">
+</p>
 
-You mentioned a project last week. Today it has a new name. Update the note and keep the original postcard. Ask what the project is called and Krümel can check the note, even without AI.
-
-- **See what he remembers.** Check where a note came from, correct a conversation note or pause personal memory. Clearing chat and deleting notes are separate choices.
-- **Choose how you play.** The everyday game works without AI. In the internal AI build, you can install local chat first and add image understanding separately. Installing a model never grants screen access.
-- **Start with a throw.** Click a toy for a quick toss, or grab it and flick it across the desktop.
-
-## What's new in 0.20.0
-
-You have a document open on one screen and a little room to spare on the other. Send Krümel over with his cottage. When you need to concentrate, he can settle down with a book.
-
-- **Pick a screen.** Choose a display for this session from the Krümel menu. With the app active, press ⌘⌥1 to bring him back to the main screen.
-- **Keep a little more room for work.** Krümel’s compact home window keeps the controls in place when he falls asleep or takes a break. Click the red pixel cross to close the window without sending him away.
-- **Keep quiet company.** Focus mode stops sounds, chatter and invitations. Krümel draws fewer frames while he sits still. You can still toss him a ball. For screen sharing, choose “Auszeit nehmen” to hide him.
-- **Choose when he can look.** Moving between screens needs no screen recording permission. Optional screen perception switches off when you change displays or restart the app.
-
-## What's new in 0.19.0
-
-Your first game of fetch might mean more to you than your highest score. Now you can keep the postcard from that very first throw, even as new adventures fill the album.
-
-- **Keep the moment.** Tap the heart to save a favorite. The album has room for 24 favorites alongside 24 recent postcards. Browse by month or flip through just your favorites.
-- **Remember together.** Seven stars for seven days, a cake for 30, a hundred lights for 100 and fireworks for 365. Shared days count even when they aren't consecutive. Krümel can look back on a milestone in his portrait and show you the original card.
-- **Take a postcard home.** Preview and save a PNG on your Mac. The date is optional. Your notes and captions stay out of the picture, and Krümel never posts it for you.
-
-## What's new in 0.18.0
-
-Spend a few evenings reading together and Krümel might reach for a book on his own. Paint together instead and you might catch him thinking in colors. Even the way he says hello can give him away.
-
-- **Meet your Krümel.** His portrait shows what he likes and which little rituals you share. Look for “Das bin ich” on the home screen.
-- **Watch his greetings change.** A shy wave can turn into a little dance or a sleepy stretch. Shared days count, not streaks. A week away costs you nothing.
-- **Keep it local.** Habits work without AI or extra permissions. You can pause learning without erasing what Krümel remembers.
-
-## What's new in 0.17.0
-
-Open Krümel for the first time late at night and you have a choice: let him sleep or wake him for a game of fetch. Toss a ball straight from the home screen. He reacts as it falls, takes off after the first bounce and throws it back in a different arc each time.
-
-- **Pause mid-game.** Take a break from any tab. When you bring Krümel back, the clock picks up where you left it.
-- **Keep a favorite moment.** Removing a postcard now asks for confirmation. You can undo the last deletion before quitting if there's room in the album.
-- **Choose what Krümel can explore.** Playing fetch needs no extra permissions. Giving Krümel access to the Dock doesn't switch on exploration inside apps.
+Click the ball for a quick toss or flick it across your desktop. Your first game of fetch becomes a postcard. Give it a heart, hang it in the cottage or save the illustration on your Mac.
 
 ## Here when you want company
 
-Take a break for a day or a week. Krümel rests while the app is closed, so you never come back to a list of overdue chores. You can play without AI. Screen reactions are optional and use local models on your Mac.
+<p align="center">
+  <img src="docs/readme/after-hours.gif" width="100%" alt="Krümel reads by lamplight while Möhrchen sleeps and a shooting star crosses the sky">
+</p>
+
+**Focus mode** quiets the chatter, sounds and invitations. For a screen share, hide Krümel with a break. You can play, decorate and collect postcards **without AI**.
+
+<details>
+<summary><strong>Can Krümel see my screen?</strong></summary>
+
+Only if you enable screen perception and grant permission. In the optional AI build, chat and image models run locally on your Mac. Installing a model never grants screen access. Screen perception switches off when you restart the app or change displays.
+
+</details>
+
+<details>
+<summary><strong>What does he remember?</strong></summary>
+
+Reading, painting and playing together can shape his habits. Personal notes are separate: you can review, correct or pause them. Chat history, notes and postcards each have their own delete controls.
+
+</details>
+
+<details>
+<summary><strong>Can I try Krümel today?</strong></summary>
+
+Not yet. The current internal build runs in German on Apple Silicon Macs with macOS 14 or later. English is [next on the roadmap](ROADMAP.md#next-up-english-and-german). There’s no public release date yet.
+
+</details>
+
+## What's new in 0.21.1
+
+Krümel can now move in wearing a look you picked. Save three favorite outfits, browse repeated moments in one album stack and toss a ball while he’s trying on hats. It keeps bouncing until it lands.
+
+<a name="whats-new-in-0210"></a>
+<a name="whats-new-in-0200"></a>
+<a name="whats-new-in-0190"></a>
+<a name="whats-new-in-0180"></a>
+<a name="whats-new-in-0170"></a>
+
+[All updates](UPDATES.md) · [What’s next](ROADMAP.md#next-up-english-and-german)
 
 ## Follow along
 
-**What would Krümel wear on day one?** [Pick a first look](FEEDBACK.md#your-first-look-in-0211) or [see what comes next](ROADMAP.md#next-up-english-and-german).
+**What would you put in his wardrobe next?** [Tell us about one piece](FEEDBACK.md#your-first-look-in-0211) and when you’d want to unlock it.
 
-[Share an idea](FEEDBACK.md#share-an-idea) or [report a problem](FEEDBACK.md#report-a-problem). You can read the questions without a GitHub account. Sign in to submit an idea or a bug report.
+[Share an idea](FEEDBACK.md#share-an-idea) · [Report a bug](FEEDBACK.md#report-a-problem) · [Back to top](#your-desktop-has-a-new-roommate)
 
 The application source is private. This page shares previews and project news, not an open-source license for the application, characters or artwork.
