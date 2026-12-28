@@ -25,12 +25,15 @@ That last part matters to us. As Krümel grows, we want him to be more curious a
 <a name="inside-the-current-build--0200"></a>
 <a name="next-up-optional-local-ai"></a>
 
-## Inside the current build · 0.21.0
+<a name="inside-the-current-build--0210"></a>
+
+## Inside the current build · 0.21.1
 
 Krümel is in development for Apple Silicon Macs running macOS 14 or later. The app currently speaks German. This page is public, but the source code is private and there is no public download yet.
 
 | Milestone | What's in the internal builds |
 | :--- | :--- |
+| 0.21.1 · Moving in | Pick a nickname and a first outfit, save three favorite looks and unlock 26 more wardrobe options as Krümel grows. |
 | 0.21 · Your choice of memories | Review and correct personal notes, pause personal memory or play without AI. In the internal AI build, choose chat and image understanding separately. |
 | 0.20 · Life at your desk | Choose a screen for Krümel and his cottage. Let him sit quietly while you work, or hide him before sharing your screen. |
 | 0.19 · Keepsakes | Keep favorite postcards, look back on milestones and export an illustration without private notes. |
@@ -61,6 +64,6 @@ These are milestones, not dates. If an update puts your saved memories at risk, 
 
 ## Help shape Krümel
 
-**What should Krümel remember?** [Explore the questions for 0.21](FEEDBACK.md#personal-notes-in-021) or [share your own idea](FEEDBACK.md#share-an-idea).
+**Which pieces should be available from day one?** [Tell us about your first look](FEEDBACK.md#your-first-look-in-0211) or [share your own idea](FEEDBACK.md#share-an-idea).
 
 [Back to the project page](https://github.com/eraffiniert/kruemel)

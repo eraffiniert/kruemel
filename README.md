@@ -6,9 +6,9 @@
 
 <p align="center">Meet <strong>Krümel</strong>, a mischievous pixel pet for macOS. He hops across your windows, fetches toys, and curls up in his cottage by the Dock.</p>
 
-<p align="center"><a href="#whats-new-in-0210"><strong>What's new in 0.21.0</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="FEEDBACK.md">Ideas and feedback</a></p>
+<p align="center"><a href="#whats-new-in-0211"><strong>What's new in 0.21.1</strong></a> · <a href="ROADMAP.md">Explore the roadmap</a> · <a href="FEEDBACK.md">Ideas and feedback</a></p>
 
-> **Latest internal build: 0.21.0** · Apple Silicon · macOS 14 or later · German, with English planned. There is no public download yet.
+> **Latest internal build: 0.21.1** · Apple Silicon · macOS 14 or later · German, with English planned. There is no public download yet.
 
 ## A day with Krümel
 
@@ -43,6 +43,14 @@
   <img src="docs/readme/wardrobe.webp" width="100%" alt="Six Krümel looks with a leaf, cowboy hat, frog hat, beret, wizard hat, and headphones"><br>
   Pick a hat, outfit, and color. Krümel and his cottage evolve as he levels up.
 </p>
+
+## What's new in 0.21.1
+
+Would you send Krümel out in a frog hat and raincoat, or give him a beret and a pair of overalls? The first time he moves in, you can pick one of four looks, give him a nickname and choose a roof color for his cottage. You can also skip straight to playing.
+
+- **Grow a wardrobe.** Start with 15 choices and unlock 26 more as Krümel levels up. Try on the moon crown before you earn it, and save up to three favorite looks.
+- **Keep the ball rolling.** Toss a ball while Krümel is trying on hats or playing an arcade game. It still bounces and lands. He can fetch it when he gets back.
+- **Find a favorite faster.** Repeated moments from the same day share one spot in the album. A favorite goes on top. Open the stack to see each postcard.
 
 ## What's new in 0.21.0
 
@@ -91,7 +99,7 @@ Take a break for a day or a week. Krümel rests while the app is closed, so you 
 
 ## Follow along
 
-**What should Krümel remember?** [Explore the questions for 0.21](FEEDBACK.md#personal-notes-in-021) or [see what comes next](ROADMAP.md#next-up-english-and-german).
+**What would Krümel wear on day one?** [Pick a first look](FEEDBACK.md#your-first-look-in-0211) or [see what comes next](ROADMAP.md#next-up-english-and-german).
 
 [Share an idea](FEEDBACK.md#share-an-idea) or [report a problem](FEEDBACK.md#report-a-problem). You can read the questions without a GitHub account. Sign in to submit an idea or a bug report.
 

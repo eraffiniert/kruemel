@@ -4,6 +4,16 @@
 
 You don't need a test build to help shape Krümel. Tell us what you'd love to see on your desktop, or what would make you want a little more quiet. German and English are both welcome.
 
+## Your first look in 0.21.1
+
+In 0.21.1, Krümel can arrive with a leaf on his head, dressed for painting, ready for rain or already in pajamas. Which look would you choose?
+
+- What would you want to change before the first game of fetch?
+- Which hat or outfit would you look forward to unlocking later?
+- Would you rather save a few favorite looks or try a surprise outfit each morning?
+
+[Describe your first look](#share-an-idea). A few words are enough.
+
 ## Personal notes in 0.21
 
 Imagine telling Krümel about a new hobby. A month later you have moved on. What would you want him to do?
