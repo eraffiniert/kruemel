@@ -8,7 +8,7 @@
 
 <p align="center"><strong>In development · No public download yet</strong><br>Apple Silicon · macOS 14 or later · German today, English planned</p>
 
-<p align="center"><a href="#a-day-with-krümel"><strong>Meet Krümel</strong></a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
+<p align="center"><a href="#a-day-with-krümel"><strong>Meet Krümel</strong></a> · <a href="UPDATES.md#whats-new-in-0222">New in 0.22.2</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
 
 ## A day with Krümel
 
@@ -22,7 +22,7 @@
     <td width="50%" valign="top">
       <img src="docs/readme/home.webp" alt="In-game scenes of Krümel reading in his cottage and sitting in his garden in the rain" width="100%"><br>
       <strong>Home with Möhrchen</strong><br>
-      Decorate his rooms and watch him make tea, paint, and look after his rabbit.
+      Give him a window seat, pick apples together or share a quiet cup of mint tea in the greenhouse.
     </td>
   </tr>
   <tr>
@@ -88,10 +88,15 @@ Not yet. The current internal build runs in German on Apple Silicon Macs with ma
 
 </details>
 
-## What's new in 0.21.1
+## What's new in 0.22.2
 
-Krümel can now move in wearing a look you picked. Save three favorite outfits, browse repeated moments in one album stack and toss a ball while he’s trying on hats. It keeps bouncing until it lands.
+An evening with a book and a game of fetch now help Krümel grow in different ways. At level 5, you can add a bay window to his cottage. By level 18, you can pick apples and bake a loaf to share with Möhrchen.
 
+Start with 38 furniture designs and discover 81 by level 32. Rooms you decorate stay just as you left them, even if you prefer them empty. At level 80, open a little book of memories from your own album.
+
+[See what unlocks when and how XP works](UPDATES.md#whats-new-in-0222)
+
+<a name="whats-new-in-0211"></a>
 <a name="whats-new-in-0210"></a>
 <a name="whats-new-in-0200"></a>
 <a name="whats-new-in-0190"></a>
@@ -102,7 +107,7 @@ Krümel can now move in wearing a look you picked. Save three favorite outfits, 
 
 ## Follow along
 
-**What would you put in his wardrobe next?** [Tell us about one piece](FEEDBACK.md#your-first-look-in-0211) and when you’d want to unlock it.
+**What would you do first with a free afternoon at the cottage?** [Tell us how you’d spend it](FEEDBACK.md#growing-together-in-0222).
 
 [Share an idea](FEEDBACK.md#share-an-idea) · [Report a bug](FEEDBACK.md#report-a-problem) · [Back to top](#your-desktop-has-a-new-roommate)
 

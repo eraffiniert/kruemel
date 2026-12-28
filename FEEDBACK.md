@@ -1,12 +1,12 @@
 # Ideas and feedback
 
-[Back to Krümel](https://github.com/eraffiniert/kruemel) · [Roadmap](ROADMAP.md) · [Report a problem](#report-a-problem)
+[Back to Krümel](https://github.com/eraffiniert/kruemel) · [Growing together](#growing-together-in-0222) · [Roadmap](ROADMAP.md) · [Report a problem](#report-a-problem)
 
 You don't need a test build to help shape Krümel. Tell us what you'd love to see on your desktop, or what would make you want a little more quiet. German and English are both welcome.
 
 ## Share an idea
 
-A sentence or two is enough. For example: “After a few games of fetch, I'd like Krümel to leave the ball by his cottage so I can start the next round when I'm ready.”
+A sentence or two is enough. For example: “I’d love a little shelf by the window where I could display the paper plane we folded together.”
 
 **[Write an idea on GitHub](https://github.com/eraffiniert/kruemel/issues/new?title=Idea%3A%20&body=I%20would%20like%20Kr%C3%BCmel%20to%20)**
 
@@ -17,6 +17,16 @@ If you've tried a development build, include the app version, your macOS version
 **[Write a bug report on GitHub](https://github.com/eraffiniert/kruemel/issues/new?title=Bug%3A%20&body=Kr%C3%BCmel%20version%3A%20%0AmacOS%20version%3A%20%0A%0ASteps%3A%20%0AExpected%3A%20%0AActual%3A%20)**
 
 Both links open a draft. GitHub asks you to sign in first if necessary. Nothing is posted until you submit it. **Reports are public.** Please leave out private screenshots, save files and contact details.
+
+## Growing together in 0.22.2
+
+Imagine a free afternoon with Krümel. You could fold a paper plane, bake apple bread or put a reading nook in the bay window. [See what the cottage has room for](UPDATES.md#whats-new-in-0222).
+
+- Which activity would you come back to even if it earned no XP?
+- Which room or piece of furniture would you want sooner?
+- What would you like Krümel to do on his own, and what should he wait to do with you?
+
+If you’ve tried the internal build, what were you doing when you reached level 2? Did you notice what unlocked? [Tell us about that moment](#share-an-idea).
 
 ## Your first look in 0.21.1
 

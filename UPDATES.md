@@ -4,6 +4,90 @@
 
 These are highlights from internal builds. There’s no public download yet.
 
+## What's new in 0.22.2
+
+**Growing together** · Internal build · 29 December 2026
+
+Krümel can reach his next level over a book, out on the desktop or in the arcade. His cottage grows with him. A few levels after you plant your first herbs, you can give him a window seat. Later, you can pick apples, bake bread together and put the kettle on in the greenhouse.
+
+### What opens up at each level
+
+| Level | What you can do |
+| ---: | --- |
+| 1 | Start with 15 pieces already in place and 38 furniture designs to choose from. |
+| 2 | Let Krümel carry the ball back to a basket beside the cottage. Drag it out for another throw. |
+| 3 | Grow herbs in the garden planter. |
+| 4 | Use the herbs for breakfast. The sprig stays yours until Krümel finishes eating. |
+| 5 | Add a bay window with a cushioned seat and a view of the weather. |
+| 10 | Tend the garden bed and fold a paper plane at a clear workbench. |
+| 12 | Set up a bedroom. Move the bed Krümel already uses or choose a second one. |
+| 15 | Look beyond the new trellis for the gate to the orchard. |
+| 18 | Walk through the gate, pick apples, plant a seed and bake apple bread. |
+| 24 | Enter the greenhouse from the orchard, repot the mint and brew a pot of tea. |
+| 32 | Make the hobby room an art studio, music room or playroom, or leave it empty. All 81 furniture designs are now available. |
+| 80 | Open “Unser Zuhause” (Our Home) from the level card to revisit moments from your album. |
+
+### How progress works
+
+Click the level badge to see the last XP award, how far you are from the next level and what’s coming up. Your first shared activity earns **15 extra XP**. If Krümel finishes something by himself first, the welcome bonus waits for you.
+
+| Activity | What earns XP |
+| :--- | :--- |
+| Around the house | Finish tea and reading, a painting, a plant round, a full care routine with Möhrchen or an evening with a record. Each starts at 8 XP. |
+| In the orchard | Get an apple into the basket or plant a seed for up to 8 XP. These count toward the same limit as household activities. |
+| Desktop toys | Complete a shared interaction for up to 8 XP. For fetch, the return counts, not the throw, a bounce or putting the ball away. |
+| Arcade | Finish a round you actually played for 8 XP, even with a score of zero. Earn 4 more for the challenge and 4 for beating your recent median score. |
+| On his own | Krümel earns 4 XP each time he completes one of the five household routines on his own, up to three times in a rolling hour of active play. Simply leaving the app open no longer earns XP. |
+
+**Repeating an activity:** In 15 active minutes, the first two completions of the same activity earn the full amount, the third earns half and later ones earn 1 XP each. Home and orchard together, desktop toys, and arcade games each have their own 40 XP limit in that window. The welcome bonus is separate. You can still set a high score after reaching the limit.
+
+**An example first level:** A first game of fetch earns 23 XP including the welcome bonus. Petting Krümel adds 3, finishing tea and reading adds 8, and completing the cookie challenge in a played round adds 12. That’s **46 XP**. Level 2 starts at 45.
+
+### A home that leaves your choices alone
+
+- **Furniture and storage.** One to three designs unlock at each level from 2 through 32. Browse furniture, decorations, room finishes and expansions. Preview windows, doors, colors and styles before saving. Store up to 100 pieces, move them between rooms or undo the last change in the current room.
+- **Automatic furnishing.** In a new home, untouched rooms gain furnishings at levels 5, 12, 18, 24 and 32. Once you decorate a room yourself, it stays yours, even if you empty it. Switching a lamp on doesn’t count as remodeling.
+- **Getting around.** Choose a destination from the room menu or click a door. Krümel walks there and the view changes when he reaches the doorway. The attic connects the bedroom and hobby room. The pond and greenhouse are in the orchard. Furniture stays visible during room changes.
+- **Everyday details.** Six growth stages keep Krümel’s round silhouette. Older companions may look smaller at the same size setting. Fabrics, furniture fittings, kitchen tools and garden plants have new pixel details. Rain and snow show through the greenhouse roof, door and side panes.
+
+### Meals, rest and a little independence
+
+Offer bread, an apple or soup. Krümel gathers ingredients and washes up if there’s a sink. He can have bread even in an empty kitchen. When he’s hungry and tired at once, he has a small snack before resting.
+
+He naps on the sofa or falls back on his bed. Depending on the furnishings, bedtime can include washing up, brushing his teeth, changing clothes, reading and turning out the light. His head rests on the pillow and the blanket stays clear of his face. Getting ready for bed doesn’t earn a second sleep reward.
+
+Shared activities shape his preferences without AI. Needs come before curiosity, and he spaces out repeated activities. Invitations are at least 45 active minutes apart, or 90 if you ask him to wait. Time away doesn’t cost him affection or make him hungrier.
+
+### Five toys and three arcade challenges
+
+- **Ball and frisbee.** Krümel learns to anticipate where the ball will land. At level 8, after two returns, he can play a low bounce on the Dock. He can also jump for a reachable frisbee from level 8.
+- **Paper plane.** Fold one at the workbench, then click it to launch it on the desktop. Folding alone gives no XP. At level 18 the plane glides farther.
+- **Wind-up mouse and plush star.** Krümel learns to lie in wait and fake a pounce without moving your cursor. A cuddle with the star carries over to his next rest. From level 12, the star gets its own pillow.
+- **Arcade goals.** Catch three cookies in a row, land safely on three successively higher platforms or fly all the way through two gaps. Each game shows your progress and breaks down the result. A round with no player input doesn’t count.
+- **Personal scores.** Each game keeps its last five scored rounds locally. After three rounds, beat the median of the previous three to five to earn the comparison bonus. A tie doesn’t count. Pausing or switching tabs keeps the round intact.
+
+### From an apple seed to a pot of tea
+
+The basket holds four apples. When it’s full, fruit stays on the tree. Plant a seed and it flowers after one local date change and bears fruit after two. There’s no watering deadline, the fruit doesn’t spoil and each tree holds at most one crop while you’re away.
+
+Eat a picked apple or share apple bread. If the kitchen is busy or missing equipment, Krümel uses the outdoor oven. Cancel before the meal finishes and you keep the fruit. The ordinary apple snack doesn’t use the harvest.
+
+In the greenhouse, choose a terracotta or sage-green pot. A new mint shoot appears after 15 minutes and is ready after 30, even with the app closed. A picked sprig or a full pot of tea survives a restart. Tap the second cup for a toast. Unlike tea and reading in the cottage, mint tea is a quiet moment without XP.
+
+### A book made from your album
+
+Four illustrations mark the first apple in the basket, sharing apple bread, waking naturally after a night in the bedroom and finishing the first mint tea. You can collect them before level 80. A nap or a manual wake-up doesn’t count as a night in the bedroom.
+
+At level 80, the book shows up to five distinct album moments in chronological order, giving favorites priority. Click a picture to open the original postcard. Removing a postcard removes it from the book, too. If there are no matching memories, you’ll still see your cottage on the cover. The book doesn’t invent past events or award extra XP.
+
+### Coming from an earlier build
+
+Existing XP, level thresholds, furniture access and room layouts carry over. You can preview the new furniture sizes before accepting them. Pieces that don’t fit stay as they were. Your layout lives in the same local save as your progress and settings.
+
+The main views now use a single heading without the extra captions or global footer. You’ll still find the clock and display controls in their own views.
+
+[Tell us what you’d do first](FEEDBACK.md#growing-together-in-0222) · [Back to Krümel](README.md)
+
 ## What's new in 0.21.1
 
 Would you send Krümel out in a frog hat and raincoat, or give him a beret and a pair of overalls? The first time he moves in, you can pick one of four looks, give him a nickname and choose a roof color for his cottage. You can also skip straight to playing.

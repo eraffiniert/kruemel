@@ -27,7 +27,9 @@ That last part matters to us. As Krümel grows, we want him to be more curious a
 
 <a name="inside-the-current-build--0210"></a>
 
-## Inside the current build · 0.21.1
+<a name="inside-the-current-build--0211"></a>
+
+## Inside the current build · 0.22.2
 
 [Browse all updates](UPDATES.md) · [See Krümel in action](README.md#a-day-with-krümel)
 
@@ -35,6 +37,7 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 
 | Milestone | What's in the internal builds |
 | :--- | :--- |
+| [0.22.2 · Growing together](UPDATES.md#whats-new-in-0222) | Earn XP through daily routines, desktop toys or arcade games. Add a bedroom, grow an apple tree and look back through a book of memories at level 80. |
 | 0.21.1 · Moving in | Pick a nickname and a first outfit, save three favorite looks and unlock 26 more wardrobe options as Krümel grows. |
 | 0.21 · Your choice of memories | Review and correct personal notes, pause personal memory or play without AI. In the internal AI build, choose chat and image understanding separately. |
 | 0.20 · Life at your desk | Choose a screen for Krümel and his cottage. Let him sit quietly while you work, or hide him before sharing your screen. |
@@ -45,7 +48,7 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 
 ## Next up: English and German
 
-**0.22 · A little character in two languages.** We want the first hello, the jokes and the text on every postcard to feel natural in both English and German.
+**A little character in two languages.** The current build is still in German. We want the first hello, the jokes and the text on every postcard to feel natural in English, too. We haven’t set a version number for English support.
 
 ## Then · A friend with a history
 
@@ -63,6 +66,6 @@ These are milestones, not dates. If an update puts your saved memories at risk, 
 
 ## Help shape Krümel
 
-**Which pieces should be available from day one?** [Tell us about your first look](FEEDBACK.md#your-first-look-in-0211) or [share your own idea](FEEDBACK.md#share-an-idea).
+**Which room would you add first?** [Tell us about your cottage](FEEDBACK.md#growing-together-in-0222) or [share your own idea](FEEDBACK.md#share-an-idea).
 
 [Back to the project page](https://github.com/eraffiniert/kruemel)
