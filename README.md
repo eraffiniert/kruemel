@@ -8,7 +8,7 @@
 
 <p align="center"><strong>In development · No public download yet</strong><br>Apple Silicon · macOS 14 or later · English and German</p>
 
-<p align="center"><a href="#a-day-with-krümel"><strong>Meet Krümel</strong></a> · <a href="UPDATES.md#whats-new-in-0223">New in 0.22.3</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
+<p align="center"><a href="#a-day-with-krümel"><strong>Meet Krümel</strong></a> · <a href="UPDATES.md#whats-new-in-0230">New in 0.23.0</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
 
 ## A day with Krümel
 
@@ -88,13 +88,17 @@ Not yet. The current internal build runs in English and German on Apple Silicon 
 
 </details>
 
-## What's new in 0.22.3
+<!-- kruemel:latest -->
+## What's new in 0.23.0
 
-**“Hallo, ich bin Krümel.” or “Hi, I’m Krümel.”** Choose your language when you move in, or switch later in Settings. You can even switch halfway through trying on a hat. It stays right where you put it.
+**Same home, new version**
 
-Menus, game instructions, offline replies and postcard dates follow your choice. Your nickname, notes and past conversations keep their original wording. Krümel remembers your choice the next time you open the app.
+Your favourite chair is still by the window when you switch versions. Your postcards, language and progress come with you, too.
 
-[Explore the language update](UPDATES.md#whats-new-in-0223) · [How the cottage grows with you](UPDATES.md#whats-new-in-0222)
+[Explore the update](UPDATES.md#whats-new-in-0230) · [Previous update](UPDATES.md#whats-new-in-0223)
+<!-- /kruemel:latest -->
+
+<a name="whats-new-in-0223"></a>
 
 <a name="whats-new-in-0222"></a>
 <a name="whats-new-in-0211"></a>

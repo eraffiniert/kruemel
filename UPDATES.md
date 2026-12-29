@@ -4,6 +4,18 @@
 
 These are highlights from internal builds. There’s no public download yet.
 
+## What's new in 0.23.0
+
+**Same home, new version** · Internal build
+
+Your favourite chair is still by the window when you switch versions. Your postcards, language and progress come with you, too.
+
+- Krümel backs up your home before switching versions. If an older version cannot read the save format, it leaves your progress untouched.
+- When importing a save, compare two files by date, level and postcard count. The originals stay untouched.
+- Settings shows which version you have. Automatic updates are not enabled yet.
+
+[Share your thoughts](FEEDBACK.md#share-an-idea)
+
 ## What's new in 0.22.3
 
 **One home, two languages** · Internal build · 29 December 2026

@@ -29,7 +29,9 @@ That last part matters to us. As Krümel grows, we want him to be more curious a
 
 <a name="inside-the-current-build--0211"></a>
 
-## Inside the current build · 0.22.3
+<a name="inside-the-current-build--0223"></a>
+
+## Inside the current build · 0.23.0
 
 [Browse all updates](UPDATES.md) · [See Krümel in action](README.md#a-day-with-krümel)
 
@@ -37,6 +39,7 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 
 | Milestone | What's in the internal builds |
 | :--- | :--- |
+| [0.23.0 · Same home, new version](UPDATES.md#whats-new-in-0230) | Your favourite chair is still by the window when you switch versions. Your postcards, language and progress come with you, too. |
 | [0.22.3 · English and German](UPDATES.md#whats-new-in-0223) | Switch languages during setup or later in Settings. Keep your progress, furniture, notes and memories. No AI required. |
 | [0.22.2 · Growing together](UPDATES.md#whats-new-in-0222) | Earn XP through daily routines, desktop toys or arcade games. Add a bedroom, grow an apple tree and look back through a book of memories at level 80. |
 | 0.21.1 · Moving in | Pick a nickname and a first outfit, save three favorite looks and unlock 26 more wardrobe options as Krümel grows. |
@@ -51,7 +54,9 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 
 ![Illustrated postcards of painting, rabbit care and a record night](docs/readme/journal.webp)
 
-**0.23 · Ready for updates.** Install a new version and come home to the same friend, furniture and memories. The goal is to make updates easy without putting your album at risk.
+<!-- kruemel:next -->
+We’re testing how Krümel finds his way home after an interrupted update.
+<!-- /kruemel:next -->
 
 ## The road to 1.0
 

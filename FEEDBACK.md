@@ -18,6 +18,12 @@ If you've tried a development build, include the app version, your macOS version
 
 Both links open a draft. GitHub asks you to sign in first if necessary. Nothing is posted until you submit it. **Reports are public.** Please leave out private screenshots, save files and contact details.
 
+<!-- kruemel:question -->
+## Your home after an update
+
+Which memory would you look for first in your album after an update? [Tell us what matters to you](#share-an-idea). Please use a made-up example, not a personal save.
+<!-- /kruemel:question -->
+
 ## How should Krümel sound?
 
 The [0.22.3 language update](UPDATES.md#whats-new-in-0223) gives Krümel a choice of two greetings. What would you like him to say when you come back from a long day?
