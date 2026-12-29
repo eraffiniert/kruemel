@@ -1,6 +1,6 @@
 # Ideas and feedback
 
-[Back to Krümel](https://github.com/eraffiniert/kruemel) · [Growing together](#growing-together-in-0222) · [Roadmap](ROADMAP.md) · [Report a problem](#report-a-problem)
+[Back to Krümel](https://github.com/eraffiniert/kruemel) · [Language feedback](#how-should-krümel-sound) · [Roadmap](ROADMAP.md) · [Report a problem](#report-a-problem)
 
 You don't need a test build to help shape Krümel. Tell us what you'd love to see on your desktop, or what would make you want a little more quiet. German and English are both welcome.
 
@@ -17,6 +17,12 @@ If you've tried a development build, include the app version, your macOS version
 **[Write a bug report on GitHub](https://github.com/eraffiniert/kruemel/issues/new?title=Bug%3A%20&body=Kr%C3%BCmel%20version%3A%20%0AmacOS%20version%3A%20%0A%0ASteps%3A%20%0AExpected%3A%20%0AActual%3A%20)**
 
 Both links open a draft. GitHub asks you to sign in first if necessary. Nothing is posted until you submit it. **Reports are public.** Please leave out private screenshots, save files and contact details.
+
+## How should Krümel sound?
+
+The [0.22.3 language update](UPDATES.md#whats-new-in-0223) gives Krümel a choice of two greetings. What would you like him to say when you come back from a long day?
+
+If a translation feels awkward, tell us which language you chose, where you saw the line and how you would phrase it. A made-up example is enough. Please keep personal notes and conversations out of public reports.
 
 ## Growing together in 0.22.2
 

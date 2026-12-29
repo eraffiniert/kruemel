@@ -1,6 +1,6 @@
 # Krümel Roadmap
 
-[Back to Krümel](https://github.com/eraffiniert/kruemel) · [Next up: English and German](#next-up-english-and-german) · [The road to 1.0](#the-road-to-10)
+[Back to Krümel](https://github.com/eraffiniert/kruemel) · [Next up: Ready for updates](#next-up-ready-for-updates) · [The road to 1.0](#the-road-to-10)
 
 ![Krümel flying home to Möhrchen and their little cottage at dusk](docs/readme/hero.png)
 
@@ -29,14 +29,15 @@ That last part matters to us. As Krümel grows, we want him to be more curious a
 
 <a name="inside-the-current-build--0211"></a>
 
-## Inside the current build · 0.22.2
+## Inside the current build · 0.22.3
 
 [Browse all updates](UPDATES.md) · [See Krümel in action](README.md#a-day-with-krümel)
 
-Krümel is in development for Apple Silicon Macs running macOS 14 or later. The app currently speaks German. This page is public, but the source code is private and there is no public download yet.
+Krümel is in development for Apple Silicon Macs running macOS 14 or later. The app supports English and German. This page is public, but the source code is private and there is no public download yet.
 
 | Milestone | What's in the internal builds |
 | :--- | :--- |
+| [0.22.3 · English and German](UPDATES.md#whats-new-in-0223) | Switch languages during setup or later in Settings. Keep your progress, furniture, notes and memories. No AI required. |
 | [0.22.2 · Growing together](UPDATES.md#whats-new-in-0222) | Earn XP through daily routines, desktop toys or arcade games. Add a bedroom, grow an apple tree and look back through a book of memories at level 80. |
 | 0.21.1 · Moving in | Pick a nickname and a first outfit, save three favorite looks and unlock 26 more wardrobe options as Krümel grows. |
 | 0.21 · Your choice of memories | Review and correct personal notes, pause personal memory or play without AI. In the internal AI build, choose chat and image understanding separately. |
@@ -46,11 +47,7 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 | 0.17 · A proper hello | Throw a ball before opening settings, pause a game without losing time and undo the last album deletion. App exploration is off by default. |
 | 0.16 · A lighter start | Play without installing AI models. Back up your save, restore it or move it to another Mac. |
 
-## Next up: English and German
-
-**A little character in two languages.** The current build is still in German. We want the first hello, the jokes and the text on every postcard to feel natural in English, too. We haven’t set a version number for English support.
-
-## Then · A friend with a history
+## Next up: Ready for updates
 
 ![Illustrated postcards of painting, rabbit care and a record night](docs/readme/journal.webp)
 

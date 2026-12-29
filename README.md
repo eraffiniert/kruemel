@@ -6,9 +6,9 @@
 
 <p align="center">Meet <strong>Krümel</strong>, a tiny pixel companion for your Mac.<br>He climbs your windows, brings back the ball and settles down with a book when you’re busy.</p>
 
-<p align="center"><strong>In development · No public download yet</strong><br>Apple Silicon · macOS 14 or later · German today, English planned</p>
+<p align="center"><strong>In development · No public download yet</strong><br>Apple Silicon · macOS 14 or later · English and German</p>
 
-<p align="center"><a href="#a-day-with-krümel"><strong>Meet Krümel</strong></a> · <a href="UPDATES.md#whats-new-in-0222">New in 0.22.2</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
+<p align="center"><a href="#a-day-with-krümel"><strong>Meet Krümel</strong></a> · <a href="UPDATES.md#whats-new-in-0223">New in 0.22.3</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
 
 ## A day with Krümel
 
@@ -84,18 +84,19 @@ Reading, painting and playing together can shape his habits. Personal notes are 
 <details>
 <summary><strong>Can I try Krümel today?</strong></summary>
 
-Not yet. The current internal build runs in German on Apple Silicon Macs with macOS 14 or later. English is [next on the roadmap](ROADMAP.md#next-up-english-and-german). There’s no public release date yet.
+Not yet. The current internal build runs in English and German on Apple Silicon Macs with macOS 14 or later. There’s no public release date yet.
 
 </details>
 
-## What's new in 0.22.2
+## What's new in 0.22.3
 
-An evening with a book and a game of fetch now help Krümel grow in different ways. At level 5, you can add a bay window to his cottage. By level 18, you can pick apples and bake a loaf to share with Möhrchen.
+**“Hallo, ich bin Krümel.” or “Hi, I’m Krümel.”** Choose your language when you move in, or switch later in Settings. You can even switch halfway through trying on a hat. It stays right where you put it.
 
-Start with 38 furniture designs and discover 81 by level 32. Rooms you decorate stay just as you left them, even if you prefer them empty. At level 80, open a little book of memories from your own album.
+Menus, game instructions, offline replies and postcard dates follow your choice. Your nickname, notes and past conversations keep their original wording. Krümel remembers your choice the next time you open the app.
 
-[See what unlocks when and how XP works](UPDATES.md#whats-new-in-0222)
+[Explore the language update](UPDATES.md#whats-new-in-0223) · [How the cottage grows with you](UPDATES.md#whats-new-in-0222)
 
+<a name="whats-new-in-0222"></a>
 <a name="whats-new-in-0211"></a>
 <a name="whats-new-in-0210"></a>
 <a name="whats-new-in-0200"></a>
@@ -103,11 +104,11 @@ Start with 38 furniture designs and discover 81 by level 32. Rooms you decorate 
 <a name="whats-new-in-0180"></a>
 <a name="whats-new-in-0170"></a>
 
-[All updates](UPDATES.md) · [What’s next](ROADMAP.md#next-up-english-and-german)
+[All updates](UPDATES.md) · [What’s next](ROADMAP.md#next-up-ready-for-updates)
 
 ## Follow along
 
-**What would you do first with a free afternoon at the cottage?** [Tell us how you’d spend it](FEEDBACK.md#growing-together-in-0222).
+**How would Krümel greet you after a long day?** [Suggest a line in English or German](FEEDBACK.md#how-should-krümel-sound).
 
 [Share an idea](FEEDBACK.md#share-an-idea) · [Report a bug](FEEDBACK.md#report-a-problem) · [Back to top](#your-desktop-has-a-new-roommate)
 

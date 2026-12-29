@@ -4,6 +4,28 @@
 
 These are highlights from internal builds. There’s no public download yet.
 
+## What's new in 0.22.3
+
+**One home, two languages** · Internal build · 29 December 2026
+
+Choose **English** or **Deutsch** when you move in. If you already live with Krümel, open **Einstellungen → Sprache** to switch to English, or **Settings → Language** to switch back. You can pick up exactly where you left off, even halfway through choosing a roof.
+
+### What changes with the language
+
+- **Around the Mac:** The menu bar, quick actions, settings, help and save dialogs switch immediately. This also works if changing languages is the first thing you do after opening the app.
+- **At home:** Read furniture names, unlock conditions, wardrobe previews, meal choices, garden activities and bedtime routines in either language.
+- **At play:** Follow the instructions in Cookie Catcher, Cloud Hop and Krümel’s Flight School. Goals, scores and XP summaries follow your choice, too.
+- **In conversation:** New offline greetings, jokes and replies use the selected language. Optional local AI receives the same language preference. Neither a model nor a language pack is required to switch.
+- **In the album:** Month headings and dates follow your language. Preview a postcard with or without a date before saving it as a PNG. Your caption and personal notes stay out of the picture.
+
+### What stays yours
+
+New profiles use the first supported language in your Mac’s preferred languages, or German if neither is listed. Existing profiles without a language setting stay in German until you choose otherwise. Your choice survives closing the window, quitting the app and opening it again.
+
+Switching languages keeps your XP, rooms, outfits and album intact. It never rewrites your nickname, notes or previous conversations. Krümel and Möhrchen keep their names in both languages.
+
+[Suggest a line for Krümel](FEEDBACK.md#how-should-krümel-sound) · [What comes after 0.22.3](ROADMAP.md#next-up-ready-for-updates)
+
 ## What's new in 0.22.2
 
 **Growing together** · Internal build · 29 December 2026
