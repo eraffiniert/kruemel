@@ -4,6 +4,18 @@
 
 Choose a [preview release](https://github.com/eraffiniert/kruemel/releases) for your Mac. Older internal milestones are included for context.
 
+## What's new in 0.24.4
+
+**A parcel and a little thank you** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.24.4/Kruemel-0.24.4-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.4/Kruemel-0.24.4-mac-arm64.dmg.sha256)
+
+Coming from 0.24.3? Download the DMG directly or use the existing ZIP. Once 0.24.4 is installed, Parcel Post guides your next update in Finder.
+
+- For future updates, open the verified disk image, drag Krümel to Applications, choose Replace if asked and reopen from Applications.
+- A little firework display and a thank-you card celebrate activation. Chat requires an active license, even during the trial. Small tips appear as you play, in your chosen app language.
+- Habits and Animations sit side by side. The house follows the Dock. If measurements are missing, Krümel estimates its width. Drag the roof up to the Downloads divider. Tabs adapt to the window width. New companions start with two choices each for body, headwear and outfit.
+
+[Share your thoughts](FEEDBACK.md#share-an-idea)
+
 ## What's new in 0.24.3
 
 **A new home for Krümel** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.24.3/Kruemel-0.24.3-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.3/Kruemel-0.24.3-mac-arm64.dmg.sha256)

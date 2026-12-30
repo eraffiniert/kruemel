@@ -37,7 +37,9 @@ That last part matters to us. As Krümel grows, we want him to be more curious a
 
 <a name="inside-the-current-build--0242"></a>
 
-## Inside the current build · 0.24.3
+<a name="inside-the-current-build--0243"></a>
+
+## Inside the current build · 0.24.4
 
 [Browse all updates](UPDATES.md) · [See Krümel in action](README.md#a-day-with-krümel)
 
@@ -45,6 +47,7 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 
 | Milestone | What changed |
 | :--- | :--- |
+| [0.24.4 · A parcel and a little thank you](UPDATES.md#whats-new-in-0244) | Coming from 0.24.3? Download the DMG directly or use the existing ZIP. Once 0.24.4 is installed, Parcel Post guides your next update in Finder. |
 | [0.24.3 · A new home for Krümel](UPDATES.md#whats-new-in-0243) | Follow the paw prints through the pixel garden. Drag Krümel from the DMG to Applications, eject the disk and launch the app from Applications. |
 | [0.24.2 · A parcel at your door](UPDATES.md#whats-new-in-0242) | Krümel brings update news home. Check for updates in Settings under General and decide when to download. |
 | [0.24.1 · A little home to try](UPDATES.md#whats-new-in-0241) | The first 72 hours start on first launch and continue while the app is closed. Then play free through level 5. |
@@ -64,7 +67,7 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 ![Illustrated postcards of painting, rabbit care and a record night](docs/readme/journal.webp)
 
 <!-- kruemel:next -->
-We want to make your first visit even clearer.
+We’re exploring a safe restart after installation.
 <!-- /kruemel:next -->
 
 ## The road to 1.0

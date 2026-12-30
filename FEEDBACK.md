@@ -21,9 +21,9 @@ Both links open a draft. GitHub asks you to sign in first if necessary. Nothing 
 <!-- kruemel:question -->
 ## Installing Krümel
 
-[Free preview 0.24.3](UPDATES.md#whats-new-in-0243)
+[Free preview 0.24.4](UPDATES.md#whats-new-in-0244)
 
-Did the first launch explain why Krümel uses Keychain? [Tell us what matters to you](#share-an-idea). Please use a made-up example, not a personal save.
+Was it clear which copy of Krümel to replace? [Tell us what matters to you](#share-an-idea). Please use a made-up example, not a personal save.
 <!-- /kruemel:question -->
 
 ## How should Krümel sound?
