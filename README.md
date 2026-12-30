@@ -4,13 +4,26 @@
 
 <h1 align="center">Your desktop has a new roommate.</h1>
 
-<p align="center">Meet <strong>Krümel</strong>, a tiny pixel companion for your Mac.<br>He climbs your windows, brings back the ball and settles down with a book when you’re busy.</p>
+<p align="center">Meet <strong>Krümel</strong>. He fetches your ball, climbs your windows and reads while you work.</p>
 
 <!-- kruemel:download -->
-<p align="center"><a href="https://github.com/eraffiniert/kruemel/releases/download/v0.24.1/Kruemel-0.24.1-mac-arm64-base.zip"><strong>Download Krümel 0.24.1 · Free Mac preview</strong></a><br>Apple Silicon · macOS 14+ · English and German · ZIP · 121.9 MB<br>72 hours from first launch · Then free through level 5 · No AI or automatic charge<br>Not notarized by Apple. If macOS blocks the app, stop. Keep security settings enabled.<br><a href="https://github.com/eraffiniert/kruemel/releases/download/v0.24.1/Kruemel-0.24.1-mac-arm64-base.zip.sha256">SHA-256</a> · <a href="https://github.com/eraffiniert/kruemel/releases/tag/v0.24.1">Release notes</a> · <a href="#installation">Installation</a> · <a href="https://github.com/eraffiniert/kruemel/releases">All versions</a></p>
+<p align="center"><a href="https://github.com/eraffiniert/kruemel/releases/download/v0.24.2/Kruemel-0.24.2-mac-arm64-base.zip"><img src="updates/download.gif" width="368" alt="Download Krümel 0.24.2 for Mac"></a><br><code>Apple Silicon</code> <code>macOS 14+</code> <code>EN · DE</code></p>
+
+<p align="center"><strong>Three days to discover. A little friend to keep.</strong><br>72 hours from first launch, then free through level 5. No AI or automatic charge.</p>
+
+<p align="center"><strong>Not notarized by Apple.</strong> If macOS blocks the app, stop. Keep security settings enabled.</p>
+
+<details>
+<summary>Free preview 0.24.2 · ZIP · 122.0 MB · Installation and checksums</summary>
+
+[Download ZIP](https://github.com/eraffiniert/kruemel/releases/download/v0.24.2/Kruemel-0.24.2-mac-arm64-base.zip) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.2/Kruemel-0.24.2-mac-arm64-base.zip.sha256) · [Installation](#installation) · [Release notes](https://github.com/eraffiniert/kruemel/releases/tag/v0.24.2) · [All versions](https://github.com/eraffiniert/kruemel/releases)
+
+Unzip, move Kruemel.app to Applications and open normally. From 0.24.1, back up your save and replace the app manually once. For future updates, see Settings → General. Finish in Finder.
+
+</details>
 <!-- /kruemel:download -->
 
-<p align="center"><a href="#a-day-with-krümel"><strong>Meet Krümel</strong></a> · <a href="UPDATES.md#whats-new-in-0241">New in 0.24.1</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
+<p align="center"><a href="UPDATES.md#whats-new-in-0242">New in 0.24.2</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
 
 ## A day with Krümel
 
@@ -89,19 +102,21 @@ Reading, painting and playing together can shape his habits. Personal notes are 
 
 Yes. Download the free preview at the top of this page, unzip it and move Kruemel.app to Applications. Open it normally. This preview is not notarized. If macOS blocks it, stop and [report the issue](FEEDBACK.md#report-a-problem). Do not bypass macOS security.
 
-For manual updates, export your save, quit Krümel and replace only the app. Keep your previous copy and backup. The trial continues while closed. Reinstalling does not restart it. Enter a key under Settings → General. Some scenes on this page show later levels and optional features outside the preview.
+From 0.24.2, check Settings → General for signed updates. For manual updates, export your save, quit Krümel and replace only the app. Keep your previous copy and backup. The trial continues while closed. Reinstalling does not restart it. Enter a key under Settings → General. Some scenes on this page show later levels and optional features outside the preview.
 
 </details>
 
 <!-- kruemel:latest -->
-## What's new in 0.24.1
+## What's new in 0.24.2
 
-**A little home to try**
+**A parcel at your door**
 
-The first 72 hours start on first launch and continue while the app is closed. Then play free through level 5.
+Krümel brings update news home. Check for updates in Settings under General and decide when to download.
 
-[Explore the update](UPDATES.md#whats-new-in-0241) · [Previous update](UPDATES.md#whats-new-in-0230)
+[Explore the update](UPDATES.md#whats-new-in-0242) · [Previous update](UPDATES.md#whats-new-in-0241)
 <!-- /kruemel:latest -->
+
+<a name="whats-new-in-0241"></a>
 
 <a name="whats-new-in-0230"></a>
 

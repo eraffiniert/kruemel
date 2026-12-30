@@ -4,6 +4,18 @@
 
 Choose a [preview release](https://github.com/eraffiniert/kruemel/releases) for your Mac. Older internal milestones are included for context.
 
+## What's new in 0.24.2
+
+**A parcel at your door** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.24.2/Kruemel-0.24.2-mac-arm64-base.zip) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.2/Kruemel-0.24.2-mac-arm64-base.zip.sha256)
+
+Krümel brings update news home. Check for updates in Settings under General and decide when to download.
+
+- Parcel post shows highlights, full notes and sometimes a special animation.
+- Download now, get a reminder in a week or skip this version. You can turn off daily checks.
+- Krümel backs up your home and verifies the package. Finish installation in Finder. Coming from version 0.24.1? Download this preview manually once.
+
+[Share your thoughts](FEEDBACK.md#share-an-idea)
+
 ## What's new in 0.24.1
 
 **A little home to try** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.24.1/Kruemel-0.24.1-mac-arm64-base.zip) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.1/Kruemel-0.24.1-mac-arm64-base.zip.sha256)
