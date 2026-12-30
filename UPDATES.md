@@ -4,6 +4,18 @@
 
 Choose a [preview release](https://github.com/eraffiniert/kruemel/releases) for your Mac. Older internal milestones are included for context.
 
+## What's new in 0.25.2
+
+**Find your home** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.25.2/Kruemel-0.25.2-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.2/Kruemel-0.25.2-mac-arm64.dmg.sha256)
+
+Krümel recognises the new garden pieces when carrying your save over to the new version.
+
+- Your furniture stays in place when updating.
+- If needed, the latest verified backup appears first.
+- Compare outfits, levels and play time before restoring a save.
+
+[Share your thoughts](FEEDBACK.md#share-an-idea)
+
 ## What's new in 0.25.1
 
 **A place for carrots** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.25.1/Kruemel-0.25.1-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.1/Kruemel-0.25.1-mac-arm64.dmg.sha256)
