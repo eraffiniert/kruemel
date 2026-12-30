@@ -4,6 +4,18 @@
 
 Choose a [preview release](https://github.com/eraffiniert/kruemel/releases) for your Mac. Older internal milestones are included for context.
 
+## What's new in 0.25.0
+
+**Möhrchen gets cosy** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.25.0/Kruemel-0.25.0-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.0/Kruemel-0.25.0-mac-arm64.dmg.sha256)
+
+Click your rabbit to choose care, snacks or games from a compact action wheel.
+
+- Water the patch and harvest three carrots. Try lettuce, herbs or apple too.
+- Name your rabbit, brush its fur and discover five furnishings in four styles.
+- Try five short games and discover illustrated memories in the album.
+
+[Share your thoughts](FEEDBACK.md#share-an-idea)
+
 ## What's new in 0.24.4
 
 **A parcel and a little thank you** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.24.4/Kruemel-0.24.4-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.4/Kruemel-0.24.4-mac-arm64.dmg.sha256)
