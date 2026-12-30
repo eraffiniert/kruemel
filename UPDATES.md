@@ -4,6 +4,18 @@
 
 Choose a [preview release](https://github.com/eraffiniert/kruemel/releases) for your Mac. Older internal milestones are included for context.
 
+## What's new in 0.24.3
+
+**A new home for Krümel** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.24.3/Kruemel-0.24.3-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.3/Kruemel-0.24.3-mac-arm64.dmg.sha256)
+
+Follow the paw prints through the pixel garden. Drag Krümel from the DMG to Applications, eject the disk and launch the app from Applications.
+
+- Krümel explains Keychain before asking for access. Activation errors now include specific guidance.
+- The disk image has its own drive icon and shows English first. The window opens at launch or with one cottage click. Double-click to step inside.
+- Gentle sounds accompany the move. Little paws wave and grip window edges. On landing, only hats fly, not leaves.
+
+[Share your thoughts](FEEDBACK.md#share-an-idea)
+
 ## What's new in 0.24.2
 
 **A parcel at your door** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.24.2/Kruemel-0.24.2-mac-arm64-base.zip) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.2/Kruemel-0.24.2-mac-arm64-base.zip.sha256)

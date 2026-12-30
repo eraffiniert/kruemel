@@ -19,11 +19,11 @@ If you've tried a development build, include the app version, your macOS version
 Both links open a draft. GitHub asks you to sign in first if necessary. Nothing is posted until you submit it. **Reports are public.** Please leave out private screenshots, save files and contact details.
 
 <!-- kruemel:question -->
-## Your parcel post
+## Installing Krümel
 
-[Free preview 0.24.2](UPDATES.md#whats-new-in-0242)
+[Free preview 0.24.3](UPDATES.md#whats-new-in-0243)
 
-What would you like Krümel to bring in the next parcel? [Tell us what matters to you](#share-an-idea). Please use a made-up example, not a personal save.
+Did the first launch explain why Krümel uses Keychain? [Tell us what matters to you](#share-an-idea). Please use a made-up example, not a personal save.
 <!-- /kruemel:question -->
 
 ## How should Krümel sound?

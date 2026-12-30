@@ -7,23 +7,27 @@
 <p align="center">Meet <strong>Krümel</strong>. He fetches your ball, climbs your windows and reads while you work.</p>
 
 <!-- kruemel:download -->
-<p align="center"><a href="https://github.com/eraffiniert/kruemel/releases/download/v0.24.2/Kruemel-0.24.2-mac-arm64-base.zip"><img src="updates/download.gif" width="368" alt="Download Krümel 0.24.2 for Mac"></a><br><code>Apple Silicon</code> <code>macOS 14+</code> <code>EN · DE</code></p>
+<p align="center"><a href="https://github.com/eraffiniert/kruemel/releases/download/v0.24.3/Kruemel-0.24.3-mac-arm64.dmg"><img src="updates/download.gif" width="368" alt="Download Krümel 0.24.3 for Mac"></a><br><code>Apple Silicon</code> <code>macOS 14+</code> <code>EN · DE</code></p>
 
 <p align="center"><strong>Three days to discover. A little friend to keep.</strong><br>72 hours from first launch, then free through level 5. No AI or automatic charge.</p>
 
-<p align="center"><strong>Not notarized by Apple.</strong> If macOS blocks the app, stop. Keep security settings enabled.</p>
+<p align="center"><strong>DMG · 0.24.3 · 132.1 MB</strong><br>Not notarized. Stop if macOS blocks the app. Krümel explains its Keychain request before asking.</p>
 
 <details>
-<summary>Free preview 0.24.2 · ZIP · 122.0 MB · Installation and checksums</summary>
+<summary>Installing Krümel · Gatekeeper and Keychain</summary>
 
-[Download ZIP](https://github.com/eraffiniert/kruemel/releases/download/v0.24.2/Kruemel-0.24.2-mac-arm64-base.zip) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.2/Kruemel-0.24.2-mac-arm64-base.zip.sha256) · [Installation](#installation) · [Release notes](https://github.com/eraffiniert/kruemel/releases/tag/v0.24.2) · [All versions](https://github.com/eraffiniert/kruemel/releases)
+Open the disk image, drag Kruemel.app onto Applications, eject the disk and launch Krümel from Applications.
 
-Unzip, move Kruemel.app to Applications and open normally. From 0.24.1, back up your save and replace the app manually once. For future updates, see Settings → General. Finish in Finder.
+We’re a small independent team. The [Apple Developer Program](https://developer.apple.com/programs/enroll/) costs 99 USD a year or the local equivalent. We haven’t signed this preview with Developer ID or submitted it for notarization yet. [Gatekeeper](https://support.apple.com/en-gb/102445) may block it. Please stop if it does and leave your security settings on.
+
+The [Keychain request](https://support.apple.com/de-de/guide/keychain-access/kyca1331/mac) is separate. After you select Continue, KruemelLicenseVault uses only Krümel’s own entry for your trial start, random device ID and license receipt. It does not read your other passwords.
+
+[Download DMG](https://github.com/eraffiniert/kruemel/releases/download/v0.24.3/Kruemel-0.24.3-mac-arm64.dmg) · [DMG SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.3/Kruemel-0.24.3-mac-arm64.dmg.sha256) · [Update ZIP](https://github.com/eraffiniert/kruemel/releases/download/v0.24.3/Kruemel-0.24.3-mac-arm64-base.zip) · [ZIP SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.3/Kruemel-0.24.3-mac-arm64-base.zip.sha256) · [Release notes](https://github.com/eraffiniert/kruemel/releases/tag/v0.24.3)
 
 </details>
 <!-- /kruemel:download -->
 
-<p align="center"><a href="UPDATES.md#whats-new-in-0242">New in 0.24.2</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
+<p align="center"><a href="UPDATES.md#whats-new-in-0243">New in 0.24.3</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
 
 ## A day with Krümel
 
@@ -100,21 +104,23 @@ Reading, painting and playing together can shape his habits. Personal notes are 
 <details>
 <summary><strong>Can I try Krümel today?</strong></summary>
 
-Yes. Download the free preview at the top of this page, unzip it and move Kruemel.app to Applications. Open it normally. This preview is not notarized. If macOS blocks it, stop and [report the issue](FEEDBACK.md#report-a-problem). Do not bypass macOS security.
+Yes. Download the free preview at the top of this page, open the DMG and drag Kruemel.app to Applications. Eject the image and open Krümel from Applications. This preview is not notarized. If macOS blocks it, stop and [report the issue](FEEDBACK.md#report-a-problem). Do not bypass macOS security.
 
 From 0.24.2, check Settings → General for signed updates. For manual updates, export your save, quit Krümel and replace only the app. Keep your previous copy and backup. The trial continues while closed. Reinstalling does not restart it. Enter a key under Settings → General. Some scenes on this page show later levels and optional features outside the preview.
 
 </details>
 
 <!-- kruemel:latest -->
-## What's new in 0.24.2
+## What's new in 0.24.3
 
-**A parcel at your door**
+**A new home for Krümel**
 
-Krümel brings update news home. Check for updates in Settings under General and decide when to download.
+Follow the paw prints through the pixel garden. Drag Krümel from the DMG to Applications, eject the disk and launch the app from Applications.
 
-[Explore the update](UPDATES.md#whats-new-in-0242) · [Previous update](UPDATES.md#whats-new-in-0241)
+[Explore the update](UPDATES.md#whats-new-in-0243) · [Previous update](UPDATES.md#whats-new-in-0242)
 <!-- /kruemel:latest -->
+
+<a name="whats-new-in-0242"></a>
 
 <a name="whats-new-in-0241"></a>
 
