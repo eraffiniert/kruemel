@@ -41,7 +41,9 @@ That last part matters to us. As Krümel grows, we want him to be more curious a
 
 <a name="inside-the-current-build--0244"></a>
 
-## Inside the current build · 0.25.0
+<a name="inside-the-current-build--0250"></a>
+
+## Inside the current build · 0.25.1
 
 [Browse all updates](UPDATES.md) · [See Krümel in action](README.md#a-day-with-krümel)
 
@@ -49,6 +51,7 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 
 | Milestone | What changed |
 | :--- | :--- |
+| [0.25.1 · A place for carrots](UPDATES.md#whats-new-in-0251) | Place the patch and bowl separately on your garden deck. |
 | [0.25.0 · Möhrchen gets cosy](UPDATES.md#whats-new-in-0250) | Click your rabbit to choose care, snacks or games from a compact action wheel. |
 | [0.24.4 · A parcel and a little thank you](UPDATES.md#whats-new-in-0244) | Coming from 0.24.3? Download the DMG directly or use the existing ZIP. Once 0.24.4 is installed, Parcel Post guides your next update in Finder. |
 | [0.24.3 · A new home for Krümel](UPDATES.md#whats-new-in-0243) | Follow the paw prints through the pixel garden. Drag Krümel from the DMG to Applications, eject the disk and launch the app from Applications. |
@@ -70,7 +73,7 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 ![Illustrated postcards of painting, rabbit care and a record night](docs/readme/journal.webp)
 
 <!-- kruemel:next -->
-Storage is paused. Place unlocked furniture again from the catalog.
+Removing the patch clears the crop but keeps harvested carrots.
 <!-- /kruemel:next -->
 
 ## The road to 1.0

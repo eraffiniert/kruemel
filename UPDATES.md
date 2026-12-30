@@ -4,6 +4,18 @@
 
 Choose a [preview release](https://github.com/eraffiniert/kruemel/releases) for your Mac. Older internal milestones are included for context.
 
+## What's new in 0.25.1
+
+**A place for carrots** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.25.1/Kruemel-0.25.1-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.1/Kruemel-0.25.1-mac-arm64.dmg.sha256)
+
+Place the patch and bowl separately on your garden deck.
+
+- Both pieces appear with the other furniture.
+- Carrots keep growing when you move the patch.
+- The two brown blocks at the living room window are gone.
+
+[Share your thoughts](FEEDBACK.md#share-an-idea)
+
 ## What's new in 0.25.0
 
 **Möhrchen gets cosy** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.25.0/Kruemel-0.25.0-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.0/Kruemel-0.25.0-mac-arm64.dmg.sha256)

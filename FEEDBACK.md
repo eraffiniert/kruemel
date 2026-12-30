@@ -21,9 +21,9 @@ Both links open a draft. GitHub asks you to sign in first if necessary. Nothing 
 <!-- kruemel:question -->
 ## Installing Krümel
 
-[Free preview 0.25.0](UPDATES.md#whats-new-in-0250)
+[Free preview 0.25.1](UPDATES.md#whats-new-in-0251)
 
-How do you tell when your rabbit wants attention? [Tell us what matters to you](#share-an-idea). Please use a made-up example, not a personal save.
+Where did you put your patch? [Tell us what matters to you](#share-an-idea). Please use a made-up example, not a personal save.
 <!-- /kruemel:question -->
 
 ## How should Krümel sound?
