@@ -7,11 +7,11 @@
 <p align="center">Meet <strong>Krümel</strong>. He fetches your ball, climbs your windows and reads while you work.</p>
 
 <!-- kruemel:download -->
-<p align="center"><a href="https://github.com/eraffiniert/kruemel/releases/download/v0.25.2/Kruemel-0.25.2-mac-arm64.dmg"><img src="updates/download.gif" width="368" alt="Download Krümel 0.25.2 for Mac"></a><br><code>Apple Silicon</code> <code>macOS 14+</code> <code>EN · DE</code></p>
+<p align="center"><a href="https://github.com/eraffiniert/kruemel/releases/download/v0.25.3/Kruemel-0.25.3-mac-arm64.dmg"><img src="updates/download.gif" width="368" alt="Download Krümel 0.25.3 for Mac"></a><br><code>Apple Silicon</code> <code>macOS 14+</code> <code>EN · DE</code></p>
 
 <p align="center"><strong>Three days to discover. A little friend to keep.</strong><br>72 hours from first launch, then free through level 5. No AI or automatic charge.</p>
 
-<p align="center"><strong>DMG · 0.25.2 · 132.2 MB</strong><br>Not notarized. Stop if macOS blocks the app. Krümel explains its Keychain request before asking.</p>
+<p align="center"><strong>DMG · 0.25.3 · 132.2 MB</strong><br>Not notarized. Stop if macOS blocks the app. Krümel explains its Keychain request before asking.</p>
 
 <details>
 <summary>Installing Krümel · Gatekeeper and Keychain</summary>
@@ -22,12 +22,12 @@ We’re a small independent team. The [Apple Developer Program](https://develope
 
 The [Keychain request](https://support.apple.com/de-de/guide/keychain-access/kyca1331/mac) is separate. After you select Continue, KruemelLicenseVault uses only Krümel’s own entry for your trial start, random device ID and license receipt. It does not read your other passwords.
 
-[Download DMG](https://github.com/eraffiniert/kruemel/releases/download/v0.25.2/Kruemel-0.25.2-mac-arm64.dmg) · [DMG SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.2/Kruemel-0.25.2-mac-arm64.dmg.sha256) · [Update ZIP](https://github.com/eraffiniert/kruemel/releases/download/v0.25.2/Kruemel-0.25.2-mac-arm64-base.zip) · [ZIP SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.2/Kruemel-0.25.2-mac-arm64-base.zip.sha256) · [Release notes](https://github.com/eraffiniert/kruemel/releases/tag/v0.25.2)
+[Download DMG](https://github.com/eraffiniert/kruemel/releases/download/v0.25.3/Kruemel-0.25.3-mac-arm64.dmg) · [DMG SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.3/Kruemel-0.25.3-mac-arm64.dmg.sha256) · [Update ZIP](https://github.com/eraffiniert/kruemel/releases/download/v0.25.3/Kruemel-0.25.3-mac-arm64-base.zip) · [ZIP SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.3/Kruemel-0.25.3-mac-arm64-base.zip.sha256) · [Release notes](https://github.com/eraffiniert/kruemel/releases/tag/v0.25.3)
 
 </details>
 <!-- /kruemel:download -->
 
-<p align="center"><a href="UPDATES.md#whats-new-in-0252">New in 0.25.2</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
+<p align="center"><a href="UPDATES.md#whats-new-in-0253">New in 0.25.3</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
 
 ## A day with Krümel
 
@@ -111,14 +111,16 @@ From 0.24.2, check Settings → General for signed updates. For manual updates, 
 </details>
 
 <!-- kruemel:latest -->
-## What's new in 0.25.2
+## What's new in 0.25.3
 
-**Find your home**
+**Everyday discoveries**
 
-Krümel recognises the new garden pieces when carrying your save over to the new version.
+Explore the house without picking routines from a menu.
 
-[Explore the update](UPDATES.md#whats-new-in-0252) · [Previous update](UPDATES.md#whats-new-in-0251)
+[Explore the update](UPDATES.md#whats-new-in-0253) · [Previous update](UPDATES.md#whats-new-in-0252)
 <!-- /kruemel:latest -->
+
+<a name="whats-new-in-0252"></a>
 
 <a name="whats-new-in-0251"></a>
 

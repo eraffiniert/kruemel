@@ -4,6 +4,18 @@
 
 Choose a [preview release](https://github.com/eraffiniert/kruemel/releases) for your Mac. Older internal milestones are included for context.
 
+## What's new in 0.25.3
+
+**Everyday discoveries** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.25.3/Kruemel-0.25.3-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.3/Kruemel-0.25.3-mac-arm64.dmg.sha256)
+
+Explore the house without picking routines from a menu.
+
+- Click the bookshelf or easel to spend time together.
+- Möhrchen peeks out of a freshly drawn parcel.
+- Bedtime skips the bathroom for four hours after brushing.
+
+[Share your thoughts](FEEDBACK.md#share-an-idea)
+
 ## What's new in 0.25.2
 
 **Find your home** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.25.2/Kruemel-0.25.2-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.2/Kruemel-0.25.2-mac-arm64.dmg.sha256)
