@@ -2,7 +2,19 @@
 
 [Meet Krümel](README.md) · [Roadmap](ROADMAP.md) · [Share an idea](FEEDBACK.md#share-an-idea)
 
-These are highlights from internal builds. There’s no public download yet.
+Choose a [preview release](https://github.com/eraffiniert/kruemel/releases) for your Mac. Older internal milestones are included for context.
+
+## What's new in 0.24.1
+
+**A little home to try** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.24.1/Kruemel-0.24.1-mac-arm64-base.zip) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.1/Kruemel-0.24.1-mac-arm64-base.zip.sha256)
+
+The first 72 hours start on first launch and continue while the app is closed. Then play free through level 5.
+
+- Meet Krümel in the garden and try on outfits in the mirror. Enter a key when moving in or under General. Test licenses show their expiration date. No AI or automatic payments.
+- Start with the bouncy ball. Ten more playthings unlock through level 12. Krümel climbs on visible edges.
+- Browse 105 designs in the illustrated catalog. Compare four styles and find stored pieces in Storage.
+
+[Share your thoughts](FEEDBACK.md#share-an-idea)
 
 ## What's new in 0.23.0
 

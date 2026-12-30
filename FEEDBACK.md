@@ -19,9 +19,11 @@ If you've tried a development build, include the app version, your macOS version
 Both links open a draft. GitHub asks you to sign in first if necessary. Nothing is posted until you submit it. **Reports are public.** Please leave out private screenshots, save files and contact details.
 
 <!-- kruemel:question -->
-## Your home after an update
+## Your first days with Krümel
 
-Which memory would you look for first in your album after an update? [Tell us what matters to you](#share-an-idea). Please use a made-up example, not a personal save.
+[Free preview 0.24.1](UPDATES.md#whats-new-in-0241)
+
+What did you try first when Krümel moved in? [Tell us what matters to you](#share-an-idea). Please use a made-up example, not a personal save.
 <!-- /kruemel:question -->
 
 ## How should Krümel sound?

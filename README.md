@@ -6,9 +6,11 @@
 
 <p align="center">Meet <strong>Krümel</strong>, a tiny pixel companion for your Mac.<br>He climbs your windows, brings back the ball and settles down with a book when you’re busy.</p>
 
-<p align="center"><strong>In development · No public download yet</strong><br>Apple Silicon · macOS 14 or later · English and German</p>
+<!-- kruemel:download -->
+<p align="center"><a href="https://github.com/eraffiniert/kruemel/releases/download/v0.24.1/Kruemel-0.24.1-mac-arm64-base.zip"><strong>Download Krümel 0.24.1 · Free Mac preview</strong></a><br>Apple Silicon · macOS 14+ · English and German · ZIP · 121.9 MB<br>72 hours from first launch · Then free through level 5 · No AI or automatic charge<br>Not notarized by Apple. If macOS blocks the app, stop. Keep security settings enabled.<br><a href="https://github.com/eraffiniert/kruemel/releases/download/v0.24.1/Kruemel-0.24.1-mac-arm64-base.zip.sha256">SHA-256</a> · <a href="https://github.com/eraffiniert/kruemel/releases/tag/v0.24.1">Release notes</a> · <a href="#installation">Installation</a> · <a href="https://github.com/eraffiniert/kruemel/releases">All versions</a></p>
+<!-- /kruemel:download -->
 
-<p align="center"><a href="#a-day-with-krümel"><strong>Meet Krümel</strong></a> · <a href="UPDATES.md#whats-new-in-0230">New in 0.23.0</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
+<p align="center"><a href="#a-day-with-krümel"><strong>Meet Krümel</strong></a> · <a href="UPDATES.md#whats-new-in-0241">New in 0.24.1</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="FEEDBACK.md">Feedback</a></p>
 
 ## A day with Krümel
 
@@ -70,7 +72,7 @@ Click the ball for a quick toss or flick it across your desktop. Your first game
 <details>
 <summary><strong>Can Krümel see my screen?</strong></summary>
 
-Only if you enable screen perception and grant permission. In the optional AI build, chat and image models run locally on your Mac. Installing a model never grants screen access. Screen perception switches off when you restart the app or change displays.
+Not in this free preview. In a build that supports it, you must enable screen perception and grant permission. In the optional AI build, chat and image models run locally on your Mac. Installing a model never grants screen access. Screen perception switches off when you restart the app or change displays.
 
 </details>
 
@@ -81,22 +83,27 @@ Reading, painting and playing together can shape his habits. Personal notes are 
 
 </details>
 
+<a name="installation"></a>
 <details>
 <summary><strong>Can I try Krümel today?</strong></summary>
 
-Not yet. The current internal build runs in English and German on Apple Silicon Macs with macOS 14 or later. There’s no public release date yet.
+Yes. Download the free preview at the top of this page, unzip it and move Kruemel.app to Applications. Open it normally. This preview is not notarized. If macOS blocks it, stop and [report the issue](FEEDBACK.md#report-a-problem). Do not bypass macOS security.
+
+For manual updates, export your save, quit Krümel and replace only the app. Keep your previous copy and backup. The trial continues while closed. Reinstalling does not restart it. Enter a key under Settings → General. Some scenes on this page show later levels and optional features outside the preview.
 
 </details>
 
 <!-- kruemel:latest -->
-## What's new in 0.23.0
+## What's new in 0.24.1
 
-**Same home, new version**
+**A little home to try**
 
-Your favourite chair is still by the window when you switch versions. Your postcards, language and progress come with you, too.
+The first 72 hours start on first launch and continue while the app is closed. Then play free through level 5.
 
-[Explore the update](UPDATES.md#whats-new-in-0230) · [Previous update](UPDATES.md#whats-new-in-0223)
+[Explore the update](UPDATES.md#whats-new-in-0241) · [Previous update](UPDATES.md#whats-new-in-0230)
 <!-- /kruemel:latest -->
+
+<a name="whats-new-in-0230"></a>
 
 <a name="whats-new-in-0223"></a>
 

@@ -31,14 +31,17 @@ That last part matters to us. As Krümel grows, we want him to be more curious a
 
 <a name="inside-the-current-build--0223"></a>
 
-## Inside the current build · 0.23.0
+<a name="inside-the-current-build--0230"></a>
+
+## Inside the current build · 0.24.1
 
 [Browse all updates](UPDATES.md) · [See Krümel in action](README.md#a-day-with-krümel)
 
-Krümel is in development for Apple Silicon Macs running macOS 14 or later. The app supports English and German. This page is public, but the source code is private and there is no public download yet.
+Krümel is in development for Apple Silicon Macs running macOS 14 or later. The app supports English and German. The source code remains private. [Try the free preview](README.md) for 72 hours from first launch, then keep playing free through level 5 without AI.
 
-| Milestone | What's in the internal builds |
+| Milestone | What changed |
 | :--- | :--- |
+| [0.24.1 · A little home to try](UPDATES.md#whats-new-in-0241) | The first 72 hours start on first launch and continue while the app is closed. Then play free through level 5. |
 | [0.23.0 · Same home, new version](UPDATES.md#whats-new-in-0230) | Your favourite chair is still by the window when you switch versions. Your postcards, language and progress come with you, too. |
 | [0.22.3 · English and German](UPDATES.md#whats-new-in-0223) | Switch languages during setup or later in Settings. Keep your progress, furniture, notes and memories. No AI required. |
 | [0.22.2 · Growing together](UPDATES.md#whats-new-in-0222) | Earn XP through daily routines, desktop toys or arcade games. Add a bedroom, grow an apple tree and look back through a book of memories at level 80. |
@@ -55,7 +58,7 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 ![Illustrated postcards of painting, rabbit care and a record night](docs/readme/journal.webp)
 
 <!-- kruemel:next -->
-We’re testing how Krümel finds his way home after an interrupted update.
+Next we plan to check the download and test license on another Mac.
 <!-- /kruemel:next -->
 
 ## The road to 1.0
