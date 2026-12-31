@@ -4,6 +4,18 @@
 
 Choose a [preview release](https://github.com/eraffiniert/kruemel/releases) for your Mac. Older internal milestones are included for context.
 
+## What's new in 0.25.4
+
+**Open at login** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.25.4/Kruemel-0.25.4-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.4/Kruemel-0.25.4-mac-arm64.dmg.sha256)
+
+Krümel greets you right on your desktop.
+
+- Opening Krümel from Applications for the first time requests automatic startup.
+- Adjust Dock edges in House and Daily Life instead of Behavior.
+- Turn off automatic startup under General in Settings.
+
+[Share your thoughts](FEEDBACK.md#share-an-idea)
+
 ## What's new in 0.25.3
 
 **Everyday discoveries** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.25.3/Kruemel-0.25.3-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.3/Kruemel-0.25.3-mac-arm64.dmg.sha256)

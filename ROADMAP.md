@@ -47,7 +47,9 @@ That last part matters to us. As Krümel grows, we want him to be more curious a
 
 <a name="inside-the-current-build--0252"></a>
 
-## Inside the current build · 0.25.3
+<a name="inside-the-current-build--0253"></a>
+
+## Inside the current build · 0.25.4
 
 [Browse all updates](UPDATES.md) · [See Krümel in action](README.md#a-day-with-krümel)
 
@@ -55,6 +57,7 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 
 | Milestone | What changed |
 | :--- | :--- |
+| [0.25.4 · Open at login](UPDATES.md#whats-new-in-0254) | Krümel greets you right on your desktop. |
 | [0.25.3 · Everyday discoveries](UPDATES.md#whats-new-in-0253) | Explore the house without picking routines from a menu. |
 | [0.25.2 · Find your home](UPDATES.md#whats-new-in-0252) | Krümel recognises the new garden pieces when carrying your save over to the new version. |
 | [0.25.1 · A place for carrots](UPDATES.md#whats-new-in-0251) | Place the patch and bowl separately on your garden deck. |
@@ -79,7 +82,7 @@ Krümel is in development for Apple Silicon Macs running macOS 14 or later. The 
 ![Illustrated postcards of painting, rabbit care and a record night](docs/readme/journal.webp)
 
 <!-- kruemel:next -->
-Click the carrot bowl to fill it.
+Check Login Items in macOS if approval is needed.
 <!-- /kruemel:next -->
 
 ## The road to 1.0
