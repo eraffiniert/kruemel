@@ -2,7 +2,7 @@
 
 [Meet Krümel](README.md) · [Roadmap](ROADMAP.md) · [Share an idea](FEEDBACK.md#share-an-idea)
 
-Choose a [preview release](https://github.com/eraffiniert/kruemel/releases) for your Mac. Older internal milestones are included for context.
+Only the [current Mac preview](README.md) is available to download. Earlier notes are kept here for reference.
 
 ## What's new in 0.25.4
 
@@ -18,7 +18,7 @@ Krümel greets you right on your desktop.
 
 ## What's new in 0.25.3
 
-**Everyday discoveries** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.25.3/Kruemel-0.25.3-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.3/Kruemel-0.25.3-mac-arm64.dmg.sha256)
+**Everyday discoveries**
 
 Explore the house without picking routines from a menu.
 
@@ -30,7 +30,7 @@ Explore the house without picking routines from a menu.
 
 ## What's new in 0.25.2
 
-**Find your home** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.25.2/Kruemel-0.25.2-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.2/Kruemel-0.25.2-mac-arm64.dmg.sha256)
+**Find your home**
 
 Krümel recognises the new garden pieces when carrying your save over to the new version.
 
@@ -42,7 +42,7 @@ Krümel recognises the new garden pieces when carrying your save over to the new
 
 ## What's new in 0.25.1
 
-**A place for carrots** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.25.1/Kruemel-0.25.1-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.1/Kruemel-0.25.1-mac-arm64.dmg.sha256)
+**A place for carrots**
 
 Place the patch and bowl separately on your garden deck.
 
@@ -54,7 +54,7 @@ Place the patch and bowl separately on your garden deck.
 
 ## What's new in 0.25.0
 
-**Möhrchen gets cosy** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.25.0/Kruemel-0.25.0-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.25.0/Kruemel-0.25.0-mac-arm64.dmg.sha256)
+**Möhrchen gets cosy**
 
 Click your rabbit to choose care, snacks or games from a compact action wheel.
 
@@ -66,7 +66,7 @@ Click your rabbit to choose care, snacks or games from a compact action wheel.
 
 ## What's new in 0.24.4
 
-**A parcel and a little thank you** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.24.4/Kruemel-0.24.4-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.4/Kruemel-0.24.4-mac-arm64.dmg.sha256)
+**A parcel and a little thank you**
 
 Coming from 0.24.3? Download the DMG directly or use the existing ZIP. Once 0.24.4 is installed, Parcel Post guides your next update in Finder.
 
@@ -78,7 +78,7 @@ Coming from 0.24.3? Download the DMG directly or use the existing ZIP. Once 0.24
 
 ## What's new in 0.24.3
 
-**A new home for Krümel** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.24.3/Kruemel-0.24.3-mac-arm64.dmg) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.3/Kruemel-0.24.3-mac-arm64.dmg.sha256)
+**A new home for Krümel**
 
 Follow the paw prints through the pixel garden. Drag Krümel from the DMG to Applications, eject the disk and launch the app from Applications.
 
@@ -90,7 +90,7 @@ Follow the paw prints through the pixel garden. Drag Krümel from the DMG to App
 
 ## What's new in 0.24.2
 
-**A parcel at your door** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.24.2/Kruemel-0.24.2-mac-arm64-base.zip) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.2/Kruemel-0.24.2-mac-arm64-base.zip.sha256)
+**A parcel at your door**
 
 Krümel brings update news home. Check for updates in Settings under General and decide when to download.
 
@@ -102,7 +102,7 @@ Krümel brings update news home. Check for updates in Settings under General and
 
 ## What's new in 0.24.1
 
-**A little home to try** · [Free preview](https://github.com/eraffiniert/kruemel/releases/download/v0.24.1/Kruemel-0.24.1-mac-arm64-base.zip) · [SHA-256](https://github.com/eraffiniert/kruemel/releases/download/v0.24.1/Kruemel-0.24.1-mac-arm64-base.zip.sha256)
+**A little home to try**
 
 The first 72 hours start on first launch and continue while the app is closed. Then play free through level 5.
 
